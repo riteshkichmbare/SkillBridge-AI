@@ -1,0 +1,32 @@
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">SkillBridge <span>AI</span></div>
+        <nav>
+          <NavLink to="/" end>Dashboard</NavLink>
+          <NavLink to="/roadmap">Roadmap</NavLink>
+          <NavLink to="/settings">Settings</NavLink>
+        </nav>
+        <div className="topbar-user">
+          <span className="muted">{user?.email}</span>
+          <button className="btn btn-ghost" onClick={handleLogout}>Log out</button>
+        </div>
+      </header>
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
