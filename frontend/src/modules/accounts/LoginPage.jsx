@@ -1,9 +1,11 @@
 // Accounts and profile (S1-S5). Owner: Shreya.
-export default function LoginPage() {
+import { Link } from 'react-router'
+import AuthForm from './AuthForm.jsx'
+
+export default function LoginPage({ onAuth }) {
   return (
-    <>
-      <h1>Log in</h1>
-      <p>Login is not available yet.</p>
-    </>
+    <AuthForm key="login" title="Log in" endpoint="/auth/login" onAuth={onAuth}>
+      New here? <Link to="/signup">Create an account</Link>
+    </AuthForm>
   )
 }

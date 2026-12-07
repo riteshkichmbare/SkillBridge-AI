@@ -1,0 +1,228 @@
+// Every table in the app. The comment above each group names the module that owns it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---- accounts ----
+
+model User {
+  id                  Int       @id @default(autoincrement())
+  email               String    @unique @db.VarChar(320)
+  passwordHash        String    @map("password_hash") @db.VarChar(255)
+  resetTokenHash      String?   @map("reset_token_hash") @db.VarChar(255)
+  resetTokenExpiresAt DateTime? @map("reset_token_expires_at")
+  targetRole          String?   @map("target_role") @db.VarChar(200)
+  weeklyHours         Int?      @map("weekly_hours")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  sessions   Session[]
+  resumes    Resume[]
+  jobs       Job[]
+  roadmaps   Roadmap[]
+  interviews Interview[]
+
+  @@map("users")
+}
+
+/// One logged-in browser. Only a hash of the cookie's token is stored.
+model Session {
+  tokenHash String   @id @map("token_hash") @db.VarChar(64)
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ---- resumes ----
+
+model Resume {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @map("user_id")
+  fileName      String   @map("file_name") @db.VarChar(255)
+  filePath      String   @map("file_path") @db.VarChar(500)
+  parsedContent Json?    @map("parsed_content")
+  /// Matching must ignore a resume until the user confirms it (R4).
+  confirmed     Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills  ResumeSkill[]
+  matches MatchResult[]
+
+  @@index([userId])
+  @@map("resumes")
+}
+
+// ---- skills ----
+
+/// The standard skill list.
+model Skill {
+  id       Int    @id @default(autoincrement())
+  name     String @unique @db.VarChar(100)
+  /// Other spellings, such as ["ReactJS", "React.js"] for React (R6).
+  aliases  Json   @default("[]")
+  category String @db.VarChar(50)
+
+  resumes   ResumeSkill[]
+  jobs      JobSkill[]
+  resources Resource[]
+
+  @@map("skills")
+}
+
+model ResumeSkill {
+  resumeId Int     @map("resume_id")
+  skillId  Int     @map("skill_id")
+  /// The resume text that proves the skill. Empty means "only listed" (R7).
+  evidence String? @db.Text
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  skill  Skill  @relation(fields: [skillId], references: [id], onDelete: NoAction)
+
+  @@id([resumeId, skillId])
+  @@map("resume_skills")
+}
+
+// ---- matching ----
+
+model Job {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills     JobSkill[]
+  matches    MatchResult[]
+  roadmaps   Roadmap[]
+  interviews Interview[]
+
+  @@index([userId])
+  @@map("jobs")
+}
+
+model JobSkill {
+  jobId    Int     @map("job_id")
+  skillId  Int     @map("skill_id")
+  /// true = required (weight 2), false = preferred (weight 1).
+  required Boolean
+
+  job   Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: NoAction)
+
+  @@id([jobId, skillId])
+  @@map("job_skills")
+}
+
+model MatchResult {
+  id           Int      @id @default(autoincrement())
+  resumeId     Int      @map("resume_id")
+  jobId        Int      @map("job_id")
+  score        Float
+  /// Each skill's weight, match value and evidence (R14).
+  skillDetails Json     @map("skill_details")
+  gaps         Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
+  @@index([jobId])
+  @@map("match_results")
+}
+
+// ---- roadmaps ----
+
+/// Checked learning links. The AI never supplies links (S8).
+model Resource {
+  id      Int    @id @default(autoincrement())
+  skillId Int    @map("skill_id")
+  title   String @db.VarChar(200)
+  url     String @db.VarChar(500)
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: NoAction)
+
+  @@index([skillId])
+  @@map("resources")
+}
+
+model Roadmap {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  jobId       Int      @map("job_id")
+  weeklyHours Int      @map("weekly_hours")
+  targetDate  DateTime @map("target_date") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job   Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  items RoadmapItem[]
+
+  @@index([userId])
+  @@index([jobId])
+  @@map("roadmaps")
+}
+
+model RoadmapItem {
+  id             Int     @id @default(autoincrement())
+  roadmapId      Int     @map("roadmap_id")
+  week           Int
+  topic          String  @db.VarChar(200)
+  task           String  @db.Text
+  estimatedHours Float   @map("estimated_hours")
+  completed      Boolean @default(false)
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@index([roadmapId])
+  @@map("roadmap_items")
+}
+
+// ---- interviews ----
+
+model Interview {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  jobId        Int      @map("job_id")
+  /// "in_progress" or "completed".
+  status       String   @default("in_progress") @db.VarChar(20)
+  overallScore Float?   @map("overall_score")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job     Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  answers InterviewAnswer[]
+
+  @@index([userId])
+  @@index([jobId])
+  @@map("interviews")
+}
+
+/// One question, plus the user's answer and its scores once given.
+model InterviewAnswer {
+  id           Int     @id @default(autoincrement())
+  interviewId  Int     @map("interview_id")
+  position     Int
+  question     String  @db.Text
+  answer       String? @db.Text
+  /// Scores run from 1 to 5 and stay empty for "not answered" (S13).
+  correctness  Int?
+  depth        Int?
+  clarity      Int?
+  feedback     String? @db.Text
+  sampleAnswer String? @map("sample_answer") @db.Text
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId])
+  @@map("interview_answers")
+}

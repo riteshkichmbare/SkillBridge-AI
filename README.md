@@ -3,7 +3,10 @@
 Upload a resume, compare it with a job, see your skill gaps, follow a learning
 roadmap and practise with an AI interviewer.
 
-**Status:** structure only. Endpoints return "Not built yet" (501) and pages are placeholders.
+Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
+
+**Status:** sign-up, login and logout work. Other endpoints return "Not built yet" (501)
+and their pages are placeholders.
 
 ## Run with Docker
 
@@ -11,54 +14,71 @@ roadmap and practise with an AI interviewer.
 docker compose up --build
 ```
 
-- App: http://localhost:5173
-- API docs: http://localhost:8000/docs
+Then open http://localhost:5173.
 
 ## Run without Docker (Windows PowerShell)
 
-Copy `.env.example` to `.env` first.
+You need Node.js 24 and MySQL 8.4 on port 3306.
 
-Backend:
+First time only. In MySQL Command Line Client or MySQL Workbench, create the database:
+
+```sql
+CREATE DATABASE skillbridge;
+CREATE USER 'skillbridge'@'localhost' IDENTIFIED BY 'skillbridge';
+GRANT ALL PRIVILEGES ON skillbridge.* TO 'skillbridge'@'localhost';
+-- Lets Prisma create its temporary database when you change a table.
+GRANT ALL PRIVILEGES ON `prisma_migrate_shadow_db_%`.* TO 'skillbridge'@'localhost';
+```
+
+Then, in the project folder:
+
+```powershell
+Copy-Item .env.example .env
+cd backend
+npm install
+npm run db:migrate
+cd ../frontend
+npm install
+```
+
+Every time, start the backend:
 
 ```powershell
 cd backend
-py -3.14 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements-dev.txt
-.venv\Scripts\python -m uvicorn app.main:app --reload
-```
-
-Frontend, in a second terminal:
-
-```powershell
-cd frontend
-npm install
 npm run dev
 ```
 
-Features that use the database also need PostgreSQL on port 5432
-(`docker compose up db`), then `.venv\Scripts\python -m alembic upgrade head`.
-
-### "An Application Control policy has blocked this file"
-
-Windows Smart App Control can block SQLAlchemy's compiled files. Keep it on, and
-install SQLAlchemy's official pure-Python build instead (repeat after recreating `.venv`):
+and the frontend, in a second terminal:
 
 ```powershell
-cd backend
-.venv\Scripts\python -m pip download --no-deps --only-binary=:all: --platform any --dest $env:TEMP\wheels SQLAlchemy==2.1.10
-.venv\Scripts\python -m pip install --force-reinstall --no-deps $env:TEMP\wheels\sqlalchemy-2.1.10-py3-none-any.whl
+cd frontend
+npm run dev
 ```
+
+Then open http://localhost:5173.
 
 ## Tests
 
 ```powershell
-cd backend; .venv\Scripts\python -m pytest
+cd backend; npm test
 cd frontend; npm test
 ```
 
+The backend tests start their own temporary MySQL server, so yours does not need to be running.
+The first run takes longer because it downloads MySQL.
+
+## Login
+
+- A new endpoint that needs a logged-in user takes `requireUser` before its handler,
+  which then reads `req.user.id`.
+- Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
+- When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
+  the database connection is encrypted (the MySQL server must support TLS), and
+  set Express's `trust proxy` to match the host so login attempts are limited per visitor.
+
 ## Modules
 
-Each module has a folder in `backend/app/modules/` and `frontend/src/modules/`.
+Each module has a folder in `backend/src/modules/` and `frontend/src/modules/`.
 
 | Folder | Requirements | Owner |
 |---|---|---|
@@ -71,17 +91,18 @@ Each module has a folder in `backend/app/modules/` and `frontend/src/modules/`.
 | `interviews` | S11-S15 | Shreya |
 | `dashboard` | S16-S20 | Shreya |
 
-Shared backend code is in `backend/app/core/`: settings, database, current user and the LLM wrapper.
-The agreed gap format is in `backend/app/modules/gaps/schemas.py`.
+Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
+The agreed gap format is in `backend/src/modules/gaps/schemas.js`.
 
 ## Changing a table
 
-Edit the module's `models.py`, then with the database running:
+Edit `backend/prisma/schema.prisma`, then with the database running:
 
 ```powershell
 cd backend
-.venv\Scripts\python -m alembic revision --autogenerate -m "describe the change"
-.venv\Scripts\python -m alembic upgrade head
+npm run db:change -- --name describe_the_change
+npx prisma generate
 ```
 
-Read the generated file before committing it. Import new tables in `app/models.py`.
+Give long text fields `@db.Text`: a plain `String` holds only 191 characters in MySQL.
+Read the generated file in `backend/prisma/migrations/` before committing it.
