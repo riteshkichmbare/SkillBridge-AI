@@ -1,25 +1,26 @@
 # Development setup: docker compose up --build
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: mysql:8.4
     environment:
-      POSTGRES_USER: skillbridge
-      POSTGRES_PASSWORD: skillbridge
-      POSTGRES_DB: skillbridge
+      MYSQL_USER: skillbridge
+      MYSQL_PASSWORD: skillbridge
+      MYSQL_DATABASE: skillbridge
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:3306:3306"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U skillbridge -h 127.0.0.1"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uskillbridge -pskillbridge"]
       interval: 3s
       retries: 20
 
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://skillbridge:skillbridge@db:5432/skillbridge
-      USE_TEST_USER: ${USE_TEST_USER:-true}
+      DATABASE_URL: mysql://skillbridge:skillbridge@db:3306/skillbridge
+      HOST: 0.0.0.0
       LLM_API_KEY: ${LLM_API_KEY:-}
     ports:
       - "127.0.0.1:8000:8000"
@@ -37,4 +38,4 @@ services:
       - backend
 
 volumes:
-  db_data:
+  mysql_data:
