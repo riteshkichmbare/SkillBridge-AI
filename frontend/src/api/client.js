@@ -70,6 +70,22 @@ export const api = {
   getPreferences: () => request("/me/preferences"),
   savePreferences: (prefs) => request("/me/preferences", { method: "PUT", body: prefs }),
 
-  // Module 5 (connect when the backend route exists)
-  generateRoadmap: (payload) => request("/roadmaps", { method: "POST", body: payload }),
+  // Module 4 hand-off: ranked skill gaps (rank 1 = most important)
+  getGaps: () => request("/gaps"),
+  saveGaps: (gaps) => request("/gaps", { method: "PUT", body: { gaps } }),
+
+  // Module 5: roadmap (S6 to S10)
+  getRoadmap: async () => {
+    try {
+      return await request("/roadmaps/current");
+    } catch (err) {
+      if (err.status === 404) return null; // no roadmap yet
+      throw err;
+    }
+  },
+  createRoadmap: (payload) => request("/roadmaps", { method: "POST", body: payload }),
+  rebuildRoadmap: (payload) => request("/roadmaps/current", { method: "PUT", body: payload }),
+  deleteRoadmap: () => request("/roadmaps/current", { method: "DELETE" }),
+  setItemDone: (itemId, completed) =>
+    request(`/roadmaps/items/${itemId}`, { method: "PATCH", body: { completed } }),
 };

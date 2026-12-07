@@ -18,10 +18,10 @@ export function validateEmail(email) {
   return "";
 }
 
-export function validateHours(value) {
+export function validateHours(value, min = 1) {
   const n = Number(value);
   if (value === "" || Number.isNaN(n)) return "Enter a number";
   if (!Number.isInteger(n)) return "Use a whole number of hours";
-  if (n < 1 || n > 60) return "Hours per week must be between 1 and 60";
+  if (n < min || n > 60) return `Hours per week must be between ${min} and 60`;
   return "";
 }

@@ -9,6 +9,7 @@ Account module frontend for stories S1 to S5:
 | S3 Reset password | `pages/ForgotPassword.jsx`, `pages/ResetPassword.jsx` | `/forgot-password`, `/reset-password?token=...` |
 | S4 Delete account | `pages/Settings.jsx` (Delete account section) | `/settings` |
 | S5 Save preferences | `pages/Settings.jsx`, pre-fill in `pages/Roadmap.jsx` | `/settings`, `/roadmap` |
+| S6 to S10 Learning roadmap | `pages/Roadmap.jsx` (create form, week-by-week plan, ticking, progress bar, rebuild form) | `/roadmap` |
 
 ## Run it
 
@@ -33,7 +34,12 @@ Open http://localhost:5173. Set `VITE_API_URL` in `.env` to your FastAPI backend
 | `DELETE /account` | `{password}` | 200/204 | 401/403 wrong password |
 | `GET /me/preferences` | none | `{target_role, weekly_study_hours, experience_level}` | |
 | `PUT /me/preferences` | same fields | 200 | 422 invalid hours |
-| `POST /roadmaps` | `{target_role, weekly_study_hours}` | `{weeks: [{week, title, topics: []}]}` | |
+| `GET /gaps`, `PUT /gaps` | `{gaps: [{skill_key, skill_name, rank, est_hours}]}` | ranked gaps | |
+| `GET /roadmaps/current` | none | roadmap with `weeks`, `progress`, `summary` | 404 when none |
+| `POST /roadmaps` | `{weekly_study_hours, target_date, target_role?}` | 201 roadmap | 409 exists, 422 invalid |
+| `PUT /roadmaps/current` | `{weekly_study_hours, target_date}` | rebuilt roadmap, completed items kept | 422 |
+| `PATCH /roadmaps/items/{id}` | `{completed}` | `{item, progress}` | 404 |
+| `DELETE /roadmaps/current` | none | 200 | 404 |
 
 Backend requirements:
 - Authentication cookie must be `HttpOnly`, `Secure` in production and `SameSite=Lax` (or `None` with `Secure` if the frontend and backend are on different sites).
@@ -56,4 +62,5 @@ src/
 ## Notes
 - Frontend validation is for quick feedback only. The backend must enforce the same rules.
 - Login errors show one generic message, and the forgot-password page always shows the same success message, so email addresses cannot be discovered.
+- The roadmap page has a "Load sample gaps" button, used until the Gap analysis module saves real gaps.
 - Dashboard cards marked "Coming soon" are placeholders for the resume, matching, gap and interview modules.

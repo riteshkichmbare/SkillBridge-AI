@@ -120,3 +120,27 @@ a.module:hover { border-color: var(--primary); text-decoration: none; }
   .topbar { flex-wrap: wrap; gap: 0.75rem; }
   .topbar-user .muted { display: none; }
 }
+
+/* ---------- Roadmap (Module 5) ---------- */
+.alert-warning { background: #fff4e0; color: #8a5300; }
+.small { font-size: 0.85rem; }
+.grow { flex: 1; }
+.summary { margin: 1rem 0 1.5rem; }
+.progress-number { font-size: 2rem; font-weight: 700; color: var(--primary); }
+.progress-bar { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 0.5rem 0; }
+.progress-bar span { display: block; height: 100%; background: var(--primary); transition: width 0.25s ease; }
+.left-out { margin: 0 0 0.75rem; padding-left: 1.1rem; color: var(--muted); font-size: 0.9rem; }
+
+.weeks { display: grid; gap: 0.9rem; }
+.week h3 { margin: 0; }
+.items { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.items > li { padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.items > li:first-child { border-top: 0; }
+.check { display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; }
+.check input { width: auto; margin-top: 0.3rem; }
+.item-title { flex: 1; }
+.hours { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.items li.done .item-title { text-decoration: line-through; color: var(--muted); }
+.practice { background: #f3f6ff; border-radius: 8px; padding-left: 0.5rem; padding-right: 0.5rem; margin-top: 0.4rem; }
+.resources { list-style: disc; margin: 0.25rem 0 0 1.9rem; padding: 0; font-size: 0.9rem; }
+.rebuild { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
