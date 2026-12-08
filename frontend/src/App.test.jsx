@@ -175,3 +175,26 @@ test('matches a resume with a job, opens the result from the dashboard and build
   expect(sent('POST /api/roadmaps')).toEqual({ match_id: 3, hours: 6, target_date: '2027-01-31', exclude: ['Python'] });
   expect(sent('PATCH /api/roadmaps/9/items/1')).toEqual({ done: true });
 });
+
+test('finds a job and matches it without pasting', async () => {
+  const found = { url: 'https://himalayas.app/jobs/1', title: 'Web Intern', company: 'Example Labs', level: 'Entry-level', type: 'Intern', date: '2026-12-01', description: 'We need Python. '.repeat(6) };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/auth/me': ok({ user: { ...user, preferences: { role: 'Web developer', hours: 6 } } }),
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'GET /api/job-search?q=Web+developer&beginner=true': ok([found]),
+    'POST /api/jobs': ok({ id: 5, title: 'Web Intern', skills: [{ name: 'Python', importance: 'required' }] }),
+  });
+  await screen.findByText('Start here');
+  click('Job match');
+  await screen.findByText('Or paste a job description');
+  expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Web+developer&location=India');
+  expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/web-developer-jobs');
+  click('Search jobs');
+  fireEvent.click(await screen.findByRole('button', { name: 'Match with my resume' }));
+  await screen.findByText('Skills in this job');
+  expect(sent('POST /api/jobs').text).toMatch(/^Web Intern\nExample Labs\nWe need Python/);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Choose another job' }).disabled).toBe(false));
+  click('Choose another job');
+  expect(screen.getByRole('link', { name: 'Apply' }).href).toBe(found.url);
+});

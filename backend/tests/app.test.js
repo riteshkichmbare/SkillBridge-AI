@@ -15,6 +15,7 @@ test.each([
   ['post', '/api/resumes'],
   ['put', '/api/resumes/1'],
   ['delete', '/api/resumes/1'],
+  ['get', '/api/job-search'],
   ['post', '/api/jobs'],
   ['post', '/api/matches'],
   ['get', '/api/matches/1/gaps'],

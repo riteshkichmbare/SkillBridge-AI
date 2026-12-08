@@ -22,7 +22,7 @@ export default function App() {
     <Layout page={page} go={go} onLogout={logout}>
       {page === 'dashboard' && <DashboardView go={go} />}
       {page === 'resumes' && <ResumesView go={go} />}
-      {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} />}
+      {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}

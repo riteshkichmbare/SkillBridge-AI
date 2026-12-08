@@ -15,6 +15,7 @@ export default defineConfig({
       CLOUDFLARE_ACCOUNT_ID: '',
       CLOUDFLARE_API_TOKEN: '',
       OPENROUTER_API_KEY: '',
+      HIMALAYAS_API_KEY: '',
     },
   },
 })

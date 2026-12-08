@@ -8,7 +8,7 @@ nav b{padding:.2rem .7rem 1rem;font-size:1.05rem}nav button{all:unset;cursor:poi
 nav button[aria-current=page]{background:var(--pri);color:var(--pri-ink)}nav button:hover:not([aria-current]){background:var(--bg)}nav .sp{flex:1}
 main{padding:1.8rem;max-width:960px;width:100%}.card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:1.1rem;margin:1rem 0}
 .btn{font:inherit;cursor:pointer;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);padding:.5rem 1rem;border-radius:8px}
-.btn.ghost{background:transparent;color:var(--pri)}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.btn:disabled{opacity:.5;cursor:wait}
+a.btn{text-decoration:none}a:not(.btn){color:var(--pri)}.btn.ghost{background:transparent;color:var(--pri)}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.btn:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;width:100%}
 label{display:block;margin:.6rem 0 .2rem;font-weight:600}label.inline{display:flex;gap:.5rem;align-items:flex-start;font-weight:400}label.inline input{width:auto;margin-top:.3rem}

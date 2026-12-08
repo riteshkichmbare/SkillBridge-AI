@@ -27,6 +27,7 @@ export const mockApi = {
       { name: 'React', category: 'frameworks', evidence: 'Portfolio site built with React' }, { name: 'Git', category: 'tools', evidence: null }] } }; db.resumes.unshift(r); return r; },
   saveResume: async (id, body) => { const r = db.resumes.find(x => x.id === id); Object.assign(r, body); return r; },
   deleteResume: async id => { db.resumes = db.resumes.filter(r => r.id !== id); },
+  searchJobs: async q => { await wait(500); return [{ url: 'https://himalayas.app/', title: `Junior ${q}`, company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'Sample job. We need someone who knows Python, SQL and React. Docker and AWS are a plus. You will work with a small team.' }]; },
   addJob: async ({ text }) => { await wait(700); const found = Object.keys(SKILLS).filter(s => text.toLowerCase().includes(s.toLowerCase())); return { id: ++db.id, title: text.split('\n')[0].slice(0, 60), skills: found.map((name, i) => ({ name, importance: i < 3 ? 'required' : 'preferred' })) }; },
   match: async ({ resume_id, job_id, title, job_skills }) => { await wait(600); const r = db.resumes.find(x => x.id === resume_id); const s = score(r, job_skills);
     const gaps = rank(s.details.filter(d => d.value < 1).map(d => ({ skill: d.skill, status: d.value ? 'weak' : 'missing', importance: d.importance, reason: d.value ? 'Listed, but no project shows it.' : 'Not found in the resume.' })));

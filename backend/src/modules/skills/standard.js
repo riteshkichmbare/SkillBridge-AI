@@ -26,7 +26,7 @@ const STANDARD = [
   ['PostgreSQL', 'databases', 'Postgres'],
   ['MongoDB', 'databases', 'Mongo'],
   ['SQL Server', 'databases', 'MS SQL', 'Microsoft SQL Server', 'MS SQL Server'],
-  ['Git', 'tools'],
+  ['Git', 'tools', 'Version control', 'Version control systems', 'Git version control'],
   ['GitHub', 'tools'],
   ['Docker', 'tools'],
   ['Kubernetes', 'tools', 'K8s'],

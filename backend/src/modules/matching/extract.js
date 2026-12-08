@@ -11,7 +11,11 @@ const Reply = z.object({
 
 const INSTRUCTIONS = `You read job descriptions.
 "title" is the job title, such as "Junior Web Developer". Use null if there is none.
-"skills" is every technical and professional skill the job asks for:
+"skills" is what a person would write in the skills section of a resume for this job, at most 12:
+- Include named languages, frameworks, databases, tools, platforms and established fields such as
+  "SEO" or "Machine Learning".
+- Leave out duties and parts of the work ("sitemaps", "bug fixing"), qualities of good work ("clean
+  code", "scalability"), and personal qualities ("teamwork", "communication").
 - Use the short, common name of each skill, such as "React" or "SQL". List each skill once.
 - Give every skill its own entry: "Python and SQL" is two skills.
 - "importance" is preferred if the text calls the skill optional, a plus, a bonus or nice to have.

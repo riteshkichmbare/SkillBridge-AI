@@ -9,6 +9,7 @@ import { rankGaps } from '../gaps/rank.js'
 import { findOrCreateSkillIds } from '../skills/service.js'
 import { MAX_JOB_SKILLS, parseJob } from './extract.js'
 import { calculateMatch } from './score.js'
+import { searchJobs } from './search.js'
 import { matchToJson } from './service.js'
 
 const JobBody = z.object(
@@ -22,6 +23,15 @@ const JobBody = z.object(
   },
   'Paste the job description.',
 )
+
+const SearchQuery = z.object({
+  q: z
+    .string('Enter a role or skill.')
+    .trim()
+    .min(1, 'Enter a role or skill.')
+    .max(100, 'Use at most 100 characters.'),
+  beginner: z.literal('true').optional(),
+})
 
 const MatchBody = z.object(
   {
@@ -79,6 +89,18 @@ export function matchingRouter() {
     limit: 20,
     keyGenerator: (req) => String(req.user.id),
     message: { detail: 'Too many job descriptions. Please try again in 15 minutes.' },
+  })
+
+  const limitSearches = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 40,
+    keyGenerator: (req) => String(req.user.id),
+    message: { detail: 'Too many searches. Please try again in 15 minutes.' },
+  })
+
+  router.get('/job-search', requireUser, limitSearches, async (req, res) => {
+    const { q, beginner } = validate(SearchQuery, req.query)
+    res.json(await searchJobs(q, beginner === 'true'))
   })
 
   router.post('/jobs', requireUser, limitJobs, async (req, res) => {

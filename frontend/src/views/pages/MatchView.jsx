@@ -1,9 +1,12 @@
 import { useMatchController } from '../../controllers/useMatchController';
+import { useJobSearchController } from '../../controllers/useJobSearchController';
+import JobSearch from '../components/JobSearch';
 import { Chip, Err, Progress } from '../components/ui';
 
 /* Match and gaps (R11–R20) */
-export default function MatchView({ go, openId, setMatch }) {
+export default function MatchView({ go, openId, setMatch, prefs }) {
   const c = useMatchController({ go, openId, setMatch });
+  const search = useJobSearchController({ prefs });
 
   if (c.result) return <MatchResult c={c} />;
 
@@ -14,7 +17,9 @@ export default function MatchView({ go, openId, setMatch }) {
         <div className="card">
           <p>Confirm a resume first.</p>
           <button className="btn" onClick={() => go('resumes')}>Go to resumes</button>
+          <Err m={c.err} />
         </div>
+        <JobSearch s={search} />
       </>
     );
   }
@@ -22,7 +27,9 @@ export default function MatchView({ go, openId, setMatch }) {
   return (
     <>
       <h1>Job match</h1>
+      {!c.picked && !c.job && <JobSearch s={search} onPick={c.pickJob} />}
       <div className="card">
+        <h2>{c.picked ? c.picked.title : 'Or paste a job description'}</h2>
         <label>Resume</label>
         <select value={c.resumeId} onChange={e => c.setResumeId(e.target.value)}>
           {c.resumes.map(r => <option key={r.id} value={r.id}>{r.filename}</option>)}
@@ -32,6 +39,11 @@ export default function MatchView({ go, openId, setMatch }) {
         {!c.job && (
           <div className="row" style={{ marginTop: '.8rem' }}>
             <button className="btn" disabled={c.busy} onClick={c.extractJob}>Find job skills</button>
+          </div>
+        )}
+        {(c.picked || c.job) && (
+          <div className="row" style={{ marginTop: '.8rem' }}>
+            <button className="btn ghost" disabled={c.busy} onClick={c.reset}>Choose another job</button>
           </div>
         )}
       </div>

@@ -82,6 +82,9 @@ The first run takes longer because it downloads MySQL.
 
 ## Job match
 
+- "Find jobs" shows remote jobs open to people in India from [Himalayas](https://himalayas.app/api), which
+  works without a key. A free key in `HIMALAYAS_API_KEY` gives a higher limit. Their terms ask for a visible link to them and for their own "Apply" links.
+  LinkedIn and Naukri have no open API for job listings, so the app only links to their search pages.
 - The AI only lists the job's skills, and the user corrects them. The score is plain arithmetic in
   `backend/src/modules/matching/score.js`: required skills weigh 2 and preferred skills 1. A skill
   counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.

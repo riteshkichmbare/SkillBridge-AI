@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { jobSearchModel } from '../models/jobSearchModel';
 import { matchModel } from '../models/matchModel';
 import { resumeModel } from '../models/resumeModel';
 import { useTask } from './useTask';
@@ -9,6 +10,8 @@ export function useMatchController({ go, openId, setMatch }) {
   const [text, setText] = useState('');
   const [job, setJob] = useState(null);
   const [result, setResult] = useState(null);
+  // A job chosen from the search.
+  const [picked, setPicked] = useState(null);
   const [known, setKnown] = useState([]);
   const { busy, err, run, setErr } = useTask();
 
@@ -26,10 +29,19 @@ export function useMatchController({ go, openId, setMatch }) {
     });
   }, []);
 
-  const extractJob = () => {
-    const problem = matchModel.validateJobText(text);
+  const extract = jobText => {
+    const problem = matchModel.validateJobText(jobText);
     if (problem) { setErr(problem); return; }
-    run(async () => setJob(await matchModel.extractJob(text)));
+    run(async () => setJob(await matchModel.extractJob(jobText)));
+  };
+  const extractJob = () => extract(text);
+
+  const pickJob = found => {
+    const jobText = jobSearchModel.toText(found);
+    setPicked(found);
+    setText(jobText);
+    window.scrollTo(0, 0);
+    extract(jobText);
   };
 
   const setSkills = skills => setJob({ ...job, skills });
@@ -56,13 +68,15 @@ export function useMatchController({ go, openId, setMatch }) {
     setJob(null);
     setText('');
     setKnown([]);
+    setPicked(null);
+    setErr('');
   };
 
   return {
-    resumes, resumeId, setResumeId, text, setText, job, result, known, busy, err,
+    resumes, resumeId, setResumeId, text, setText, job, picked, result, known, busy, err,
     gaps: result ? result.gaps.filter(g => !known.includes(g.skill)) : [],
     canCalculate: !busy && !!job?.skills.some(s => s.name.trim()),
-    extractJob, updateSkill, removeSkill, addSkill, calculate,
+    extractJob, pickJob, updateSkill, removeSkill, addSkill, calculate,
     markKnown, buildRoadmap, practiseInterview, reset,
   };
 }
