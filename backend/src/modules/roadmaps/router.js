@@ -5,64 +5,82 @@ import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
-import { findOwnMatch, Id } from '../matching/service.js'
+import { Gap } from '../gaps/schemas.js'
 import { skillKey } from '../skills/standard.js'
-import { schedule, suggestTasks } from './plan.js'
-import { findResource } from './resources.js'
+import { planRoadmap, schedule } from './plan.js'
+import { loadResources } from './resources.js'
 
-const DAY = 24 * 60 * 60 * 1000
+const MAX_DAYS = 366
 const PRACTICE_HOURS = 2
 
-const skillNames = z.array(z.string().trim().min(1).max(100)).max(50)
+const id = (message) => z.int(message).positive(message).max(2 ** 31 - 1, message)
 
-const RoadmapBody = z.object(
+const daysFromNow = (date) => (Date.parse(date) - Date.now()) / (24 * 60 * 60 * 1000)
+
+const CreateBody = z.object(
   {
-    match_id: z.int32('Run a job match first.'),
+    match_id: id('Run a job match first.'),
     hours: z
-      .int('Enter your hours per week as a whole number.')
+      .int('Enter whole hours per week.')
       .min(1, 'Enter at least 1 hour per week.')
       .max(60, 'Enter at most 60 hours per week.'),
-    target_date: z.iso.date('Choose a target date.'),
-    // Skills the user marked as "I already know this".
-    exclude: skillNames.default([]),
+    target_date: z.iso
+      .date('Choose a target date.')
+      .refine((date) => daysFromNow(date) > 0, 'Choose a target date in the future.')
+      .refine((date) => daysFromNow(date) <= MAX_DAYS, 'Choose a target date within a year.'),
+    // Skills the user says they already know.
+    exclude: z.array(z.string().max(200)).max(200).default([]),
   },
-  'Run a job match first.',
+  'Enter your hours per week and a target date.',
 )
 
-const ItemBody = z.object({ done: z.boolean('Tick or untick the task.') }, 'Tick or untick the task.')
+const ItemBody = z.object({ done: z.boolean('Say if the task is done.') }, 'Say if the task is done.')
 
-const TopicsBody = z.object({ topics: skillNames.min(1, 'Choose at least one topic.') }, 'Choose at least one topic.')
+const TopicsBody = z.object(
+  {
+    // Empty means the newest roadmap.
+    roadmap_id: id('Roadmap not found.').nullish(),
+    topics: z
+      .array(z.string().trim().min(1, 'Enter a topic.').max(200, 'Use at most 200 characters for a topic.'))
+      .min(1, 'Choose at least one topic.')
+      .max(20, 'Choose at most 20 topics.'),
+  },
+  'Choose at least one topic.',
+)
 
-const details = { job: true, items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] } }
+const withItems = {
+  job: { select: { title: true } },
+  items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] },
+}
 
-const toJson = ({ id, jobId, job, items }, note = '') => ({
-  id,
-  job_id: jobId,
-  title: job.title,
-  note,
-  items: items.map((item) => ({
-    id: item.id,
-    week: item.week,
-    topic: item.topic,
-    hours: item.estimatedHours,
-    task: item.task,
-    resource: findResource(item.topic),
-    done: item.completed,
-  })),
+const itemToJson = (item, findLink) => ({
+  id: item.id,
+  week: item.week,
+  topic: item.topic,
+  task: item.task,
+  hours: item.estimatedHours,
+  resource: findLink(item.topic),
+  done: item.completed,
 })
 
-function countWeeks(targetDate) {
-  const days = (targetDate - Date.now()) / DAY
-  if (days <= 0) throw new HttpError(422, 'Choose a target date after today.')
-  if (days > 366) throw new HttpError(422, 'Choose a target date within a year.')
-  return Math.ceil(days / 7)
+const toJson = (roadmap, findLink) => ({
+  id: roadmap.id,
+  title: roadmap.job.title,
+  note: roadmap.note,
+  items: roadmap.items.map((item) => itemToJson(item, findLink)),
+})
+
+/** A number from the address. Anything else becomes 0, which no row has. */
+function toId(text) {
+  const number = Number(text)
+  return Number.isInteger(number) && number > 0 && number < 2 ** 31 ? number : 0
 }
 
 export function roadmapsRouter() {
   const router = Router()
 
   // Every roadmap uses AI tokens, which are limited.
-  const limitRoadmaps = rateLimit({
+  const limitPlans = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
     keyGenerator: (req) => String(req.user.id),
@@ -72,81 +90,94 @@ export function roadmapsRouter() {
   router.get('/roadmaps', requireUser, async (req, res) => {
     const roadmaps = await db.roadmap.findMany({
       where: { userId: req.user.id },
-      include: details,
+      include: withItems,
       orderBy: { id: 'desc' },
     })
-    res.json(roadmaps.map((roadmap) => toJson(roadmap)))
+    const findLink = await loadResources()
+    res.json(roadmaps.map((roadmap) => toJson(roadmap, findLink)))
   })
 
-  router.post('/roadmaps', requireUser, limitRoadmaps, async (req, res) => {
-    const { match_id, hours, target_date, exclude } = validate(RoadmapBody, req.body)
-    const targetDate = new Date(target_date)
-    const weeks = countWeeks(targetDate)
-    const { jobId, job, gaps } = await findOwnMatch(req.user.id, match_id)
-    const known = new Set(exclude.map(skillKey))
-    const toLearn = gaps.filter(({ skill }) => !known.has(skillKey(skill)))
-    if (!toLearn.length) throw new HttpError(422, 'This match has no skill gaps left to plan.')
+  // Plans the gaps of a match, the most important first (S6, S7).
+  router.post('/roadmaps', requireUser, limitPlans, async (req, res) => {
+    const body = validate(CreateBody, req.body)
+    const match = await db.matchResult.findFirst({
+      where: { id: body.match_id, resume: { userId: req.user.id }, job: { userId: req.user.id } },
+      include: { job: { select: { title: true } } },
+    })
+    if (!match) throw new HttpError(404, 'Job match not found.')
 
-    const tasks = await suggestTasks(job.title, toLearn, hours)
-    const { items, leftOut } = schedule(tasks, hours, weeks)
+    const known = new Set(body.exclude.map(skillKey))
+    const gaps = z
+      .array(Gap)
+      .parse(match.gaps)
+      .filter(({ skill }) => !known.has(skillKey(skill)))
+      .sort((a, b) => a.rank - b.rank)
+    if (gaps.length === 0) throw new HttpError(422, 'This match has no skill gaps left to plan.')
+
+    const { items, note } = await planRoadmap({
+      title: match.job.title,
+      gaps,
+      weeklyHours: body.hours,
+      targetDate: body.target_date,
+    })
     const roadmap = await db.roadmap.create({
       data: {
         userId: req.user.id,
-        jobId,
-        weeklyHours: hours,
-        targetDate,
-        items: {
-          create: items.map(({ week, topic, task, hours: estimatedHours }) => ({
-            week,
-            topic,
-            task,
-            estimatedHours,
-          })),
-        },
+        jobId: match.jobId,
+        weeklyHours: body.hours,
+        targetDate: new Date(body.target_date),
+        note,
+        items: { create: items },
       },
-      include: details,
+      include: withItems,
     })
-    const note = leftOut.length
-      ? `Not everything fits before your target date. Add hours or choose a later date to cover all of: ${leftOut.join(', ')}.`
-      : ''
-    res.status(201).json(toJson(roadmap, note))
+    res.status(201).json(toJson(roadmap, await loadResources()))
+  })
+
+  // Adds weak topics from an interview after the last task, even if that is past the target date.
+  router.post('/roadmaps/topics', requireUser, async (req, res) => {
+    const { roadmap_id, topics } = validate(TopicsBody, req.body)
+    const roadmap = await db.roadmap.findFirst({
+      where: { userId: req.user.id, ...(roadmap_id && { id: roadmap_id }) },
+      include: withItems,
+      orderBy: { id: 'desc' },
+    })
+    if (!roadmap) throw new HttpError(404, roadmap_id ? 'Roadmap not found.' : 'Build a roadmap first.')
+
+    const planned = new Set(roadmap.items.map(({ topic }) => skillKey(topic)))
+    const tasks = []
+    for (const topic of topics) {
+      if (planned.has(skillKey(topic))) continue
+      planned.add(skillKey(topic))
+      tasks.push({
+        topic,
+        task: `Practise interview questions about ${topic}.`,
+        estimatedHours: Math.min(roadmap.weeklyHours, PRACTICE_HOURS),
+      })
+    }
+    const week = roadmap.items.at(-1)?.week ?? 1
+    const used = roadmap.items
+      .filter((item) => item.week === week)
+      .reduce((total, item) => total + item.estimatedHours, 0)
+    const updated = await db.roadmap.update({
+      where: { id: roadmap.id },
+      data: { items: { create: schedule(tasks, roadmap.weeklyHours, { week, used }) } },
+      include: withItems,
+    })
+    res.json(toJson(updated, await loadResources()))
   })
 
   router.patch('/roadmaps/:roadmapId/items/:itemId', requireUser, async (req, res) => {
     const { done } = validate(ItemBody, req.body)
-    const roadmapId = Id.safeParse(req.params.roadmapId).data
-    const id = Id.safeParse(req.params.itemId).data
-    const item =
-      roadmapId &&
-      id &&
-      (await db.roadmapItem.findFirst({ where: { id, roadmapId, roadmap: { userId: req.user.id } } }))
-    if (!item) throw new HttpError(404, 'Task not found.')
-    await db.roadmapItem.update({ where: { id }, data: { completed: done } })
-    res.json({ id, done })
-  })
-
-  // Weak topics from an interview go into the last week of the newest roadmap (S15).
-  router.post('/roadmaps/topics', requireUser, async (req, res) => {
-    const { topics } = validate(TopicsBody, req.body)
-    const roadmap = await db.roadmap.findFirst({
-      where: { userId: req.user.id },
-      include: details,
-      orderBy: { id: 'desc' },
+    const item = await db.roadmapItem.findFirst({
+      where: {
+        id: toId(req.params.itemId),
+        roadmap: { id: toId(req.params.roadmapId), userId: req.user.id },
+      },
     })
-    if (!roadmap) throw new HttpError(409, 'Build a roadmap first.')
-    const week = roadmap.items.at(-1)?.week ?? 1
-    const planned = new Set(roadmap.items.map(({ task }) => task))
-    const data = [...new Set(topics)]
-      .map((topic) => ({
-        roadmapId: roadmap.id,
-        week,
-        topic,
-        task: `Practise interview questions about ${topic}.`,
-        estimatedHours: PRACTICE_HOURS,
-      }))
-      .filter(({ task }) => !planned.has(task))
-    await db.roadmapItem.createMany({ data })
-    res.json(toJson(await db.roadmap.findUniqueOrThrow({ where: { id: roadmap.id }, include: details })))
+    if (!item) throw new HttpError(404, 'Task not found.')
+    const updated = await db.roadmapItem.update({ where: { id: item.id }, data: { completed: done } })
+    res.json(itemToJson(updated, await loadResources()))
   })
 
   return router

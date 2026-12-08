@@ -164,6 +164,8 @@ model Roadmap {
   jobId       Int      @map("job_id")
   weeklyHours Int      @map("weekly_hours")
   targetDate  DateTime @map("target_date") @db.Date
+  /// Tells the user which gaps did not fit before the target date.
+  note        String?  @db.Text
   createdAt   DateTime @default(now()) @map("created_at")
 
   user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)

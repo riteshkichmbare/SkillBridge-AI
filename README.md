@@ -5,8 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset), resume upload, job match, skill gaps
-and roadmap work. The pages for interview and profile settings are ready, but their endpoints return "Not built yet" (501).
+**Status:** accounts (sign-up, login, password reset), resume upload, job match, skill gaps and roadmap work.
+The pages for interview and profile settings are ready, but their endpoints return "Not built yet" (501).
 
 ## Run with Docker
 
@@ -28,6 +28,7 @@ cd backend
 npm install
 & "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source prisma/setup.sql"
 npm run db:migrate
+npm run db:resources
 cd ../frontend
 npm install
 ```
@@ -87,12 +88,13 @@ The first run takes longer because it downloads MySQL.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
 
-## Roadmap
+## Roadmaps
 
-- The AI suggests tasks for each skill gap. `schedule` in `backend/src/modules/roadmaps/plan.js` puts them
-  into weeks, most important gap first, and leaves out what does not fit before the target date.
-- Learning links come from `backend/src/modules/roadmaps/resources.js`, never from the AI. Open a link
-  yourself before adding it.
+- A roadmap is planned from `match_results.gaps`, which must be a list of `Gap` (see `backend/src/modules/gaps/schemas.js`).
+- The AI only suggests tasks and hours. `backend/src/modules/roadmaps/plan.js` puts them into weeks, and adds a
+  note about the gaps that do not fit before the target date.
+- Learning links come from the `resources` table, never from the AI. To add one, check it, add it to
+  `backend/scripts/add-resources.js` and run `npm run db:resources`.
 
 ## AI
 

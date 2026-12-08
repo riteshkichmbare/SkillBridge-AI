@@ -13,7 +13,8 @@
     "check:ai": "node scripts/check-ai.js",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:change": "prisma migrate dev"
+    "db:change": "prisma migrate dev",
+    "db:resources": "node scripts/add-resources.js"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
