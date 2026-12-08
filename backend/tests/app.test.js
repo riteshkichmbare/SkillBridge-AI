@@ -18,10 +18,13 @@ test.each([
   ['post', '/api/jobs'],
   ['post', '/api/matches'],
   ['get', '/api/matches/1/gaps'],
+  ['get', '/api/roadmaps'],
   ['post', '/api/roadmaps'],
   ['post', '/api/interviews'],
   ['post', '/api/interviews/1/answers'],
   ['get', '/api/dashboard'],
+  ['put', '/api/users/me/preferences'],
+  ['delete', '/api/users/me'],
 ])('%s %s refuses logged-out users', async (method, path) => {
   const response = await request(app)[method](path)
   expect(response.status).toBe(401)

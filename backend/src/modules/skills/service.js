@@ -2,23 +2,23 @@
 import { db } from '../../core/db.js'
 
 /**
- * The ids of the standard skills with these names or aliases, in the same order.
- * Names that are not in the list yet are added to it.
+ * The ids of the standard skills that match each `{ name, category }` by name or alias, in the same
+ * order. Skills that are not in the standard list yet are added to it.
  */
-export async function findOrCreateSkillIds(names) {
+export async function findOrCreateSkillIds(skills) {
   const byAlias = new Map()
   for (const { id, aliases } of await db.skill.findMany({ select: { id: true, aliases: true } })) {
     for (const alias of aliases) byAlias.set(alias.toLowerCase(), id)
   }
   const ids = []
-  for (const name of names) {
+  for (const { name, category } of skills) {
     const known = byAlias.get(name.toLowerCase())
     if (known) {
       ids.push(known)
       continue
     }
     // MySQL ignores upper and lower case here, so "python" finds "Python".
-    await db.skill.createMany({ data: [{ name, category: 'Other' }], skipDuplicates: true })
+    await db.skill.createMany({ data: [{ name, category }], skipDuplicates: true })
     ids.push((await db.skill.findUniqueOrThrow({ where: { name } })).id)
   }
   return ids

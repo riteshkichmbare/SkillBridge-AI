@@ -2,11 +2,18 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { createToken, endSession, getUser, hashToken, startSession } from '../../core/auth.js'
+import {
+  createToken,
+  endSession,
+  getUser,
+  hashToken,
+  requireUser,
+  startSession,
+} from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp, sendEmail } from '../../core/email.js'
-import { HttpError, validate } from '../../core/errors.js'
+import { HttpError, notImplemented, validate } from '../../core/errors.js'
 import { checkPassword, hashPassword } from './passwords.js'
 
 const RESET_MINUTES = 30
@@ -137,6 +144,9 @@ export function accountsRouter() {
   router.get('/auth/me', async (req, res) => {
     res.json({ user: await getUser(req) })
   })
+
+  router.put('/users/me/preferences', requireUser, notImplemented('S5'))
+  router.delete('/users/me', requireUser, notImplemented('S4'))
 
   return router
 }

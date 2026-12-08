@@ -16,8 +16,9 @@ function score(resume, skills) {
 }
 
 export const mockApi = {
-  signup: async (email) => { await wait(300); const u = { id: 1, email, preferences: { role: '', hours: 6 } }; db.users[email] = u; return { token: 't', user: u }; },
-  login: async (email) => { await wait(300); return { token: 't', user: db.users[email] || { id: 1, email, preferences: { role: '', hours: 6 } } }; },
+  me: async () => ({ user: null }), resetPassword: async () => wait(300),
+  signup: async (email) => { await wait(300); const u = { id: 1, email, preferences: { role: '', hours: 6 } }; db.users[email] = u; return { user: u }; },
+  login: async (email) => { await wait(300); return { user: db.users[email] || { id: 1, email, preferences: { role: '', hours: 6 } } }; },
   forgot: async () => wait(300), logout: async () => {}, deleteAccount: async () => { Object.assign(db, { resumes: [], matches: [], roadmaps: [], interviews: [] }); },
   savePrefs: async p => { await wait(150); return p; },
   listResumes: async () => db.resumes,

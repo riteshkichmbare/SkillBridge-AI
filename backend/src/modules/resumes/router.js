@@ -11,29 +11,43 @@ import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { findOrCreateSkillIds } from '../skills/service.js'
-import { extractSkills } from './extract.js'
+import { CATEGORIES, MAX_LINE_LENGTH, MAX_LINES, MAX_SKILLS, parseResume } from './extract.js'
 import { fileType, readResume, removePersonalDetails } from './text.js'
 
 const MAX_MB = 5
 
-const ConfirmBody = z.object(
-  {
-    skills: z
-      .array(
-        z.object({
-          name: z
-            .string('Enter a name for each skill.')
-            .trim()
-            .min(1, 'Enter a name for each skill.')
-            .max(100, 'Use at most 100 characters for a skill.'),
-          evidence: z.string().trim().max(500, 'Use at most 500 characters for the proof.').nullable(),
-        }),
-      )
-      .min(1, 'Add at least one skill.')
-      .max(100, 'Add at most 100 skills.'),
-  },
-  'Enter your skills.',
-)
+// One entry per line in the form, so empty lines are normal.
+const lines = z
+  .array(z.string().trim().max(MAX_LINE_LENGTH, `Use at most ${MAX_LINE_LENGTH} characters for each line.`))
+  .transform((list) => list.filter(Boolean))
+  .refine((list) => list.length <= MAX_LINES, `Use at most ${MAX_LINES} lines in each section.`)
+
+const SaveBody = z
+  .object(
+    {
+      confirmed: z.boolean(),
+      parsed: z.object({
+        education: lines,
+        experience: lines,
+        projects: lines,
+        skills: z
+          .array(
+            z.object({
+              name: z
+                .string('Enter a name for each skill.')
+                .trim()
+                .min(1, 'Enter a name for each skill.')
+                .max(100, 'Use at most 100 characters for a skill.'),
+              category: z.enum(CATEGORIES),
+              evidence: z.string().trim().max(500, 'Use at most 500 characters as evidence.').nullable(),
+            }),
+          )
+          .max(MAX_SKILLS, `Add at most ${MAX_SKILLS} skills.`),
+      }),
+    },
+    'Enter your resume details.',
+  )
+  .refine(({ confirmed, parsed }) => !confirmed || parsed.skills.length > 0, 'Add at least one skill.')
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -50,20 +64,13 @@ function receiveFile(req, res, next) {
   })
 }
 
-const withSkills = { skills: { include: { skill: true } } }
-
-function toJson(resume) {
-  const skills = resume.confirmed
-    ? resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence }))
-    : resume.parsedContent.skills
-  return {
-    id: resume.id,
-    file_name: resume.fileName,
-    confirmed: resume.confirmed,
-    created_at: resume.createdAt,
-    skills,
-  }
-}
+const toJson = ({ id, fileName, confirmed, createdAt, parsedContent }) => ({
+  id,
+  filename: fileName,
+  confirmed,
+  created_at: createdAt,
+  parsed: parsedContent,
+})
 
 /** The resume in the address, if it belongs to this user. */
 async function findOwnResume(req) {
@@ -88,10 +95,9 @@ export function resumesRouter() {
   router.get('/resumes', requireUser, async (req, res) => {
     const resumes = await db.resume.findMany({
       where: { userId: req.user.id },
-      include: withSkills,
       orderBy: { id: 'desc' },
     })
-    res.json({ resumes: resumes.map(toJson) })
+    res.json(resumes.map(toJson))
   })
 
   router.post('/resumes', requireUser, limitUploads, receiveFile, async (req, res) => {
@@ -102,12 +108,12 @@ export function resumesRouter() {
 
     // The same file again: show the saved result instead of asking the AI twice.
     const fileHash = createHash('sha256').update(buffer).digest('hex')
-    const sameFile = { where: { userId_fileHash: { userId: req.user.id, fileHash } }, include: withSkills }
+    const sameFile = { where: { userId_fileHash: { userId: req.user.id, fileHash } } }
     const existing = await db.resume.findUnique(sameFile)
-    if (existing) return res.json({ resume: toJson(existing) })
+    if (existing) return res.json(toJson(existing))
 
     const text = await readResume(buffer, type)
-    const skills = await extractSkills(removePersonalDetails(text))
+    const parsedContent = await parseResume(removePersonalDetails(text))
 
     // A random name, so nothing in the user's file name can affect where it is saved.
     const filePath = `${randomUUID()}.${type}`
@@ -120,36 +126,37 @@ export function resumesRouter() {
           fileName: originalname.slice(-255),
           filePath,
           fileHash,
-          parsedContent: { skills },
+          parsedContent,
         },
-        include: withSkills,
       })
-      res.status(201).json({ resume: toJson(resume) })
+      res.status(201).json(toJson(resume))
     } catch (error) {
       await rm(join(config.uploadDir, filePath), { force: true })
       if (error.code !== 'P2002') throw error
       // The same file was uploaded twice at the same moment.
-      res.json({ resume: toJson(await db.resume.findUniqueOrThrow(sameFile)) })
+      res.json(toJson(await db.resume.findUniqueOrThrow(sameFile)))
     }
   })
 
-  // The user has checked the skills. Can be used again later to correct them.
+  // Saves the user's corrections. Other modules only use the skills of confirmed resumes (R4).
   router.put('/resumes/:resumeId', requireUser, async (req, res) => {
     const { id } = await findOwnResume(req)
-    const { skills } = validate(ConfirmBody, req.body)
-    const skillIds = await findOrCreateSkillIds(skills.map(({ name }) => name))
-    // Two names can mean the same skill. Keep one, with proof if there is any.
+    const { parsed, confirmed } = validate(SaveBody, req.body)
     const evidence = new Map()
-    skills.forEach((skill, i) => {
-      evidence.set(skillIds[i], evidence.get(skillIds[i]) || skill.evidence || null)
-    })
-    const data = [...evidence].map(([skillId, proof]) => ({ resumeId: id, skillId, evidence: proof }))
+    if (confirmed) {
+      const skillIds = await findOrCreateSkillIds(parsed.skills)
+      // Two names can mean the same skill. Keep one, with evidence if there is any.
+      parsed.skills.forEach((skill, i) => {
+        evidence.set(skillIds[i], evidence.get(skillIds[i]) || skill.evidence || null)
+      })
+    }
+    const data = [...evidence].map(([skillId, text]) => ({ resumeId: id, skillId, evidence: text }))
     const [, , resume] = await db.$transaction([
       db.resumeSkill.deleteMany({ where: { resumeId: id } }),
       db.resumeSkill.createMany({ data }),
-      db.resume.update({ where: { id }, data: { confirmed: true }, include: withSkills }),
+      db.resume.update({ where: { id }, data: { parsedContent: parsed, confirmed } }),
     ])
-    res.json({ resume: toJson(resume) })
+    res.json(toJson(resume))
   })
 
   router.delete('/resumes/:resumeId', requireUser, async (req, res) => {

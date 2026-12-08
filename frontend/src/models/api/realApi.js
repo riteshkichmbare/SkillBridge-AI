@@ -1,8 +1,11 @@
 import { http } from './httpClient';
 
 export const realApi = {
+  me: () => http('GET', '/auth/me'),
   signup: (e, p) => http('POST', '/auth/signup', { email: e, password: p }), login: (e, p) => http('POST', '/auth/login', { email: e, password: p }),
-  forgot: e => http('POST', '/auth/forgot', { email: e }), logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
+  forgot: e => http('POST', '/auth/forgot-password', { email: e }),
+  resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
+  logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p),
   listResumes: () => http('GET', '/resumes'), uploadResume: f => { const d = new FormData(); d.append('file', f); return http('POST', '/resumes', d); },
   saveResume: (id, b) => http('PUT', `/resumes/${id}`, b), deleteResume: id => http('DELETE', `/resumes/${id}`),

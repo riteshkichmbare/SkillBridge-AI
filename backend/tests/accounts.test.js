@@ -30,8 +30,7 @@ test('sign up, log out and log in again', async () => {
   expect(signup.body).toEqual({ user: { id: expect.any(Number), email: account.email } })
   expect(signup.headers['set-cookie'][0]).toMatch(/HttpOnly.*SameSite=Lax/)
   expect((await browser.get('/api/auth/me')).body.user.email).toBe(account.email)
-  // 501 means the request got past the login check.
-  expect((await browser.get('/api/dashboard')).status).toBe(501)
+  expect((await browser.get('/api/dashboard')).status).toBe(200)
 
   await browser.post('/api/auth/logout')
   expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
@@ -39,7 +38,7 @@ test('sign up, log out and log in again', async () => {
 
   const login = await browser.post('/api/auth/login').send({ ...account, email: 'ASHA@example.com ' })
   expect(login.status).toBe(200)
-  expect((await browser.get('/api/dashboard')).status).toBe(501)
+  expect((await browser.get('/api/dashboard')).status).toBe(200)
 })
 
 test('a copied cookie stops working after logout', async () => {

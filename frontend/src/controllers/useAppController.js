@@ -1,22 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
 
 // App-wide state: the signed-in user, the current page and the selected match.
 export function useAppController() {
-  const [user, setUser] = useState(authModel.restoreUser);
+  // undefined = still checking, null = logged out.
+  const [user, setUser] = useState(undefined);
   const [page, setPage] = useState('dashboard');
   const [openId, setOpenId] = useState(null);
   const [match, setMatch] = useState(null);
+
+  useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
 
   const go = (nextPage, id = null) => {
     setOpenId(id);
     setPage(nextPage);
   };
 
-  const logout = () => {
-    authModel.logout();
+  // Forget the page and match too, so that the next user does not see them.
+  const clear = () => {
     setUser(null);
+    setMatch(null);
+    go('dashboard');
   };
 
-  return { user, setUser, page, openId, match, setMatch, go, logout };
+  const logout = async () => {
+    try {
+      await authModel.logout();
+      clear();
+    } catch (e) {
+      window.alert(`Could not log out. ${e.message}`);
+    }
+  };
+
+  return { user, setUser, page, openId, match, setMatch, go, logout, clear };
 }

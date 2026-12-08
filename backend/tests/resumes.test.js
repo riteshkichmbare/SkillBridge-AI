@@ -16,18 +16,18 @@ const LINES = [
   'Skills: Python, SQL',
   'Built a library website with React in 2019 - 2023',
 ]
-const found = [
-  { name: 'Python', evidence: null },
-  { name: 'React', evidence: 'Built a library website with React in 2019 - 2023' },
-  { name: 'python', evidence: null },
-  { name: 'SQL', evidence: 'Ran the database of a large bank' },
-]
-const checked = [
-  { name: 'Python', evidence: null },
-  { name: 'React', evidence: 'Built a library website with React in 2019 - 2023' },
-  // The quote is not in the resume, so it is dropped.
-  { name: 'SQL', evidence: null },
-]
+const evidence = 'Built a library website with React in 2019 - 2023'
+const python = { name: 'Python', category: 'languages', evidence: null }
+const react = { name: 'React', category: 'frameworks', evidence }
+const sql = { name: 'SQL', category: 'databases', evidence: null }
+const found = {
+  education: [],
+  experience: [],
+  projects: [' Library\n website ', ' '],
+  skills: [python, react, { ...python, name: 'python' }, { ...sql, evidence: 'Ran a large bank' }],
+}
+// The repeated skill and the quote that is not in the resume are dropped.
+const parsed = { education: [], experience: [], projects: ['Library website'], skills: [python, react, sql] }
 
 function makePdf(lines) {
   const text = lines.map((line) => `(${line}) Tj 0 -20 Td`).join(' ')
@@ -100,7 +100,7 @@ beforeEach(async () => {
   await db.user.deleteMany()
   await db.skill.deleteMany()
   for (const file of await readdir(uploads)) await rm(join(uploads, file))
-  generate.mockReset().mockResolvedValue({ skills: found })
+  generate.mockReset().mockResolvedValue(found)
   browser = { app: createApp() }
   browser = Object.assign(await logIn('asha@example.com'), { app: browser.app })
 })
@@ -114,7 +114,7 @@ test.each([
 ])('reads a %s file without sending personal details to the AI', async (_, make, name) => {
   const response = await upload(await make(), name)
   expect(response.status).toBe(201)
-  expect(response.body.resume).toMatchObject({ file_name: name, confirmed: false, skills: checked })
+  expect(response.body).toMatchObject({ filename: name, confirmed: false, parsed })
   const [task, , text] = generate.mock.calls[0]
   expect(task).toBe('resume')
   expect(text).toContain('Built a library website with React in 2019 - 2023')
@@ -133,49 +133,58 @@ test('the same file is only sent to the AI once', async () => {
 
 test('two uploads of the same file at once create one resume', async () => {
   const replies = await Promise.all([upload(), upload()])
-  expect(new Set(replies.map(({ body }) => body.resume.id)).size).toBe(1)
+  expect(new Set(replies.map(({ body }) => body.id)).size).toBe(1)
   expect(await readdir(uploads)).toHaveLength(1)
 })
 
-test('saves the corrected skills and uses the standard names', async () => {
-  await db.skill.create({ data: { name: 'React', aliases: ['ReactJS'], category: 'Frontend' } })
-  const { id } = (await upload()).body.resume
-  const save = (skills) => browser.put(`/api/resumes/${id}`).send({ skills })
-  const saved = await save([
-    { name: 'reactjs', evidence: null },
-    { name: 'React', evidence: 'Built a website' },
-    { name: 'Node.js', evidence: '' },
-  ])
-  expect(saved.status).toBe(200)
-  expect(saved.body.resume.confirmed).toBe(true)
-  expect(saved.body.resume.skills.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual([
-    { name: 'Node.js', evidence: null },
-    { name: 'React', evidence: 'Built a website' },
-  ])
-  expect((await browser.get('/api/resumes')).body.resumes).toEqual([saved.body.resume])
+test('saves corrections and uses the standard skills once confirmed', async () => {
+  await db.skill.create({ data: { name: 'React', aliases: ['ReactJS'], category: 'frameworks' } })
+  const { id } = (await upload()).body
+  const save = (skills, confirmed, changes) =>
+    browser.put(`/api/resumes/${id}`).send({ parsed: { ...parsed, ...changes, skills }, confirmed })
+  const used = async () =>
+    (await db.resumeSkill.findMany({ include: { skill: true }, orderBy: { skill: { name: 'asc' } } })).map(
+      (row) => [row.skill.name, row.skill.category, row.evidence],
+    )
 
-  const changed = await save([{ name: 'SQL', evidence: null }])
-  expect(changed.body.resume.skills).toEqual([{ name: 'SQL', evidence: null }])
-  expect((await save([])).body.detail).toBe('Add at least one skill.')
-  expect((await save([{ name: ' ', evidence: null }])).status).toBe(422)
+  const draft = await save([python], false, { education: ['BSc', '', ' '] })
+  expect(draft.body).toMatchObject({ confirmed: false, parsed: { education: ['BSc'], skills: [python] } })
+  expect(await used()).toEqual([])
+
+  const skills = [{ ...react, name: 'reactjs', evidence: null }, react, { ...python, name: 'Node.js', category: 'tools' }]
+  const saved = await save(skills, true)
+  expect(saved.body).toMatchObject({ confirmed: true, parsed: { skills } })
+  expect(await used()).toEqual([
+    ['Node.js', 'tools', null],
+    ['React', 'frameworks', evidence],
+  ])
+  expect((await browser.get('/api/resumes')).body).toEqual([saved.body])
+  expect((await browser.get('/api/dashboard')).body.resumes).toBe(1)
+
+  expect((await save([sql], false)).body.confirmed).toBe(false)
+  expect(await used()).toEqual([])
+
+  expect((await save([], true)).body.detail).toBe('Add at least one skill.')
+  expect((await save([{ ...sql, name: ' ' }], false)).body.detail).toBe('Enter a name for each skill.')
+  expect((await save([{ ...sql, category: 'magic' }], false)).status).toBe(422)
 })
 
 test('deletes the resume and its file', async () => {
-  const { id } = (await upload()).body.resume
+  const { id } = (await upload()).body
   expect((await browser.delete(`/api/resumes/${id}`)).status).toBe(200)
-  expect((await browser.get('/api/resumes')).body).toEqual({ resumes: [] })
+  expect((await browser.get('/api/resumes')).body).toEqual([])
   expect(await readdir(uploads)).toEqual([])
 })
 
 test('other users cannot see, change or delete a resume', async () => {
-  const { id } = (await upload()).body.resume
+  const { id } = (await upload()).body
   const other = await logIn('other@example.com')
-  expect((await other.get('/api/resumes')).body).toEqual({ resumes: [] })
-  const body = { skills: [{ name: 'SQL', evidence: null }] }
+  expect((await other.get('/api/resumes')).body).toEqual([])
+  const body = { parsed, confirmed: true }
   expect((await other.put(`/api/resumes/${id}`).send(body)).status).toBe(404)
   expect((await other.delete(`/api/resumes/${id}`)).status).toBe(404)
   expect((await browser.delete('/api/resumes/abc')).status).toBe(404)
-  expect((await browser.get('/api/resumes')).body.resumes).toHaveLength(1)
+  expect((await browser.get('/api/resumes')).body).toHaveLength(1)
 })
 
 test('refuses files it cannot use, without asking the AI', async () => {
@@ -196,7 +205,7 @@ test('saves nothing when the AI is not available', async () => {
   const response = await upload()
   expect(response.status).toBe(503)
   expect(response.body.detail).toBe('The AI is busy.')
-  expect((await browser.get('/api/resumes')).body).toEqual({ resumes: [] })
+  expect((await browser.get('/api/resumes')).body).toEqual([])
   expect(await readdir(uploads)).toEqual([])
 })
 

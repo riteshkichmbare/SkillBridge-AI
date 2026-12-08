@@ -5,4 +5,5 @@ import { notImplemented } from '../../core/errors.js'
 
 export const router = Router()
 
+router.get('/roadmaps', requireUser, notImplemented('S6-S8'))
 router.post('/roadmaps', requireUser, notImplemented('S6-S8'))

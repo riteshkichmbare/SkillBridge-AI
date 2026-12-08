@@ -14,9 +14,9 @@ export default function AuthView({ onIn }) {
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>
-        <Field label="Email" type="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
+        <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
         {mode !== 'forgot' && (
-          <Field label="Password" type="password" required value={form.password} onChange={e => setField('password', e.target.value)} />
+          <Field label="Password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
         )}
         <Err m={err} />
         {msg && <p>{msg}</p>}

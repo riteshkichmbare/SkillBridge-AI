@@ -5,8 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset) and resume upload work. Other endpoints return "Not built yet" (501)
-and their pages are placeholders.
+**Status:** accounts (sign-up, login, password reset) and resume upload work. The pages for job match,
+roadmap, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
 
 ## Run with Docker
 
@@ -72,7 +72,8 @@ The first run takes longer because it downloads MySQL.
 
 ## Resumes
 
-- Upload a PDF or Word (.docx) file. The AI lists the skills, and the user corrects and confirms them.
+- Upload a PDF or Word (.docx) file. The AI sorts it into skills, education, experience
+  and projects, and the user corrects and confirms it.
   Other modules must only use resumes with `confirmed: true`.
 - Files are saved in `backend/uploads/`, which Git ignores. The same file is not sent to the AI twice.
 - The name, email, phone number and links are removed before the AI sees the text. This is a best
@@ -107,7 +108,7 @@ npm run check:ai
 
 ## Modules
 
-Each module has a folder in `backend/src/modules/` and `frontend/src/modules/`.
+Each module has a folder in `backend/src/modules/`.
 
 | Folder | Requirements | Owner |
 |---|---|---|
@@ -122,6 +123,14 @@ Each module has a folder in `backend/src/modules/` and `frontend/src/modules/`.
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.
+
+## Frontend
+
+In `frontend/src/`, `views/` is what the user sees, `controllers/` holds each page's state and actions,
+and `models/` holds the rules for the data and the calls to the backend (`models/api/`).
+
+To work on the design without a backend, copy `frontend/.env.example` to `frontend/.env` and set
+`VITE_USE_MOCK=true`. The app then shows sample data and saves nothing.
 
 ## Changing a table
 

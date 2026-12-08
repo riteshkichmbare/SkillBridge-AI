@@ -21,7 +21,10 @@ export function useResumesController() {
     });
   };
 
-  const remove = id => resumeModel.remove(id).then(load);
+  const remove = id => run(async () => {
+    await resumeModel.remove(id);
+    setList(await resumeModel.list());
+  });
 
   const closeEditor = () => {
     setEditing(null);
