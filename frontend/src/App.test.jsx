@@ -163,7 +163,11 @@ test('matches a resume with a job, opens the result from the dashboard and build
 
   click('I already know this');
   click('Build a roadmap');
-  fireEvent.change(await screen.findByLabelText('Target date'), { target: { value: '2027-01-31' } });
+  const dateBox = await screen.findByLabelText('Target date');
+  dateBox.showPicker = vi.fn();
+  fireEvent.click(dateBox);
+  expect(dateBox.showPicker).toHaveBeenCalled();
+  fireEvent.change(dateBox, { target: { value: '2027-01-31' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Generate roadmap' }).disabled).toBe(false));
   click('Generate roadmap');
   fireEvent.click(await screen.findByRole('checkbox', { name: /Write a script/ }));

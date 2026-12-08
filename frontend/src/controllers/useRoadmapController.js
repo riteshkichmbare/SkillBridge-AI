@@ -30,5 +30,5 @@ export function useRoadmapController({ match, prefs }) {
     weeks: roadmapModel.groupByWeek(r),
   }));
 
-  return { hours, setHours, date, setDate, roadmaps, busy, err, generate, toggleItem };
+  return { hours, setHours, date, setDate, dateLimits: roadmapModel.targetDateLimits(), roadmaps, busy, err, generate, toggleItem };
 }

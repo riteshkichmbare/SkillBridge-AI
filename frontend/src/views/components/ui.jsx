@@ -9,6 +9,9 @@ export const ProgressBar = ({ percent }) => <div className="bar"><i style={{ wid
 
 export const Chip = ({ s }) => <span className={`chip ${s}`}>{s}</span>;
 
+// Clicking anywhere in the box opens the browser's calendar, not only clicking the small icon.
+export const DateField = props => <Field type="date" onClick={e => e.currentTarget.showPicker?.()} {...props} />;
+
 export function Field({ label, ...props }) {
   const id = useId();
   return <><label htmlFor={id}>{label}</label><input id={id} {...props} /></>;

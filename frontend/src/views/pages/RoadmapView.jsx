@@ -1,9 +1,9 @@
 import { useRoadmapController } from '../../controllers/useRoadmapController';
-import { Err, Field, Progress, ProgressBar } from '../components/ui';
+import { DateField, Err, Field, Progress, ProgressBar } from '../components/ui';
 
 /* Roadmap (S6–S10) */
 export default function RoadmapView({ match, go, prefs }) {
-  const { hours, setHours, date, setDate, roadmaps, busy, err, generate, toggleItem } = useRoadmapController({ match, prefs });
+  const { hours, setHours, date, setDate, dateLimits, roadmaps, busy, err, generate, toggleItem } = useRoadmapController({ match, prefs });
 
   return (
     <>
@@ -17,7 +17,7 @@ export default function RoadmapView({ match, go, prefs }) {
                 <Field label="Hours per week" type="number" min="1" max="60" value={hours} onChange={e => setHours(e.target.value)} />
               </div>
               <div>
-                <Field label="Target date" type="date" value={date} onChange={e => setDate(e.target.value)} />
+                <DateField label="Target date" {...dateLimits} value={date} onChange={e => setDate(e.target.value)} />
               </div>
             </div>
             <div className="row" style={{ marginTop: '.8rem' }}>

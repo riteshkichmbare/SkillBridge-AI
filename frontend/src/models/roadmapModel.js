@@ -1,6 +1,11 @@
 import { api } from './api';
 
+const inDays = days => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 export const roadmapModel = {
+  // The backend accepts dates from tomorrow up to a year ahead.
+  targetDateLimits: () => ({ min: inDays(1), max: inDays(365) }),
+
   list: () => api.getRoadmaps(),
 
   generate: (match, hours, targetDate) =>
