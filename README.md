@@ -69,6 +69,33 @@ The first run takes longer because it downloads MySQL.
   the database connection is encrypted (the MySQL server must support TLS), and
   set Express's `trust proxy` to match the host so login attempts are limited per visitor.
 
+## AI
+
+All AI calls go through `generate` in `backend/src/core/llm.js`. Every model has its own free limit,
+so each task starts with a different one. If that fails, the other models are tried in turn.
+
+| Task | First choice | Key in `.env` |
+|---|---|---|
+| `resume` | gpt-oss-120b | `GROQ_API_KEY` |
+| `job` | gpt-oss-20b | `GROQ_API_KEY` |
+| `roadmap` | qwen3.8-27b | `GROQ_API_KEY` |
+| `interview` | gemini-3.5-flash-lite | `GEMINI_API_KEY` |
+| (first backup) | gpt-oss-120b on Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+| (last backup) | nemotron-3.5-super-vl | `OPENROUTER_API_KEY` |
+
+Use your own keys. More keys from the same account do not raise its limits. Test them with:
+
+```powershell
+cd backend
+npm run check:ai
+```
+
+- In schemas for the AI, use `.nullable()` instead of `.optional()`: Groq needs every field to be present.
+- Free limits are small, so save results in the database instead of asking twice.
+- Remove names and contact details before sending a resume.
+- Use made-up resumes while testing: the free plans of Gemini and OpenRouter may train on what you send.
+  For that reason they and Cloudflare are switched off when `NODE_ENV=production`.
+
 ## Modules
 
 Each module has a folder in `backend/src/modules/` and `frontend/src/modules/`.

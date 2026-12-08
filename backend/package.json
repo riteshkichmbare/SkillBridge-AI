@@ -10,6 +10,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
+    "check:ai": "node scripts/check-ai.js",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:change": "prisma migrate dev"

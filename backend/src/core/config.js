@@ -10,7 +10,11 @@ export const config = {
     process.env.DATABASE_URL || 'mysql://skillbridge:skillbridge@localhost:3306/skillbridge',
   // Where the frontend is open, for links in emails.
   appUrl: process.env.APP_URL || 'http://localhost:5173',
-  llmApiKey: process.env.LLM_API_KEY || '',
+  groqApiKey: process.env.GROQ_API_KEY || '',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
+  cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN || '',
+  openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
   host: process.env.HOST || '127.0.0.1',
   port: Number(process.env.PORT) || 8000,
   production: process.env.NODE_ENV === 'production',
