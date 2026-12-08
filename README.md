@@ -5,7 +5,7 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** sign-up, login and logout work. Other endpoints return "Not built yet" (501)
+**Status:** sign-up, login, logout and password reset work. Other endpoints return "Not built yet" (501)
 and their pages are placeholders.
 
 ## Run with Docker
@@ -20,22 +20,13 @@ Then open http://localhost:5173.
 
 You need Node.js 24 and MySQL 8.4 on port 3306.
 
-First time only. In MySQL Command Line Client or MySQL Workbench, create the database:
-
-```sql
-CREATE DATABASE skillbridge;
-CREATE USER 'skillbridge'@'localhost' IDENTIFIED BY 'skillbridge';
-GRANT ALL PRIVILEGES ON skillbridge.* TO 'skillbridge'@'localhost';
--- Lets Prisma create its temporary database when you change a table.
-GRANT ALL PRIVILEGES ON `prisma_migrate_shadow_db_%`.* TO 'skillbridge'@'localhost';
-```
-
-Then, in the project folder:
+First time only, in the project folder. The `mysql.exe` line asks for your MySQL root password:
 
 ```powershell
 Copy-Item .env.example .env
 cd backend
 npm install
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source prisma/setup.sql"
 npm run db:migrate
 cd ../frontend
 npm install
@@ -72,6 +63,8 @@ The first run takes longer because it downloads MySQL.
 - A new endpoint that needs a logged-in user takes `requireUser` before its handler,
   which then reads `req.user.id`.
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
+- Emails are not sent yet. The password reset link is printed in the backend terminal instead.
+  Add an email provider in `backend/src/core/email.js` before hosting the app.
 - When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
   the database connection is encrypted (the MySQL server must support TLS), and
   set Express's `trust proxy` to match the host so login attempts are limited per visitor.

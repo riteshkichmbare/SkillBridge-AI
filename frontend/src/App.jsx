@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { api, postJson } from './api.js'
+import ForgotPasswordPage from './modules/accounts/ForgotPasswordPage.jsx'
 import LoginPage from './modules/accounts/LoginPage.jsx'
+import ResetPasswordPage from './modules/accounts/ResetPasswordPage.jsx'
 import SignupPage from './modules/accounts/SignupPage.jsx'
 import DashboardPage from './modules/dashboard/DashboardPage.jsx'
 import GapsPage from './modules/gaps/GapsPage.jsx'
@@ -22,9 +24,11 @@ const userPages = [
   { path: '/interview', label: 'Interview', Page: InterviewPage },
 ]
 
+// Only logged-out visitors need these. Pages without a label are not in the menu.
 const guestPages = [
   { path: '/login', label: 'Log in', Page: LoginPage },
-  { path: '/signup', label: 'Sign up', Page: SignupPage },
+  { path: '/signup', label: 'Create account', Page: SignupPage },
+  { path: '/forgot-password', Page: ForgotPasswordPage },
 ]
 
 export default function App() {
@@ -60,11 +64,13 @@ export default function App() {
         <strong>SkillBridge AI</strong>
         {user !== undefined && (
           <nav aria-label="Main">
-            {(user ? userPages : guestPages).map(({ path, label }) => (
-              <NavLink key={path} to={path} end>
-                {label}
-              </NavLink>
-            ))}
+            {(user ? userPages : guestPages)
+              .filter(({ label }) => label)
+              .map(({ path, label }) => (
+                <NavLink key={path} to={path} end>
+                  {label}
+                </NavLink>
+              ))}
           </nav>
         )}
         {user && (
@@ -96,6 +102,10 @@ export default function App() {
                 element={user ? <Navigate to="/" replace /> : <Page onAuth={setUser} />}
               />
             ))}
+            <Route
+              path="/reset-password"
+              element={<ResetPasswordPage onReset={() => setUser(null)} />}
+            />
             <Route path="*" element={<h1>Page not found</h1>} />
           </Routes>
         )}

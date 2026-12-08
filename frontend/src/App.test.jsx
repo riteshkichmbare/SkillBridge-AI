@@ -50,7 +50,7 @@ test('sends logged-out visitors to the login page', async () => {
 
 test.each([
   ['/login', 'Log in'],
-  ['/signup', 'Sign up'],
+  ['/signup', 'Create account'],
 ])('%s sends the details, then opens the dashboard', async (path, button) => {
   const url = `/api/auth${path}`
   const fetch = renderApp({ ...loggedOut, [url]: () => Response.json({ user }) }, path)
@@ -69,6 +69,36 @@ test('shows a login error and lets the user try again', async () => {
   submit('Log in')
   expect((await screen.findByRole('alert')).textContent).toBe(detail)
   expect(screen.getByRole('button', { name: 'Log in' }).disabled).toBe(false)
+})
+
+test('asks for a reset link from the login page', async () => {
+  const url = '/api/auth/forgot-password'
+  const fetch = renderApp({ ...loggedOut, [url]: () => Response.json({ detail: 'Link sent.' }) })
+  fireEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }))
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+  expect((await screen.findByRole('status')).textContent).toBe('Link sent.')
+  const [, options] = fetch.mock.calls.find(([called]) => called === url)
+  expect(JSON.parse(options.body)).toEqual({ email: user.email })
+})
+
+// Someone may open the link in a browser that is still logged in.
+test.each([
+  ['logged out', loggedOut],
+  ['logged in', loggedIn],
+])('sets a new password from the link while %s', async (_, session) => {
+  const url = '/api/auth/reset-password'
+  const replies = { ...session, [url]: () => Response.json({ detail: 'Changed.' }) }
+  const fetch = renderApp(replies, '/reset-password?token=abc')
+  fireEvent.change(await screen.findByLabelText('New password'), {
+    target: { value: 'a new password' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+  expect((await screen.findByRole('status')).textContent).toBe('Changed.')
+  const [, options] = fetch.mock.calls.find(([called]) => called === url)
+  expect(JSON.parse(options.body)).toEqual({ token: 'abc', new_password: 'a new password' })
+  fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' }))
+  screen.getByRole('heading', { name: 'Log in' })
 })
 
 test('logs out', async () => {

@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { startTestDatabase } from './database.js'
 
 const account = { email: 'asha@example.com', password: 'correct horse' }
@@ -88,4 +88,59 @@ test('blocks repeated password guesses', async () => {
   const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'guess' })
   for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401)
   expect((await guess()).status).toBe(429)
+})
+
+// Emails are printed in the terminal, so read the link from there.
+async function requestReset(email) {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const response = await request(app).post('/api/auth/forgot-password').send({ email })
+  const printed = log.mock.calls.flat().join('\n')
+  log.mockRestore()
+  return { response, token: printed.match(/reset-password\?token=([\w-]+)/)?.[1] }
+}
+
+const resetPassword = (token, new_password = 'a new password') =>
+  request(app).post('/api/auth/reset-password').send({ token, new_password })
+
+const logIn = async (password) =>
+  (await request(app).post('/api/auth/login').send({ ...account, password })).status
+
+test('a reset link changes the password once and logs out every browser', async () => {
+  const browser = request.agent(app)
+  await browser.post('/api/auth/signup').send(account)
+  const { token } = await requestReset(account.email)
+  expect(JSON.stringify(await db.user.findMany())).not.toContain(token)
+
+  expect((await resetPassword(token, 'short')).status).toBe(422)
+  expect((await resetPassword(token)).status).toBe(200)
+  expect((await resetPassword(token, 'another password')).status).toBe(400)
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+  expect(await logIn(account.password)).toBe(401)
+  expect(await logIn('a new password')).toBe(200)
+})
+
+test('refuses expired, replaced and made-up reset links', async () => {
+  await request(app).post('/api/auth/signup').send(account)
+  const { token: replaced } = await requestReset(account.email)
+  const { token: expired } = await requestReset(account.email)
+  await db.user.updateMany({ data: { resetTokenExpiresAt: new Date(Date.now() - 1000) } })
+  for (const token of [replaced, expired, 'made-up', '']) {
+    expect((await resetPassword(token)).status).toBe(400)
+  }
+  expect(await logIn(account.password)).toBe(200)
+})
+
+test('forgot password does not reveal who has an account', async () => {
+  await request(app).post('/api/auth/signup').send(account)
+  const known = await requestReset(account.email)
+  const unknown = await requestReset('nobody@example.com')
+  expect(known.token).toBeDefined()
+  expect(unknown.token).toBeUndefined()
+  expect(unknown.response.status).toBe(200)
+  expect(unknown.response.body).toEqual(known.response.body)
+})
+
+test('limits reset emails', async () => {
+  for (let i = 0; i < 5; i++) await requestReset(account.email)
+  expect((await requestReset(account.email)).response.status).toBe(429)
 })

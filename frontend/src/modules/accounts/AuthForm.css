@@ -62,7 +62,14 @@
   color: #596579;
 }
 
-.auth-form p:last-child {
-  margin: 1rem 0 0;
+.auth-form [role='status'] {
+  margin: 0 0 1rem;
+}
+
+.auth-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
   text-align: center;
 }

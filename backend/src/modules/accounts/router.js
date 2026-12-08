@@ -2,10 +2,14 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { endSession, getUser, startSession } from '../../core/auth.js'
+import { createToken, endSession, getUser, hashToken, startSession } from '../../core/auth.js'
+import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
+import { checkEmailIsSetUp, sendEmail } from '../../core/email.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { checkPassword, hashPassword } from './passwords.js'
+
+const RESET_MINUTES = 30
 
 const email = z
   .string('Enter your email.')
@@ -14,15 +18,18 @@ const email = z
   .max(320, 'That email is too long.')
   .pipe(z.email('Enter a valid email.'))
 
-const SignupBody = z.object(
-  {
-    email,
-    password: z
-      .string('Enter a password.')
-      .min(8, 'Use at least 8 characters for the password.')
-      .max(128, 'Use at most 128 characters for the password.'),
-  },
-  'Enter your email and password.',
+const newPassword = z
+  .string('Enter a password.')
+  .min(8, 'Use at least 8 characters for the password.')
+  .max(128, 'Use at most 128 characters for the password.')
+
+const SignupBody = z.object({ email, password: newPassword }, 'Enter your email and password.')
+
+const ForgotPasswordBody = z.object({ email }, 'Enter your email.')
+
+const ResetPasswordBody = z.object(
+  { token: z.string('This reset link is not valid.'), new_password: newPassword },
+  'Enter a password.',
 )
 
 const LoginBody = z.object(
@@ -42,6 +49,13 @@ export function accountsRouter() {
     limit: 10,
     skipSuccessfulRequests: true,
     message: { detail: 'Too many attempts. Please try again in 15 minutes.' },
+  })
+
+  // Stops someone flooding an inbox with reset emails.
+  const limitResetEmails = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    message: { detail: 'Too many requests. Please try again in 15 minutes.' },
   })
 
   router.post('/auth/signup', limitFailures, async (req, res) => {
@@ -68,6 +82,51 @@ export function accountsRouter() {
     if (!user || !correct) throw new HttpError(401, 'Wrong email or password.')
     await startSession(res, user.id)
     res.json({ user: { id: user.id, email: user.email } })
+  })
+
+  router.post('/auth/forgot-password', limitResetEmails, async (req, res) => {
+    const { email } = validate(ForgotPasswordBody, req.body)
+    checkEmailIsSetUp()
+    const user = await db.user.findUnique({ where: { email } })
+    if (user) {
+      const token = createToken()
+      await db.user.update({
+        where: { id: user.id },
+        data: {
+          resetTokenHash: hashToken(token),
+          resetTokenExpiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000),
+        },
+      })
+      await sendEmail({
+        to: user.email,
+        subject: 'Reset your SkillBridge AI password',
+        text:
+          `Open this link to choose a new password:\n${config.appUrl}/reset-password?token=${token}\n\n` +
+          `It works once, for ${RESET_MINUTES} minutes. If you did not ask for it, ignore this email.`,
+      })
+    }
+    // The same reply either way, so nobody can find out who has an account.
+    res.json({ detail: 'If an account exists for that email, a reset link has been sent.' })
+  })
+
+  router.post('/auth/reset-password', limitFailures, async (req, res) => {
+    const { token, new_password } = validate(ResetPasswordBody, req.body)
+    const passwordHash = await hashPassword(new_password)
+    const resetTokenHash = hashToken(token)
+    await db.$transaction(async (tx) => {
+      const user = await tx.user.findFirst({ where: { resetTokenHash } })
+      // Checking the token again in the update makes sure a link only works once.
+      const { count } = await tx.user.updateMany({
+        where: { id: user?.id ?? 0, resetTokenHash, resetTokenExpiresAt: { gt: new Date() } },
+        data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+      })
+      if (count === 0) {
+        throw new HttpError(400, 'This reset link is not valid or has expired. Please request a new one.')
+      }
+      // Log out every browser, in case someone else knew the old password.
+      await tx.session.deleteMany({ where: { userId: user.id } })
+    })
+    res.json({ detail: 'Your password has been changed.' })
   })
 
   router.post('/auth/logout', async (req, res) => {

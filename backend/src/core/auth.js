@@ -8,10 +8,12 @@ const COOKIE = 'session'
 const SESSION_DAYS = 7
 const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' }
 
-const hashToken = (token) => createHash('sha256').update(token).digest('hex')
+/** A random secret for a cookie or link. Store only its hash. */
+export const createToken = () => randomBytes(32).toString('base64url')
+export const hashToken = (token) => createHash('sha256').update(token).digest('hex')
 
 export async function startSession(res, userId) {
-  const token = randomBytes(32).toString('base64url')
+  const token = createToken()
   const maxAge = SESSION_DAYS * 24 * 60 * 60 * 1000
   await db.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } })
   await db.session.create({
