@@ -9,10 +9,12 @@ export async function api(path, options) {
   return body
 }
 
-export function postJson(path, data) {
-  return api(path, {
-    method: 'POST',
+const sendJson = (method) => (path, data) =>
+  api(path, {
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
-}
+
+export const postJson = sendJson('POST')
+export const putJson = sendJson('PUT')

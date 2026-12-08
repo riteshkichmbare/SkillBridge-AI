@@ -15,6 +15,7 @@ export const config = {
   cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
   cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN || '',
   openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
+  uploadDir: process.env.UPLOAD_DIR || fileURLToPath(new URL('../../uploads', import.meta.url)),
   host: process.env.HOST || '127.0.0.1',
   port: Number(process.env.PORT) || 8000,
   production: process.env.NODE_ENV === 'production',

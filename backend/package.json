@@ -21,10 +21,14 @@
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
     "prisma": "^7.10.1",
+    "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "jszip": "^3.10.2",
     "mysql-memory-server": "^1.18.0",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"

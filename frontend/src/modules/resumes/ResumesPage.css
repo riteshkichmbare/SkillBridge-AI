@@ -1,0 +1,97 @@
+.resume-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde1e7;
+  border-radius: 10px;
+}
+
+.resume-card > form,
+.resume-card ul {
+  width: 100%;
+}
+
+.resume-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.resume-card label {
+  font-weight: 600;
+}
+
+.resume-card small {
+  color: #596579;
+}
+
+.resume-card button {
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #7b8798;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.resume-card button.primary {
+  color: #fff;
+  background: #1f5fbf;
+  border-color: #1f5fbf;
+}
+
+.resume-card button.delete {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+
+.resume-card button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.skill-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.skill-rows {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.skill-rows input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  border: 1px solid #7b8798;
+  border-radius: 6px;
+}
+
+.skill-rows input + input {
+  flex: 3 1 16rem;
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+main [role='alert'] {
+  color: #b3261e;
+}

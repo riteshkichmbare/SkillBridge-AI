@@ -6,7 +6,7 @@ import { router as dashboard } from './modules/dashboard/router.js'
 import { router as gaps } from './modules/gaps/router.js'
 import { router as interviews } from './modules/interviews/router.js'
 import { router as matching } from './modules/matching/router.js'
-import { router as resumes } from './modules/resumes/router.js'
+import { resumesRouter } from './modules/resumes/router.js'
 import { router as roadmaps } from './modules/roadmaps/router.js'
 
 export function createApp() {
@@ -16,7 +16,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumes, matching, gaps, roadmaps, interviews, dashboard)
+  app.use('/api', accountsRouter(), resumesRouter(), matching, gaps, roadmaps, interviews, dashboard)
 
   app.use(() => {
     throw new HttpError(404, 'Not found.')

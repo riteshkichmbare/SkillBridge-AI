@@ -11,8 +11,10 @@ test('health', async () => {
 })
 
 test.each([
+  ['get', '/api/resumes'],
   ['post', '/api/resumes'],
   ['put', '/api/resumes/1'],
+  ['delete', '/api/resumes/1'],
   ['post', '/api/jobs'],
   ['post', '/api/matches'],
   ['get', '/api/matches/1/gaps'],

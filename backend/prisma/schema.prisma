@@ -46,7 +46,10 @@ model Resume {
   id            Int      @id @default(autoincrement())
   userId        Int      @map("user_id")
   fileName      String   @map("file_name") @db.VarChar(255)
+  /// The name of the saved file inside the uploads folder.
   filePath      String   @map("file_path") @db.VarChar(500)
+  /// SHA-256 of the file, so the same resume is not sent to the AI twice.
+  fileHash      String   @map("file_hash") @db.Char(64)
   parsedContent Json?    @map("parsed_content")
   /// Matching must ignore a resume until the user confirms it (R4).
   confirmed     Boolean  @default(false)
@@ -56,7 +59,7 @@ model Resume {
   skills  ResumeSkill[]
   matches MatchResult[]
 
-  @@index([userId])
+  @@unique([userId, fileHash])
   @@map("resumes")
 }
 

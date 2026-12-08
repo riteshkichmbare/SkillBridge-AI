@@ -24,7 +24,10 @@ function renderApp(replies, path = '/') {
   return fetch
 }
 
-const loggedIn = { '/api/auth/me': () => Response.json({ user }) }
+const loggedIn = {
+  '/api/auth/me': () => Response.json({ user }),
+  '/api/resumes': () => Response.json({ resumes: [] }),
+}
 const loggedOut = { '/api/auth/me': () => Response.json({ user: null }) }
 
 function submit(button) {

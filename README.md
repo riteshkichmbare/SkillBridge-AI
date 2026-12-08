@@ -5,7 +5,7 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** sign-up, login, logout and password reset work. Other endpoints return "Not built yet" (501)
+**Status:** accounts (sign-up, login, password reset) and resume upload work. Other endpoints return "Not built yet" (501)
 and their pages are placeholders.
 
 ## Run with Docker
@@ -55,7 +55,8 @@ cd backend; npm test
 cd frontend; npm test
 ```
 
-The backend tests start their own temporary MySQL server, so yours does not need to be running.
+The backend tests start their own temporary MySQL servers, so yours does not need to be running.
+Tests delete data: `backend/vitest.config.js` keeps the real settings in `.env` away from them.
 The first run takes longer because it downloads MySQL.
 
 ## Login
@@ -68,6 +69,14 @@ The first run takes longer because it downloads MySQL.
 - When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
   the database connection is encrypted (the MySQL server must support TLS), and
   set Express's `trust proxy` to match the host so login attempts are limited per visitor.
+
+## Resumes
+
+- Upload a PDF or Word (.docx) file. The AI lists the skills, and the user corrects and confirms them.
+  Other modules must only use resumes with `confirmed: true`.
+- Files are saved in `backend/uploads/`, which Git ignores. The same file is not sent to the AI twice.
+- The name, email, phone number and links are removed before the AI sees the text. This is a best
+  effort and does not find postal addresses. Scanned resumes are not supported.
 
 ## AI
 
