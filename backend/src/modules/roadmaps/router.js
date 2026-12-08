@@ -12,6 +12,7 @@ import { loadResources } from './resources.js'
 
 const MAX_DAYS = 366
 const PRACTICE_HOURS = 2
+const PRACTICE = 'Practise interview questions about'
 
 const id = (message) => z.int(message).positive(message).max(2 ** 31 - 1, message)
 
@@ -144,14 +145,17 @@ export function roadmapsRouter() {
     })
     if (!roadmap) throw new HttpError(404, roadmap_id ? 'Roadmap not found.' : 'Build a roadmap first.')
 
-    const planned = new Set(roadmap.items.map(({ topic }) => skillKey(topic)))
+    // Learning tasks do not count: a weak topic is often in the roadmap already, but needs practice.
+    const planned = new Set(
+      roadmap.items.filter(({ task }) => task.startsWith(PRACTICE)).map(({ topic }) => skillKey(topic)),
+    )
     const tasks = []
     for (const topic of topics) {
       if (planned.has(skillKey(topic))) continue
       planned.add(skillKey(topic))
       tasks.push({
         topic,
-        task: `Practise interview questions about ${topic}.`,
+        task: `${PRACTICE} ${topic}.`,
         estimatedHours: Math.min(roadmap.weeklyHours, PRACTICE_HOURS),
       })
     }

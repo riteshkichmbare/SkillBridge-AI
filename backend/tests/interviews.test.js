@@ -142,6 +142,7 @@ test('reports strengths, weak topics and better answers', async () => {
   expect(body.items[4]).toMatchObject({ avg: 0, notAnswered: true, reason: 'No answer was given.', sample: 'Sample 5' })
 
   expect(await db.interview.findUnique({ where: { id } })).toMatchObject({ status: 'completed', overallScore: 4 })
+  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', average: 4 }])
   expect((await answer(id, asked[4].id, 'Too late')).status).toBe(409)
   expect((await browser.get(`/api/interviews/${id}/report`)).body).toEqual(body)
 })
@@ -151,6 +152,7 @@ test('a report without any answers has no score', async () => {
   const { body } = await browser.get(`/api/interviews/${id}/report`)
   expect(body).toMatchObject({ average: 0, strengths: [], weak: ['SQL', 'Docker', 'React'] })
   expect((await db.interview.findUnique({ where: { id } })).overallScore).toBeNull()
+  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([])
 })
 
 test('saves nothing when the AI is not available', async () => {

@@ -154,9 +154,11 @@ test('adds new interview topics to the newest roadmap', async () => {
   const older = (await create()).body
   const newer = (await create()).body
 
-  const { body } = await add({ roadmap_id: null, topics: ['docker', 'Git', 'git', 'AWS'] })
+  const { body } = await add({ roadmap_id: null, topics: ['Docker', 'Git', 'git', 'AWS'] })
   expect(body.id).toBe(newer.id)
-  expect(plan(body).slice(2)).toEqual([[2, 'Docker', 3], [2, 'Git', 2], [3, 'AWS', 2]])
+  expect(plan(body).slice(2)).toEqual([[2, 'Docker', 3], [2, 'Docker', 2], [3, 'Git', 2], [3, 'AWS', 2]])
+  // Adding the same topics again changes nothing.
+  expect((await add({ topics: ['docker', 'Git'] })).body).toEqual(body)
   expect((await browser.get('/api/roadmaps')).body).toEqual([body, older])
 
   expect((await add({ roadmap_id: older.id, topics: ['Git'] })).body.id).toBe(older.id)

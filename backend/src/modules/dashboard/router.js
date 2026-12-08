@@ -29,7 +29,7 @@ function countProgress(items) {
 
 router.get('/dashboard', requireUser, async (req, res) => {
   const userId = req.user.id
-  const [resumes, rows, roadmap] = await Promise.all([
+  const [resumes, rows, roadmap, interviews] = await Promise.all([
     db.resume.count({ where: { userId } }),
     db.matchResult.findMany({
       where: { job: { userId } },
@@ -42,6 +42,13 @@ router.get('/dashboard', requireUser, async (req, res) => {
       include: { items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] } },
       orderBy: { id: 'desc' },
     }),
+    // An interview without any answers has no score.
+    db.interview.findMany({
+      where: { userId, status: 'completed', overallScore: { not: null } },
+      include: { job: true },
+      orderBy: { id: 'desc' },
+      take: HISTORY_LENGTH,
+    }),
   ])
   const matches = rows.map(matchToJson)
   res.json({
@@ -49,7 +56,6 @@ router.get('/dashboard', requireUser, async (req, res) => {
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
     progress: countProgress(roadmap?.items ?? []),
-    // TODO (S19): fill this in once interviews can be created.
-    interviews: [],
+    interviews: interviews.map(({ id, job, overallScore }) => ({ id, title: job.title, average: overallScore })),
   })
 })
