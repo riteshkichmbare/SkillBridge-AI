@@ -57,7 +57,8 @@ export function removePersonalDetails(text) {
     .replace(PHONE, (match) => (match.replace(/\D/g, '').length >= 10 ? '[phone]' : match))
   const firstLine = result.split('\n').find((line) => !TITLE.test(line.trim()))?.trim()
   if (firstLine && NAME.test(firstLine)) {
-    const name = new RegExp(RegExp.escape(firstLine), 'giu')
+    // Not RegExp.escape, which needs Node 24. The dot is the only special character NAME allows.
+    const name = new RegExp(firstLine.replaceAll('.', '\\.'), 'giu')
     result = result.replace(name, '[name]')
   }
   return result
