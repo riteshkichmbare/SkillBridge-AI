@@ -27,7 +27,9 @@ test('sign up, log out and log in again', async () => {
   const browser = request.agent(app)
   const signup = await browser.post('/api/auth/signup').send(account)
   expect(signup.status).toBe(201)
-  expect(signup.body).toEqual({ user: { id: expect.any(Number), email: account.email } })
+  expect(signup.body).toEqual({
+    user: { id: expect.any(Number), email: account.email, preferences: { role: '', hours: 6 } },
+  })
   expect(signup.headers['set-cookie'][0]).toMatch(/HttpOnly.*SameSite=Lax/)
   expect((await browser.get('/api/auth/me')).body.user.email).toBe(account.email)
   expect((await browser.get('/api/dashboard')).status).toBe(200)
@@ -87,6 +89,37 @@ test('blocks repeated password guesses', async () => {
   const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'guess' })
   for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401)
   expect((await guess()).status).toBe(429)
+})
+
+test('remembers preferences after a refresh and a new login', async () => {
+  const browser = request.agent(app)
+  await browser.post('/api/auth/signup').send(account)
+  const save = (body) => browser.put('/api/users/me/preferences').send(body)
+  const preferences = { role: 'Web developer', hours: 10 }
+  const saved = await save({ ...preferences, role: ' Web developer ' })
+  expect(saved.status).toBe(200)
+  expect(saved.body).toEqual(preferences)
+  expect((await browser.get('/api/auth/me')).body.user.preferences).toEqual(preferences)
+  expect((await request(app).post('/api/auth/login').send(account)).body.user.preferences).toEqual(preferences)
+
+  expect((await save({ ...preferences, hours: 0 })).body.detail).toBe('Enter at least 1 hour per week.')
+  expect((await save({ ...preferences, hours: 61 })).status).toBe(422)
+  expect((await save({ ...preferences, hours: 2.5 })).status).toBe(422)
+  expect((await save({ ...preferences, role: 'x'.repeat(201) })).status).toBe(422)
+  expect((await browser.get('/api/auth/me')).body.user.preferences).toEqual(preferences)
+  expect((await save({ role: '', hours: 5 })).body).toEqual({ role: '', hours: 5 })
+})
+
+test('replies never contain the password or reset token', async () => {
+  const browser = request.agent(app)
+  const replies = [await browser.post('/api/auth/signup').send(account)]
+  await db.user.updateMany({ data: { resetTokenHash: 'secret-hash' } })
+  replies.push(
+    await browser.post('/api/auth/login').send(account),
+    await browser.get('/api/auth/me'),
+    await browser.put('/api/users/me/preferences').send({ role: '', hours: 5 }),
+  )
+  for (const { text } of replies) expect(text).not.toMatch(/scrypt|secret-hash/)
 })
 
 // Emails are printed in the terminal, so read the link from there.

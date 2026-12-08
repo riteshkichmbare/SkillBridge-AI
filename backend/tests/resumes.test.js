@@ -176,6 +176,38 @@ test('deletes the resume and its file', async () => {
   expect(await readdir(uploads)).toEqual([])
 })
 
+test("deleting an account removes the user's files and records, and nobody else's", async () => {
+  const { id: resumeId } = (await upload()).body
+  await browser.put(`/api/resumes/${resumeId}`).send({ parsed, confirmed: true })
+  const { id: userId } = (await browser.get('/api/auth/me')).body.user
+  const job = await db.job.create({ data: { userId, title: 'Developer', description: 'A job' } })
+  await db.matchResult.create({ data: { resumeId, jobId: job.id, score: 1, skillDetails: [], gaps: [] } })
+  const roadmap = { userId, jobId: job.id, weeklyHours: 5, targetDate: new Date() }
+  const item = { week: 1, topic: 'SQL', task: 'Learn', estimatedHours: 1 }
+  await db.roadmap.create({ data: { ...roadmap, items: { create: item } } })
+  const answer = { position: 1, skill: 'SQL', question: 'Why?' }
+  await db.interview.create({ data: { userId, jobId: job.id, answers: { create: answer } } })
+  const secondBrowser = request.agent(browser.app)
+  await secondBrowser.post('/api/auth/login').send({ email: 'asha@example.com', password: 'correct horse' })
+  const other = await logIn('other@example.com')
+  await upload(pdf, 'other.pdf', other)
+  expect(await readdir(uploads)).toHaveLength(2)
+
+  const response = await browser.delete('/api/users/me')
+  expect(response.status).toBe(200)
+  expect(response.headers['set-cookie'][0]).toMatch(/^session=;/)
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+  expect((await secondBrowser.get('/api/resumes')).status).toBe(401)
+  const tables = ['resumeSkill', 'job', 'matchResult', 'roadmap', 'roadmapItem', 'interview', 'interviewAnswer']
+  for (const table of tables) expect([table, await db[table].count()]).toEqual([table, 0])
+
+  expect((await other.get('/api/resumes')).body).toHaveLength(1)
+  expect(await readdir(uploads)).toHaveLength(1)
+  const login = { email: 'asha@example.com', password: 'correct horse' }
+  expect((await request(browser.app).post('/api/auth/login').send(login)).status).toBe(401)
+  expect((await request(browser.app).post('/api/auth/signup').send(login)).status).toBe(201)
+})
+
 test('other users cannot see, change or delete a resume', async () => {
   const { id } = (await upload()).body
   const other = await logIn('other@example.com')

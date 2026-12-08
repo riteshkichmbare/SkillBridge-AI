@@ -5,8 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset), resume upload, job match, skill gaps, roadmap and interview
-work. The profile settings page is ready, but its endpoints return "Not built yet" (501).
+**Status:** accounts (sign-up, login, password reset, preferences, deleting an account), resume upload, job match,
+skill gaps, roadmap, interview and dashboard work.
 
 ## Run with Docker
 

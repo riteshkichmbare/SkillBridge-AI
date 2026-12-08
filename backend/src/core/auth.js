@@ -30,15 +30,24 @@ export async function endSession(req, res) {
   res.clearCookie(COOKIE, cookieOptions)
 }
 
+const DEFAULT_HOURS = 6
+
+/** What the browser may know about a user. Never add the password or reset token here. */
+export const userToJson = ({ id, email, targetRole, weeklyHours }) => ({
+  id,
+  email,
+  preferences: { role: targetRole ?? '', hours: weeklyHours ?? DEFAULT_HOURS },
+})
+
 /** The logged-in user, or null. */
 export async function getUser(req) {
   const token = req.cookies[COOKIE]
   if (typeof token !== 'string') return null
   const session = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { expiresAt: true, user: { select: { id: true, email: true } } },
+    include: { user: true },
   })
-  return session && session.expiresAt > new Date() ? session.user : null
+  return session && session.expiresAt > new Date() ? userToJson(session.user) : null
 }
 
 /** Put this before any handler that needs a logged-in user. */
