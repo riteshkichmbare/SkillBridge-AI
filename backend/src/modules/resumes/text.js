@@ -45,16 +45,21 @@ const PHONE = /\+?\(?\d[\d ().-]{7,}\d/g
 const TITLE = /^(resume|résumé|cv|curriculum vitae)$/i
 const NAME = /^[\p{L}\p{M}.'’-]+( [\p{L}\p{M}.'’-]+){1,4}$/u
 
-/**
- * Removes emails, links, phone numbers and the name. This is a best effort: it assumes that the
- * name is the first line, and it does not find postal addresses.
- */
-export function removePersonalDetails(text) {
-  let result = text
+/** Removes emails, links and phone numbers. */
+export function removeContactDetails(text) {
+  return text
     .replace(EMAIL, '[email]')
     .replace(LINK, '[link]')
     // Ten digits or more, so that "2019 - 2023" stays.
     .replace(PHONE, (match) => (match.replace(/\D/g, '').length >= 10 ? '[phone]' : match))
+}
+
+/**
+ * Removes contact details and the name from a resume. This is a best effort: it assumes that the
+ * name is the first line, and it does not find postal addresses.
+ */
+export function removePersonalDetails(text) {
+  let result = removeContactDetails(text)
   const firstLine = result.split('\n').find((line) => !TITLE.test(line.trim()))?.trim()
   if (firstLine && NAME.test(firstLine)) {
     // Not RegExp.escape, which needs Node 24. The dot is the only special character NAME allows.

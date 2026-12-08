@@ -217,6 +217,8 @@ model InterviewAnswer {
   id           Int     @id @default(autoincrement())
   interviewId  Int     @map("interview_id")
   position     Int
+  /// The skill that the question is about, for the report (S14).
+  skill        String  @db.VarChar(200)
   question     String  @db.Text
   answer       String? @db.Text
   /// Scores run from 1 to 5 and stay empty for "not answered" (S13).

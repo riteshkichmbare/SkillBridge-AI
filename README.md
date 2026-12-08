@@ -5,9 +5,9 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset), resume upload and the roadmap backend work. The pages
-for job match, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
-A roadmap is made from a job match, so the roadmap page can only be used once matching is built.
+**Status:** accounts (sign-up, login, password reset), resume upload and the roadmap and interview backends work.
+The pages for job match and profile settings are ready, but their endpoints return "Not built yet" (501).
+Roadmaps and interviews are made from a job match, so their pages can only be used once matching is built.
 
 ## Run with Docker
 
@@ -88,6 +88,14 @@ The first run takes longer because it downloads MySQL.
   note about the gaps that do not fit before the target date.
 - Learning links come from the `resources` table, never from the AI. To add one, check it, add it to
   `backend/scripts/add-resources.js` and run `npm run db:resources`.
+
+## Interviews
+
+- An interview has 5 questions: mostly about the biggest gaps of a match, and one about a strong skill.
+- The AI writes the questions with sample answers, and scores each answer from 1 to 5 for correctness, depth
+  and clarity. The averages, strengths and weak topics are plain arithmetic in
+  `backend/src/modules/interviews/scoring.js`.
+- An answer is scored once. Empty answers are "not answered" and do not count in the average.
 
 ## AI
 
