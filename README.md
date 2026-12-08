@@ -5,8 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset) and resume upload work. The pages for job match,
-roadmap, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
+**Status:** accounts (sign-up, login, password reset), resume upload, job match and skill gaps work. The
+pages for roadmap, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
 
 ## Run with Docker
 
@@ -78,6 +78,14 @@ The first run takes longer because it downloads MySQL.
 - Files are saved in `backend/uploads/`, which Git ignores. The same file is not sent to the AI twice.
 - The name, email, phone number and links are removed before the AI sees the text. This is a best
   effort and does not find postal addresses. Scanned resumes are not supported.
+
+## Job match
+
+- The AI only lists the job's skills, and the user corrects them. The score is plain arithmetic in
+  `backend/src/modules/matching/score.js`: required skills weigh 2 and preferred skills 1. A skill
+  counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.
+- Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
+- "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
 
 ## AI
 

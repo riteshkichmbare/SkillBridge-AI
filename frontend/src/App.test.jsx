@@ -127,3 +127,34 @@ test('opens every page from the menu', async () => {
     await screen.findByRole('heading', { level: 1, name: heading });
   }
 });
+
+test('matches a resume with a job and opens the result from the dashboard', async () => {
+  const result = {
+    match_id: 3, job_id: 5, title: 'Junior Developer', date: '2026-12-08', score: 50, strong: [],
+    details: [{ skill: 'Python', importance: 'required', weight: 2, value: 0.5, evidence: 'Only listed' }],
+    gaps: [{ rank: 1, skill: 'Python', status: 'weak', importance: 'required', reason: 'Listed, but no project or job shows it.' }],
+  };
+  const history = [{ id: 3, title: 'Junior Developer', score: 50, date: '2026-12-08' }];
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history, skills: { title: 'Junior Developer', strong: 0, weak: 1, missing: 0 } }),
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'POST /api/jobs': ok({ id: 5, title: 'Junior Developer', skills: [{ name: 'Python', importance: 'preferred' }] }),
+    'POST /api/matches': ok(result),
+    'GET /api/matches/3/gaps': ok(result),
+  });
+  await screen.findByText('Match history');
+  click('Job match');
+  fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need Python. '.repeat(6) } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
+  click('Find job skills');
+  fireEvent.change(await screen.findByLabelText('Importance'), { target: { value: 'required' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Calculate match' }).disabled).toBe(false));
+  click('Calculate match');
+  await screen.findByText('50%');
+  expect(sent('POST /api/matches')).toMatchObject({ resume_id: 7, job_id: 5, job_skills: [{ name: 'Python', importance: 'required' }] });
+
+  click('Dashboard');
+  fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
+  await screen.findByText('How the score was calculated');
+});
