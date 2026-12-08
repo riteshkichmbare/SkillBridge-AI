@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { api, postJson } from './api.js'
@@ -31,25 +30,35 @@ const guestPages = [
   { path: '/signup', label: 'Create account', Page: SignupPage },
   { path: '/forgot-password', Page: ForgotPasswordPage },
 ]
-=======
-import { useAppController } from './controllers/useAppController';
-import Layout from './views/components/Layout';
-import AuthView from './views/pages/AuthView';
-import DashboardView from './views/pages/DashboardView';
-import InterviewView from './views/pages/InterviewView';
-import MatchView from './views/pages/MatchView';
-import ResumesView from './views/pages/ResumesView';
-import RoadmapView from './views/pages/RoadmapView';
-import SettingsView from './views/pages/SettingsView';
->>>>>>> ee87434517b880acfc55d2922e2c8f56e5a7c0b8
 
 export default function App() {
-  const { user, setUser, page, openId, match, setMatch, go, logout } = useAppController();
+  const [serverStatus, setServerStatus] = useState('checking…')
+  // undefined = still checking, null = logged out.
+  const [user, setUser] = useState(undefined)
+  const [logoutError, setLogoutError] = useState('')
 
-  if (!user) return <AuthView onIn={setUser} />;
+  useEffect(() => {
+    api('/health').then(
+      () => setServerStatus('connected'),
+      () => setServerStatus('not reachable'),
+    )
+    api('/auth/me').then(
+      (body) => setUser(body.user),
+      () => setUser(null),
+    )
+  }, [])
+
+  async function logOut() {
+    setLogoutError('')
+    try {
+      await postJson('/auth/logout', {})
+      setUser(null)
+    } catch (err) {
+      setLogoutError(`Could not log out. ${err.message}`)
+    }
+  }
 
   return (
-<<<<<<< HEAD
     <>
       <header>
         <strong>SkillBridge AI</strong>
@@ -104,15 +113,4 @@ export default function App() {
       <footer>Server: {serverStatus}</footer>
     </>
   )
-=======
-    <Layout page={page} go={go} onLogout={logout}>
-      {page === 'dashboard' && <DashboardView go={go} />}
-      {page === 'resumes' && <ResumesView go={go} />}
-      {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} />}
-      {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
-      {page === 'interview' && <InterviewView match={match} go={go} />}
-      {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={() => setUser(null)} />}
-    </Layout>
-  );
->>>>>>> ee87434517b880acfc55d2922e2c8f56e5a7c0b8
 }
