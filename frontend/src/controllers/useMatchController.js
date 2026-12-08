@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react';
+import { matchModel } from '../models/matchModel';
+import { resumeModel } from '../models/resumeModel';
+import { useTask } from './useTask';
+
+export function useMatchController({ go, openId, setMatch }) {
+  const [resumes, setResumes] = useState([]);
+  const [resumeId, setResumeId] = useState('');
+  const [text, setText] = useState('');
+  const [job, setJob] = useState(null);
+  const [result, setResult] = useState(null);
+  const [known, setKnown] = useState([]);
+  const { busy, err, run, setErr } = useTask();
+
+  const showResult = match => {
+    setResult(match);
+    setMatch(match);
+  };
+
+  useEffect(() => {
+    run(async () => {
+      const confirmed = await resumeModel.listConfirmed();
+      setResumes(confirmed);
+      if (confirmed[0]) setResumeId(confirmed[0].id);
+      if (openId) showResult(await matchModel.get(openId));
+    });
+  }, []);
+
+  const extractJob = () => {
+    const problem = matchModel.validateJobText(text);
+    if (problem) { setErr(problem); return; }
+    run(async () => setJob(await matchModel.extractJob(text)));
+  };
+
+  const setSkills = skills => setJob({ ...job, skills });
+  const updateSkill = (index, patch) => setSkills(job.skills.map((s, i) => (i === index ? { ...s, ...patch } : s)));
+  const removeSkill = index => setSkills(job.skills.filter((_, i) => i !== index));
+  const addSkill = () => setSkills([...job.skills, matchModel.newSkill()]);
+
+  const calculate = () => run(async () => showResult(await matchModel.calculate(resumeId, job)));
+
+  const markKnown = skill => setKnown([...known, skill]);
+
+  const buildRoadmap = () => {
+    setMatch({ ...result, exclude: known });
+    go('roadmap');
+  };
+
+  const practiseInterview = () => {
+    setMatch(result);
+    go('interview');
+  };
+
+  const reset = () => {
+    setResult(null);
+    setJob(null);
+    setText('');
+  };
+
+  return {
+    resumes, resumeId, setResumeId, text, setText, job, result, known, busy, err,
+    gaps: result ? result.gaps.filter(g => !known.includes(g.skill)) : [],
+    canCalculate: !busy && !!job?.skills.some(s => s.name.trim()),
+    extractJob, updateSkill, removeSkill, addSkill, calculate,
+    markKnown, buildRoadmap, practiseInterview, reset,
+  };
+}

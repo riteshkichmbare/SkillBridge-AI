@@ -1,0 +1,36 @@
+import { useSettingsController } from '../../controllers/useSettingsController';
+import { Err, Field } from '../components/ui';
+
+/* Settings (S4, S5) */
+export default function SettingsView({ user, setUser, onOut }) {
+  const { prefs, setPref, msg, confirming, setConfirming, err, save, deleteAccount } =
+    useSettingsController({ user, setUser, onOut });
+
+  return (
+    <>
+      <h1>Profile</h1>
+      <div className="card">
+        <p>{user.email}</p>
+        <Field label="Target role" value={prefs.role} onChange={e => setPref('role', e.target.value)} />
+        <Field label="Weekly study hours" type="number" min="1" max="60" value={prefs.hours} onChange={e => setPref('hours', +e.target.value)} />
+        <div className="row" style={{ marginTop: '.8rem' }}>
+          <button className="btn" onClick={save}>Save preferences</button>
+          <span>{msg}</span>
+        </div>
+        <Err m={err} />
+      </div>
+      <div className="card">
+        <h2>Delete account</h2>
+        <p>This permanently removes your files and records.</p>
+        {confirming ? (
+          <div className="row">
+            <button className="btn danger" onClick={deleteAccount}>Yes, delete everything</button>
+            <button className="btn ghost" onClick={() => setConfirming(false)}>Cancel</button>
+          </div>
+        ) : (
+          <button className="btn danger" onClick={() => setConfirming(true)}>Delete my account</button>
+        )}
+      </div>
+    </>
+  );
+}
