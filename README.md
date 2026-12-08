@@ -5,8 +5,9 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset) and resume upload work. The pages for job match,
-roadmap, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
+**Status:** accounts (sign-up, login, password reset), resume upload and the roadmap backend work. The pages
+for job match, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
+A roadmap is made from a job match, so the roadmap page can only be used once matching is built.
 
 ## Run with Docker
 
@@ -28,6 +29,7 @@ cd backend
 npm install
 & "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source prisma/setup.sql"
 npm run db:migrate
+npm run db:resources
 cd ../frontend
 npm install
 ```
@@ -78,6 +80,14 @@ The first run takes longer because it downloads MySQL.
 - Files are saved in `backend/uploads/`, which Git ignores. The same file is not sent to the AI twice.
 - The name, email, phone number and links are removed before the AI sees the text. This is a best
   effort and does not find postal addresses. Scanned resumes are not supported.
+
+## Roadmaps
+
+- A roadmap is planned from `match_results.gaps`, which must be a list of `Gap` (see `backend/src/modules/gaps/schemas.js`).
+- The AI only suggests tasks and hours. `backend/src/modules/roadmaps/plan.js` puts them into weeks, and adds a
+  note about the gaps that do not fit before the target date.
+- Learning links come from the `resources` table, never from the AI. To add one, check it, add it to
+  `backend/scripts/add-resources.js` and run `npm run db:resources`.
 
 ## AI
 
