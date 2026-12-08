@@ -1,4 +1,6 @@
 /** Accounts and profile (S1-S5). Owner: Shreya. */
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -9,11 +11,12 @@ import {
   hashToken,
   requireUser,
   startSession,
+  userToJson,
 } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp, sendEmail } from '../../core/email.js'
-import { HttpError, notImplemented, validate } from '../../core/errors.js'
+import { HttpError, validate } from '../../core/errors.js'
 import { checkPassword, hashPassword } from './passwords.js'
 
 const RESET_MINUTES = 30
@@ -44,6 +47,17 @@ const LoginBody = z.object(
   'Enter your email and password.',
 )
 
+const PreferencesBody = z.object(
+  {
+    role: z.string('Enter your target role.').trim().max(200, 'Use at most 200 characters for the target role.'),
+    hours: z
+      .int('Enter whole hours per week.')
+      .min(1, 'Enter at least 1 hour per week.')
+      .max(60, 'Enter at most 60 hours per week.'),
+  },
+  'Enter your preferences.',
+)
+
 // Checked when the email is unknown, so both kinds of failure take equally long.
 const unknownUserHash = await hashPassword('no such user')
 
@@ -70,16 +84,13 @@ export function accountsRouter() {
     const passwordHash = await hashPassword(password)
     let user
     try {
-      user = await db.user.create({
-        data: { email, passwordHash },
-        select: { id: true, email: true },
-      })
+      user = await db.user.create({ data: { email, passwordHash } })
     } catch (error) {
       if (error.code === 'P2002') throw new HttpError(409, 'An account with this email already exists.')
       throw error
     }
     await startSession(res, user.id)
-    res.status(201).json({ user })
+    res.status(201).json({ user: userToJson(user) })
   })
 
   router.post('/auth/login', limitFailures, async (req, res) => {
@@ -88,7 +99,7 @@ export function accountsRouter() {
     const correct = await checkPassword(password, user?.passwordHash ?? unknownUserHash)
     if (!user || !correct) throw new HttpError(401, 'Wrong email or password.')
     await startSession(res, user.id)
-    res.json({ user: { id: user.id, email: user.email } })
+    res.json({ user: userToJson(user) })
   })
 
   router.post('/auth/forgot-password', limitResetEmails, async (req, res) => {
@@ -145,8 +156,26 @@ export function accountsRouter() {
     res.json({ user: await getUser(req) })
   })
 
-  router.put('/users/me/preferences', requireUser, notImplemented('S5'))
-  router.delete('/users/me', requireUser, notImplemented('S4'))
+  router.put('/users/me/preferences', requireUser, async (req, res) => {
+    const { role, hours } = validate(PreferencesBody, req.body)
+    const user = await db.user.update({
+      where: { id: req.user.id },
+      data: { targetRole: role || null, weeklyHours: hours },
+    })
+    res.json(userToJson(user).preferences)
+  })
+
+  // Removes the user's files and everything in the database that belongs to them (S4).
+  router.delete('/users/me', requireUser, async (req, res) => {
+    const userId = req.user.id
+    const resumes = await db.resume.findMany({ where: { userId }, select: { filePath: true } })
+    // Files first: if one cannot be deleted, the account is still there and the user can try again.
+    for (const { filePath } of resumes) await rm(join(config.uploadDir, filePath), { force: true })
+    // The database deletes the user's rows in the other tables too.
+    await db.user.deleteMany({ where: { id: userId } })
+    await endSession(req, res)
+    res.json({ user: null })
+  })
 
   return router
 }

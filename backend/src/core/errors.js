@@ -8,13 +8,6 @@ export class HttpError extends Error {
   }
 }
 
-/** Placeholder for endpoints that are not built yet. */
-export function notImplemented(requirement) {
-  return () => {
-    throw new HttpError(501, `Not built yet (${requirement}).`)
-  }
-}
-
 /** Check `data` against a Zod schema, or tell the user the first problem. */
 export function validate(schema, data) {
   const result = schema.safeParse(data)
