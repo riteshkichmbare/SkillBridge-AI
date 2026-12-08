@@ -1,5 +1,5 @@
 import { useRoadmapController } from '../../controllers/useRoadmapController';
-import { Err, Progress, ProgressBar } from '../components/ui';
+import { Err, Field, Progress, ProgressBar } from '../components/ui';
 
 /* Roadmap (S6–S10) */
 export default function RoadmapView({ match, go, prefs }) {
@@ -14,12 +14,10 @@ export default function RoadmapView({ match, go, prefs }) {
             <p>For <b>{match.title}</b></p>
             <div className="row">
               <div>
-                <label>Hours per week</label>
-                <input type="number" min="1" max="60" value={hours} onChange={e => setHours(e.target.value)} />
+                <Field label="Hours per week" type="number" min="1" max="60" value={hours} onChange={e => setHours(e.target.value)} />
               </div>
               <div>
-                <label>Target date</label>
-                <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                <Field label="Target date" type="date" value={date} onChange={e => setDate(e.target.value)} />
               </div>
             </div>
             <div className="row" style={{ marginTop: '.8rem' }}>

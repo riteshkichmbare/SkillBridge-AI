@@ -55,6 +55,7 @@ export function useMatchController({ go, openId, setMatch }) {
     setResult(null);
     setJob(null);
     setText('');
+    setKnown([]);
   };
 
   return {

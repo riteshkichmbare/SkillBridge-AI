@@ -1,7 +1,8 @@
 /** Finds checked learning links. The AI never supplies links (S8). */
 import { db } from '../../core/db.js'
+import { skillKey } from '../skills/standard.js'
 
-/** Returns a function that gives the link for a topic, or null. Topics match by name or alias. */
+/** Returns a function that gives the link for a topic, or null. Topics match by any known spelling. */
 export async function loadResources() {
   const links = new Map()
   const resources = await db.resource.findMany({
@@ -10,9 +11,9 @@ export async function loadResources() {
   })
   for (const { url, skill } of resources) {
     for (const name of [skill.name, ...skill.aliases]) {
-      const key = name.toLowerCase()
+      const key = skillKey(name)
       if (!links.has(key)) links.set(key, url)
     }
   }
-  return (topic) => links.get(topic.toLowerCase()) ?? null
+  return (topic) => links.get(skillKey(topic)) ?? null
 }

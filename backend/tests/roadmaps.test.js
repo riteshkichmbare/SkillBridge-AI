@@ -114,6 +114,13 @@ test('leaves out skills the user already knows', async () => {
   expect(generate).toHaveBeenCalledTimes(1)
 })
 
+test('treats other spellings as the same skill', async () => {
+  match = await createMatch(browser.userId, [gap(1, 'React'), gap(2, 'Node.js')])
+  generate.mockResolvedValue({ tasks: [task('ReactJS', 2)] })
+  const { body } = await create({ exclude: ['NodeJS'] })
+  expect(body.items).toMatchObject([{ topic: 'React', task: 'Learn ReactJS' }])
+})
+
 test.each([
   [{ match_id: undefined }, 'Run a job match first.'],
   [{ hours: 0 }, 'Enter at least 1 hour per week.'],

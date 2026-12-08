@@ -6,6 +6,7 @@ import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { Gap } from '../gaps/schemas.js'
+import { skillKey } from '../skills/standard.js'
 import { planRoadmap, schedule } from './plan.js'
 import { loadResources } from './resources.js'
 
@@ -105,11 +106,11 @@ export function roadmapsRouter() {
     })
     if (!match) throw new HttpError(404, 'Job match not found.')
 
-    const known = new Set(body.exclude.map((skill) => skill.trim().toLowerCase()))
+    const known = new Set(body.exclude.map(skillKey))
     const gaps = z
       .array(Gap)
       .parse(match.gaps)
-      .filter(({ skill }) => !known.has(skill.trim().toLowerCase()))
+      .filter(({ skill }) => !known.has(skillKey(skill)))
       .sort((a, b) => a.rank - b.rank)
     if (gaps.length === 0) throw new HttpError(422, 'This match has no skill gaps left to plan.')
 
@@ -143,11 +144,11 @@ export function roadmapsRouter() {
     })
     if (!roadmap) throw new HttpError(404, roadmap_id ? 'Roadmap not found.' : 'Build a roadmap first.')
 
-    const planned = new Set(roadmap.items.map(({ topic }) => topic.toLowerCase()))
+    const planned = new Set(roadmap.items.map(({ topic }) => skillKey(topic)))
     const tasks = []
     for (const topic of topics) {
-      if (planned.has(topic.toLowerCase())) continue
-      planned.add(topic.toLowerCase())
+      if (planned.has(skillKey(topic))) continue
+      planned.add(skillKey(topic))
       tasks.push({
         topic,
         task: `Practise interview questions about ${topic}.`,
