@@ -1,33 +1,26 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import ProtectedRoute from "./components/ProtectedRoute.jsx";
-import Layout from "./components/Layout.jsx";
-import Signup from "./pages/Signup.jsx";
-import Login from "./pages/Login.jsx";
-import ForgotPassword from "./pages/ForgotPassword.jsx";
-import ResetPassword from "./pages/ResetPassword.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import Roadmap from "./pages/Roadmap.jsx";
-import Settings from "./pages/Settings.jsx";
+import { useAppController } from './controllers/useAppController';
+import Layout from './views/components/Layout';
+import AuthView from './views/pages/AuthView';
+import DashboardView from './views/pages/DashboardView';
+import InterviewView from './views/pages/InterviewView';
+import MatchView from './views/pages/MatchView';
+import ResumesView from './views/pages/ResumesView';
+import RoadmapView from './views/pages/RoadmapView';
+import SettingsView from './views/pages/SettingsView';
 
 export default function App() {
+  const { user, setUser, page, openId, match, setMatch, go, logout } = useAppController();
+
+  if (!user) return <AuthView onIn={setUser} />;
+
   return (
-    <Routes>
-      {/* Public pages */}
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-
-      {/* Protected pages: redirect to /login when not signed in */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/roadmap" element={<Roadmap />} />
-          <Route path="/settings" element={<Settings />} />
-        </Route>
-      </Route>
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Layout page={page} go={go} onLogout={logout}>
+      {page === 'dashboard' && <DashboardView go={go} />}
+      {page === 'resumes' && <ResumesView go={go} />}
+      {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} />}
+      {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
+      {page === 'interview' && <InterviewView match={match} go={go} />}
+      {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={() => setUser(null)} />}
+    </Layout>
   );
 }

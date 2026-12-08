@@ -1,0 +1,41 @@
+import { useAuthController } from '../../controllers/useAuthController';
+import { Err, Field, Progress } from '../components/ui';
+
+const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password' };
+const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link' };
+
+/* Auth (S1–S3) */
+export default function AuthView({ onIn }) {
+  const { mode, setMode, form, setField, msg, busy, err, submit } = useAuthController({ onIn });
+
+  return (
+    <div className="auth">
+      <h1>SkillBridge AI</h1>
+      <p className="mute">See how your resume fits a job, and what to learn next.</p>
+      <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>
+        <h2>{TITLES[mode]}</h2>
+        <Field label="Email" type="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
+        {mode !== 'forgot' && (
+          <Field label="Password" type="password" required value={form.password} onChange={e => setField('password', e.target.value)} />
+        )}
+        <Err m={err} />
+        {msg && <p>{msg}</p>}
+        <Progress on={busy} />
+        <div className="row" style={{ marginTop: '1rem' }}>
+          <button className="btn" disabled={busy}>{BUTTONS[mode]}</button>
+        </div>
+        <p style={{ marginTop: '1rem' }}>
+          {mode === 'login' ? (
+            <>
+              <button type="button" className="link" onClick={() => setMode('signup')}>Create an account</button>
+              {'  |  '}
+              <button type="button" className="link" onClick={() => setMode('forgot')}>Forgot password</button>
+            </>
+          ) : (
+            <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>
+          )}
+        </p>
+      </form>
+    </div>
+  );
+}
