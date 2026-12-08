@@ -5,8 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset), resume upload, job match and skill gaps work. The
-pages for roadmap, interview and profile settings are ready, but their endpoints return "Not built yet" (501).
+**Status:** accounts (sign-up, login, password reset), resume upload, job match, skill gaps
+and roadmap work. The pages for interview and profile settings are ready, but their endpoints return "Not built yet" (501).
 
 ## Run with Docker
 
@@ -86,6 +86,13 @@ The first run takes longer because it downloads MySQL.
   counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
+
+## Roadmap
+
+- The AI suggests tasks for each skill gap. `schedule` in `backend/src/modules/roadmaps/plan.js` puts them
+  into weeks, most important gap first, and leaves out what does not fit before the target date.
+- Learning links come from `backend/src/modules/roadmaps/resources.js`, never from the AI. Open a link
+  yourself before adding it.
 
 ## AI
 

@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 
-const Id = z.coerce.number().int().positive().max(2 ** 31 - 1)
+/** An id from an address or a body. */
+export const Id = z.coerce.number().int().positive().max(2 ** 31 - 1)
 
 /** A saved match. It contains the agreed gap format (gaps/schemas.js) and what the page shows. */
 export const matchToJson = ({ id, jobId, job, score, skillDetails, gaps, createdAt }) => ({

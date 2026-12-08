@@ -18,9 +18,18 @@ function countSkills({ title, strong, gaps }) {
   return { title, strong: strong.length, weak: count('weak'), missing: count('missing') }
 }
 
+/** How much of the newest roadmap is done, and what comes next (S18). */
+function countProgress(items) {
+  const done = items.filter(({ completed }) => completed).length
+  return {
+    percent: items.length ? Math.round((done / items.length) * 100) : 0,
+    next: items.find(({ completed }) => !completed)?.task ?? null,
+  }
+}
+
 router.get('/dashboard', requireUser, async (req, res) => {
   const userId = req.user.id
-  const [resumes, rows] = await Promise.all([
+  const [resumes, rows, roadmap] = await Promise.all([
     db.resume.count({ where: { userId } }),
     db.matchResult.findMany({
       where: { job: { userId } },
@@ -28,14 +37,19 @@ router.get('/dashboard', requireUser, async (req, res) => {
       orderBy: { id: 'desc' },
       take: HISTORY_LENGTH,
     }),
+    db.roadmap.findFirst({
+      where: { userId },
+      include: { items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] } },
+      orderBy: { id: 'desc' },
+    }),
   ])
   const matches = rows.map(matchToJson)
   res.json({
     resumes,
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
-    // TODO (S18-S19): fill these in once roadmaps and interviews can be created.
-    progress: { percent: 0, next: null },
+    progress: countProgress(roadmap?.items ?? []),
+    // TODO (S19): fill this in once interviews can be created.
     interviews: [],
   })
 })

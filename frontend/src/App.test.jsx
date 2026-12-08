@@ -119,7 +119,7 @@ test('uploads a resume, corrects it and confirms it', async () => {
 });
 
 test('opens every page from the menu', async () => {
-  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': fail(501, 'Not built yet.') });
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]) });
   await screen.findByText('Start here');
   const pages = { Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Profile: 'Profile' };
   for (const [button, heading] of Object.entries(pages)) {
@@ -128,7 +128,7 @@ test('opens every page from the menu', async () => {
   }
 });
 
-test('matches a resume with a job and opens the result from the dashboard', async () => {
+test('matches a resume with a job, opens the result from the dashboard and builds a roadmap', async () => {
   const result = {
     match_id: 3, job_id: 5, title: 'Junior Developer', date: '2026-12-08', score: 50, strong: [],
     details: [{ skill: 'Python', importance: 'required', weight: 2, value: 0.5, evidence: 'Only listed' }],
@@ -142,6 +142,9 @@ test('matches a resume with a job and opens the result from the dashboard', asyn
     'POST /api/jobs': ok({ id: 5, title: 'Junior Developer', skills: [{ name: 'Python', importance: 'preferred' }] }),
     'POST /api/matches': ok(result),
     'GET /api/matches/3/gaps': ok(result),
+    'GET /api/roadmaps': ok([]),
+    'POST /api/roadmaps': ok({ id: 9, title: 'Junior Developer', note: '', items: [{ id: 1, week: 1, topic: 'Docker', hours: 2, task: 'Write a script', resource: null, done: false }] }),
+    'PATCH /api/roadmaps/9/items/1': ok({ id: 1, done: true }),
   });
   await screen.findByText('Match history');
   click('Job match');
@@ -157,4 +160,14 @@ test('matches a resume with a job and opens the result from the dashboard', asyn
   click('Dashboard');
   fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
   await screen.findByText('How the score was calculated');
+
+  click('I already know this');
+  click('Build a roadmap');
+  fireEvent.change(await screen.findByLabelText('Target date'), { target: { value: '2027-01-31' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Generate roadmap' }).disabled).toBe(false));
+  click('Generate roadmap');
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Write a script/ }));
+  await screen.findByText('100% complete');
+  expect(sent('POST /api/roadmaps')).toEqual({ match_id: 3, hours: 6, target_date: '2027-01-31', exclude: ['Python'] });
+  expect(sent('PATCH /api/roadmaps/9/items/1')).toEqual({ done: true });
 });

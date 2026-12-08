@@ -20,6 +20,8 @@ test.each([
   ['get', '/api/matches/1/gaps'],
   ['get', '/api/roadmaps'],
   ['post', '/api/roadmaps'],
+  ['patch', '/api/roadmaps/1/items/1'],
+  ['post', '/api/roadmaps/topics'],
   ['post', '/api/interviews'],
   ['post', '/api/interviews/1/answers'],
   ['get', '/api/dashboard'],
