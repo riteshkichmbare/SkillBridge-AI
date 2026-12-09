@@ -1,6 +1,6 @@
 import { useResetPasswordController } from '../../controllers/useResetPasswordController';
 import Logo from '../components/Logo';
-import { Err, Field, Progress } from '../components/ui';
+import { Err, PasswordField, Progress } from '../components/ui';
 
 /* New password (S3) */
 export default function ResetPasswordView() {
@@ -15,7 +15,7 @@ export default function ResetPasswordView() {
           <p>Your password has been changed. <a href="/">Log in</a></p>
         ) : (
           <>
-            <Field label="New password" type="password" autoComplete="new-password" required value={password} onChange={e => setPassword(e.target.value)} />
+            <PasswordField label="New password" autoComplete="new-password" required value={password} onChange={e => setPassword(e.target.value)} />
             <Err m={err} />
             <Progress on={busy} />
             <div className="row" style={{ marginTop: '1rem' }}>

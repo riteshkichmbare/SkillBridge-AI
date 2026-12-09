@@ -1,6 +1,6 @@
 import QRCode from 'react-qr-code';
 import { useTwoFactorController } from '../../controllers/useTwoFactorController';
-import { Err, Field, Progress } from './ui';
+import { Err, Field, PasswordField, Progress } from './ui';
 
 /* Two-step verification with an authenticator app (Google Authenticator, Microsoft Authenticator, ...) */
 export default function TwoFactorCard({ user, setUser }) {
@@ -25,9 +25,8 @@ export default function TwoFactorCard({ user, setUser }) {
 
       {step === 'password' && (
         <form onSubmit={e => { e.preventDefault(); submitPassword(); }}>
-          <Field
+          <PasswordField
             label="Your password (leave empty if you only log in with Google or GitHub)"
-            type="password"
             autoComplete="current-password"
             autoFocus
             value={password}
