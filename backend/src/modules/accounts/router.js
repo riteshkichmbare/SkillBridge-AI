@@ -4,22 +4,45 @@ import { join } from 'node:path'
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import {
-  createToken,
-  endSession,
-  getUser,
-  hashToken,
-  requireUser,
-  startSession,
-  userToJson,
-} from '../../core/auth.js'
+import { isAPIError } from 'better-auth/api'
+import { auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
-import { checkEmailIsSetUp, sendEmail } from '../../core/email.js'
+import { checkEmailIsSetUp } from '../../core/email.js'
 import { HttpError, validate } from '../../core/errors.js'
-import { checkPassword, hashPassword } from './passwords.js'
 
-const RESET_MINUTES = 30
+const CHECK_EMAIL = 'We sent a link to your email. Open it to confirm your email and log in.'
+
+// Better Auth's errors, in the words the rest of the app uses.
+const MESSAGES = {
+  INVALID_EMAIL_OR_PASSWORD: [401, 'Wrong email or password.'],
+  EMAIL_NOT_VERIFIED: [403, 'Please confirm your email first. We sent you a new link.'],
+  INVALID_TOKEN: [400, 'This reset link is not valid or has expired. Please request a new one.'],
+  USER_ALREADY_EXISTS: [409, 'An account with this email already exists.'],
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: [409, 'An account with this email already exists.'],
+}
+
+/** Calls Better Auth, passes on the cookies it sets, and turns its errors into the app's `{detail}`. */
+async function callAuth(req, res, call) {
+  try {
+    const { headers, response } = await call(authHeaders(req))
+    for (const cookie of headers.getSetCookie()) res.append('Set-Cookie', cookie)
+    return response
+  } catch (error) {
+    if (!isAPIError(error)) throw error
+    const [status, detail] = MESSAGES[error.body?.code] ?? [error.statusCode, error.body?.message || 'Something went wrong.']
+    throw new HttpError(status, detail)
+  }
+}
+
+/** Ends this browser's session and removes its cookies. Doing it twice is fine. */
+async function logOut(req, res) {
+  try {
+    await callAuth(req, res, (headers) => auth.api.signOut({ headers, returnHeaders: true }))
+  } catch (error) {
+    if (!(error instanceof HttpError)) throw error
+  }
+}
 
 const email = z
   .string('Enter your email.')
@@ -58,9 +81,6 @@ const PreferencesBody = z.object(
   'Enter your preferences.',
 )
 
-// Checked when the email is unknown, so both kinds of failure take equally long.
-const unknownUserHash = await hashPassword('no such user')
-
 export function accountsRouter() {
   const router = Router()
 
@@ -81,79 +101,55 @@ export function accountsRouter() {
 
   router.post('/auth/signup', limitFailures, async (req, res) => {
     const { email, password } = validate(SignupBody, req.body)
-    const passwordHash = await hashPassword(password)
-    let user
-    try {
-      user = await db.user.create({ data: { email, passwordHash } })
-    } catch (error) {
-      if (error.code === 'P2002') throw new HttpError(409, 'An account with this email already exists.')
-      throw error
-    }
-    await startSession(res, user.id)
-    res.status(201).json({ user: userToJson(user) })
+    checkEmailIsSetUp()
+    await callAuth(req, res, (headers) =>
+      auth.api.signUpEmail({ body: { email, password, name: email.split('@')[0] }, headers, returnHeaders: true }),
+    )
+    // The same reply when the email already has an account, so nobody can find out who has one.
+    // Better Auth then sends no new link.
+    res.status(201).json({ user: null, detail: CHECK_EMAIL })
   })
 
   router.post('/auth/login', limitFailures, async (req, res) => {
     const { email, password } = validate(LoginBody, req.body)
-    const user = await db.user.findUnique({ where: { email } })
-    const correct = await checkPassword(password, user?.passwordHash ?? unknownUserHash)
-    if (!user || !correct) throw new HttpError(401, 'Wrong email or password.')
-    await startSession(res, user.id)
-    res.json({ user: userToJson(user) })
+    const result = await callAuth(req, res, (headers) =>
+      auth.api.signInEmail({ body: { email, password }, headers, returnHeaders: true }),
+    )
+    // The password was right, and the authenticator app's code comes next (POST /api/auth/two-factor/verify-totp).
+    if (result.twoFactorRedirect) return res.json({ user: null, twoFactor: true })
+    res.json({ user: userToJson(result.user) })
   })
 
   router.post('/auth/forgot-password', limitResetEmails, async (req, res) => {
     const { email } = validate(ForgotPasswordBody, req.body)
     checkEmailIsSetUp()
-    const user = await db.user.findUnique({ where: { email } })
-    if (user) {
-      const token = createToken()
-      await db.user.update({
-        where: { id: user.id },
-        data: {
-          resetTokenHash: hashToken(token),
-          resetTokenExpiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000),
-        },
-      })
-      await sendEmail({
-        to: user.email,
-        subject: 'Reset your SkillBridge AI password',
-        text:
-          `Open this link to choose a new password:\n${config.appUrl}/reset-password?token=${token}\n\n` +
-          `It works once, for ${RESET_MINUTES} minutes. If you did not ask for it, ignore this email.`,
-      })
-    }
+    await callAuth(req, res, (headers) =>
+      auth.api.requestPasswordReset({ body: { email, redirectTo: `${config.appUrl}/reset-password` }, headers, returnHeaders: true }),
+    )
     // The same reply either way, so nobody can find out who has an account.
     res.json({ detail: 'If an account exists for that email, a reset link has been sent.' })
   })
 
+  // Logs out every browser, in case someone else knew the old password.
   router.post('/auth/reset-password', limitFailures, async (req, res) => {
     const { token, new_password } = validate(ResetPasswordBody, req.body)
-    const passwordHash = await hashPassword(new_password)
-    const resetTokenHash = hashToken(token)
-    await db.$transaction(async (tx) => {
-      const user = await tx.user.findFirst({ where: { resetTokenHash } })
-      // Checking the token again in the update makes sure a link only works once.
-      const { count } = await tx.user.updateMany({
-        where: { id: user?.id ?? 0, resetTokenHash, resetTokenExpiresAt: { gt: new Date() } },
-        data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
-      })
-      if (count === 0) {
-        throw new HttpError(400, 'This reset link is not valid or has expired. Please request a new one.')
-      }
-      // Log out every browser, in case someone else knew the old password.
-      await tx.session.deleteMany({ where: { userId: user.id } })
-    })
+    await callAuth(req, res, (headers) =>
+      auth.api.resetPassword({ body: { token, newPassword: new_password }, headers, returnHeaders: true }),
+    )
     res.json({ detail: 'Your password has been changed.' })
   })
 
   router.post('/auth/logout', async (req, res) => {
-    await endSession(req, res)
+    await logOut(req, res)
     res.json({ user: null })
   })
 
   router.get('/auth/me', async (req, res) => {
     res.json({ user: await getUser(req) })
+  })
+
+  router.get('/auth/providers', (req, res) => {
+    res.json(loginProviders())
   })
 
   router.put('/users/me/preferences', requireUser, async (req, res) => {
@@ -172,8 +168,8 @@ export function accountsRouter() {
     // Files first: if one cannot be deleted, the account is still there and the user can try again.
     for (const { filePath } of resumes) await rm(join(config.uploadDir, filePath), { force: true })
     // The database deletes the user's rows in the other tables too.
+    await logOut(req, res)
     await db.user.deleteMany({ where: { id: userId } })
-    await endSession(req, res)
     res.json({ user: null })
   })
 

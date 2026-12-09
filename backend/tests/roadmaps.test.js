@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { startTestDatabase } from './database.js'
+import { signUp } from './users.js'
 
 // The AI is replaced, so tests use no tokens.
 const generate = vi.hoisted(() => vi.fn())
@@ -37,7 +38,7 @@ afterAll(async () => {
 
 async function logIn(email) {
   const agent = request.agent(app)
-  const { body } = await agent.post('/api/auth/signup').send({ email, password: 'correct horse' })
+  const { body } = await signUp(agent, email)
   return Object.assign(agent, { userId: body.user.id })
 }
 

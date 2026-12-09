@@ -8,6 +8,7 @@ export async function http(method, path, body) {
     body: body && !isForm ? JSON.stringify(body) : body,
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.detail || 'The server is not available. Try again.');
+  // Our routes reply with `detail`, Better Auth's (2FA, Google and GitHub) with `message`.
+  if (!res.ok) throw new Error(data?.detail || data?.message || 'The server is not available. Try again.');
   return data;
 }

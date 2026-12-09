@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
+import { matchModel } from '../models/matchModel';
 
 // App-wide state: the signed-in user, the current page and the selected match.
 export function useAppController(splashMs) {
@@ -7,12 +8,21 @@ export function useAppController(splashMs) {
   const [user, setUser] = useState(undefined);
   const [splashDone, setSplashDone] = useState(false);
   // For visitors: null = the home page, or 'login' / 'signup' for that form.
-  const [authMode, setAuthModeState] = useState(null);
+  // A login error in the address (a broken email link, a failed Google login) opens the login form to show it.
+  const [authMode, setAuthModeState] = useState(() => (new URLSearchParams(window.location.search).has('error') ? 'login' : null));
   const [page, setPage] = useState('home');
   const [openId, setOpenId] = useState(null);
   const [match, setMatch] = useState(null);
 
   useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
+
+  // After logging in or a refresh, the roadmap and interview pages use the newest match,
+  // until the user opens another one.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    matchModel.latest().then(latest => setMatch(current => current ?? latest), () => {});
+  }, [userId]);
 
   // Keep the splash screen long enough to be seen, even when the check is quick.
   useEffect(() => {

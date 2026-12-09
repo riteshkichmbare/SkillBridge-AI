@@ -47,6 +47,21 @@ test('shows the splash screen first', async () => {
   await screen.findByRole('heading', HOME);
 });
 
+test('after logging in, the interview and roadmap pages use the newest match', async () => {
+  const history = [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }, { id: 3, title: 'Old job', score: 40, date: '2026-12-01' }];
+  const newest = { match_id: 9, job_id: 2, title: 'Web Intern', date: '2026-12-09', score: 60, details: [], gaps: [], strong: [] };
+  renderApp({
+    ...loggedIn,
+    'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history }),
+    'GET /api/matches/9/gaps': ok(newest),
+    'GET /api/roadmaps': ok([]),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Interview');
+  await screen.findByRole('button', { name: 'Start test' });
+  await screen.findByText('Web Intern');
+});
+
 test('stays logged in after a refresh, and logs out', async () => {
   renderApp({ ...loggedIn, 'POST /api/auth/logout': ok({ user: null }) });
   await screen.findByRole('heading', HOME);
@@ -95,6 +110,86 @@ test('creates an account', async () => {
   type('Password', 'secret123');
   click('Sign up');
   await screen.findByRole('heading', HOME);
+});
+
+test('after signing up, asks to confirm the email', async () => {
+  const detail = 'We sent a link to your email. Open it to confirm your email and log in.';
+  renderApp({ ...loggedOut, 'POST /api/auth/signup': ok({ user: null, detail }) });
+  await openLogin();
+  click('Create an account');
+  type('Email', user.email);
+  type('Password', 'secret123');
+  click('Sign up');
+  await screen.findByText(detail);
+  screen.getByRole('heading', { name: 'Log in' });
+});
+
+test('with 2FA on, asks for the authenticator code or a backup code after the password', async () => {
+  const replies = { ...loggedOut, 'POST /api/auth/login': ok({ user: null, twoFactor: true }) };
+  const sent = renderApp(replies);
+  await openLogin();
+  type('Email', user.email);
+  type('Password', 'secret123');
+  click('Log in');
+  await screen.findByRole('heading', { name: 'Two-step verification' });
+
+  type('6-digit code', '12345');
+  click('Verify');
+  expect((await screen.findByRole('alert')).textContent).toBe('Enter the 6-digit code from your authenticator app.');
+
+  replies['POST /api/auth/two-factor/verify-totp'] = fail(401, 'Invalid code');
+  type('6-digit code', '123 456');
+  click('Verify');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Invalid code'));
+  expect(sent('POST /api/auth/two-factor/verify-totp')).toEqual({ code: '123456' });
+
+  click('Use a backup code');
+  replies['POST /api/auth/two-factor/verify-backup-code'] = ok({ token: 'x' });
+  replies['GET /api/auth/me'] = ok({ user });
+  type('Backup code', ' abcde-12345 ');
+  click('Verify');
+  await screen.findByRole('heading', HOME);
+  expect(sent('POST /api/auth/two-factor/verify-backup-code')).toEqual({ code: 'abcde-12345' });
+});
+
+test('shows Google and GitHub buttons only when the server has them', async () => {
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+  await openLogin();
+  await screen.findByRole('button', { name: 'Continue with Google' });
+  expect(screen.queryByRole('button', { name: 'Continue with GitHub' })).toBeNull();
+});
+
+test('explains a broken confirmation link', async () => {
+  window.history.replaceState(null, '', '/?error=INVALID_TOKEN');
+  renderApp(loggedOut);
+  expect((await screen.findByRole('alert')).textContent).toMatch('not valid or has expired');
+  expect(window.location.search).toBe('');
+});
+
+test('turns on 2FA with a QR code, backup codes and a code from the app', async () => {
+  const totpURI = 'otpauth://totp/SkillBridge%20AI:asha%40example.com?secret=ABCDEFGH&issuer=SkillBridge+AI';
+  const replies = {
+    ...loggedIn,
+    'GET /api/auth/me': ok({ user: { ...user, twoFactor: false, preferences: { role: '', hours: 6 } } }),
+    'POST /api/auth/two-factor/enable': ok({ totpURI, backupCodes: ['aaaaa-11111', 'bbbbb-22222'] }),
+    'POST /api/auth/two-factor/verify-totp': ok({ token: 'x' }),
+  };
+  const sent = renderApp(replies);
+  await screen.findByRole('heading', HOME);
+  click('Profile');
+  click('Turn on');
+  type(/Your password/, 'secret123');
+  click('Continue');
+  await screen.findByTitle('QR code for your authenticator app');
+  screen.getByText('ABCDEFGH');
+  screen.getByText(/aaaaa-11111/);
+  expect(sent('POST /api/auth/two-factor/enable')).toEqual({ password: 'secret123' });
+  type('6-digit code', '654321');
+  click('Turn on');
+  await screen.findByText(/Two-step verification is on/);
+  expect(sent('POST /api/auth/two-factor/verify-totp')).toEqual({ code: '654321' });
+  click('OK');
+  screen.getByText(/On\. Logging in asks for a code/);
 });
 
 test('asks for a reset link', async () => {
@@ -199,6 +294,28 @@ test('matches a resume with a job, opens the result from the dashboard and build
   await screen.findByText('100% complete');
   expect(sent('POST /api/roadmaps')).toEqual({ match_id: 3, hours: 6, target_date: '2027-01-31', exclude: ['Python'] });
   expect(sent('PATCH /api/roadmaps/9/items/1')).toEqual({ done: true });
+});
+
+test('names a pasted job without a title after the role in the search', async () => {
+  const result = { match_id: 3, job_id: 5, title: 'Data Analyst', date: '2026-12-09', score: 100, strong: ['SQL'], details: [], gaps: [] };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'POST /api/jobs': ok({ id: 5, title: 'Untitled job', skills: [{ name: 'SQL', importance: 'required' }] }),
+    'POST /api/matches': ok(result),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Job match');
+  type('Role or skill', 'Data Analyst');
+  fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need SQL. '.repeat(8) } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
+  click('Find job skills');
+  await screen.findByText('Skills in this job');
+  expect(screen.queryByLabelText('Job title')).toBeNull();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Calculate match' }).disabled).toBe(false));
+  click('Calculate match');
+  await screen.findByText('100%');
+  expect(sent('POST /api/matches')).toMatchObject({ job_id: 5, title: 'Data Analyst' });
 });
 
 test('finds a job and matches it without pasting', async () => {

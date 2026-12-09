@@ -4,7 +4,8 @@ import { matchModel } from '../models/matchModel';
 import { resumeModel } from '../models/resumeModel';
 import { useTask } from './useTask';
 
-export function useMatchController({ go, openId, setMatch }) {
+// `role` is the "Role or skill" from the job search. It names a pasted job that has no title.
+export function useMatchController({ go, openId, setMatch, role = '' }) {
   const [resumes, setResumes] = useState([]);
   const [resumeId, setResumeId] = useState('');
   const [text, setText] = useState('');
@@ -29,19 +30,19 @@ export function useMatchController({ go, openId, setMatch }) {
     });
   }, []);
 
-  const extract = jobText => {
+  const extract = (jobText, knownTitle) => {
     const problem = matchModel.validateJobText(jobText);
     if (problem) { setErr(problem); return; }
-    run(async () => setJob(await matchModel.extractJob(jobText)));
+    run(async () => setJob(await matchModel.extractJob(jobText, knownTitle)));
   };
-  const extractJob = () => extract(text);
+  const extractJob = () => extract(text, role.trim());
 
   const pickJob = found => {
     const jobText = jobSearchModel.toText(found);
     setPicked(found);
     setText(jobText);
     window.scrollTo(0, 0);
-    extract(jobText);
+    extract(jobText, found.title);
   };
 
   const setSkills = skills => setJob({ ...job, skills });

@@ -5,6 +5,13 @@ export const realApi = {
   signup: (e, p) => http('POST', '/auth/signup', { email: e, password: p }), login: (e, p) => http('POST', '/auth/login', { email: e, password: p }),
   forgot: e => http('POST', '/auth/forgot-password', { email: e }),
   resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
+  providers: () => http('GET', '/auth/providers'),
+  // Better Auth sends the browser to Google or GitHub, which send it back to the app.
+  socialLogin: provider => http('POST', '/auth/sign-in/social', { provider, callbackURL: '/', errorCallbackURL: '/', disableRedirect: true }),
+  verifyCode: code => http('POST', '/auth/two-factor/verify-totp', { code }),
+  verifyBackupCode: code => http('POST', '/auth/two-factor/verify-backup-code', { code }),
+  enableTwoFactor: password => http('POST', '/auth/two-factor/enable', password ? { password } : {}),
+  disableTwoFactor: password => http('POST', '/auth/two-factor/disable', password ? { password } : {}),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p),
   listResumes: () => http('GET', '/resumes'), uploadResume: f => { const d = new FormData(); d.append('file', f); return http('POST', '/resumes', d); },
