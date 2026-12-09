@@ -40,6 +40,21 @@ test('shows the splash screen first', async () => {
   await screen.findByRole('heading', { name: 'Log in' });
 });
 
+test('after logging in, the interview and roadmap pages use the newest match', async () => {
+  const history = [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }, { id: 3, title: 'Old job', score: 40, date: '2026-12-01' }];
+  const newest = { match_id: 9, job_id: 2, title: 'Web Intern', date: '2026-12-09', score: 60, details: [], gaps: [], strong: [] };
+  renderApp({
+    ...loggedIn,
+    'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history }),
+    'GET /api/matches/9/gaps': ok(newest),
+    'GET /api/roadmaps': ok([]),
+  });
+  await screen.findAllByText('Web Intern');
+  click('Interview');
+  await screen.findByRole('button', { name: 'Start test' });
+  screen.getByText('Web Intern');
+});
+
 test('stays logged in after a refresh, and logs out', async () => {
   renderApp({ ...loggedIn, 'POST /api/auth/logout': ok({ user: null }) });
   await screen.findByText('Start here');
@@ -268,6 +283,28 @@ test('matches a resume with a job, opens the result from the dashboard and build
   await screen.findByText('100% complete');
   expect(sent('POST /api/roadmaps')).toEqual({ match_id: 3, hours: 6, target_date: '2027-01-31', exclude: ['Python'] });
   expect(sent('PATCH /api/roadmaps/9/items/1')).toEqual({ done: true });
+});
+
+test('names a pasted job without a title after the role in the search', async () => {
+  const result = { match_id: 3, job_id: 5, title: 'Data Analyst', date: '2026-12-09', score: 100, strong: ['SQL'], details: [], gaps: [] };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'POST /api/jobs': ok({ id: 5, title: 'Untitled job', skills: [{ name: 'SQL', importance: 'required' }] }),
+    'POST /api/matches': ok(result),
+  });
+  await screen.findByText('Start here');
+  click('Job match');
+  type('Role or skill', 'Data Analyst');
+  fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need SQL. '.repeat(8) } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
+  click('Find job skills');
+  await screen.findByText('Skills in this job');
+  expect(screen.queryByLabelText('Job title')).toBeNull();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Calculate match' }).disabled).toBe(false));
+  click('Calculate match');
+  await screen.findByText('100%');
+  expect(sent('POST /api/matches')).toMatchObject({ job_id: 5, title: 'Data Analyst' });
 });
 
 test('finds a job and matches it without pasting', async () => {

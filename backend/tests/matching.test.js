@@ -122,16 +122,20 @@ test("uses the user's corrections", async () => {
     { name: 'react.js', importance: 'required' },
     { name: 'Kotlin', importance: 'required' },
   ]
-  const { body } = await match(job, { job_skills: corrected })
+  const { body } = await match(job, { job_skills: corrected, title: '  Android Developer ' })
   expect(body.score).toBe(50)
+  expect(body.title).toBe('Android Developer')
   expect(body.gaps).toMatchObject([{ skill: 'Kotlin', status: 'missing', importance: 'required' }])
-  expect((await addJob()).body.skills.map(({ name }) => name)).toEqual(['Kotlin', 'React'])
+  const saved = (await addJob()).body
+  expect(saved.title).toBe('Android Developer')
+  expect(saved.skills.map(({ name }) => name)).toEqual(['Kotlin', 'React'])
 })
 
 test('refuses resumes that are not confirmed and unusable input', async () => {
   const job = (await addJob()).body
   const detail = async (changes) => (await match(job, changes)).body.detail
   expect(await detail({ job_skills: [] })).toBe('Add at least one skill.')
+  expect(await detail({ title: ' ' })).toBe('Enter a job title.')
   expect(await detail({ job_skills: [{ name: ' ', importance: 'required' }] })).toBe('Enter a name for each skill.')
   expect(await detail({ resume_id: null })).toBe('Choose a resume.')
   expect(await detail({ resume_id: 2 ** 31 })).toBe('Choose a resume.')

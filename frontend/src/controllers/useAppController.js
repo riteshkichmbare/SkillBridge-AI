@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
+import { matchModel } from '../models/matchModel';
 
 // App-wide state: the signed-in user, the current page and the selected match.
 export function useAppController(splashMs) {
@@ -11,6 +12,14 @@ export function useAppController(splashMs) {
   const [match, setMatch] = useState(null);
 
   useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
+
+  // After logging in or a refresh, the roadmap and interview pages use the newest match,
+  // until the user opens another one.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    matchModel.latest().then(latest => setMatch(current => current ?? latest), () => {});
+  }, [userId]);
 
   // Keep the splash screen long enough to be seen, even when the check is quick.
   useEffect(() => {

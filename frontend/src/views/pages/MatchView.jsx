@@ -5,8 +5,8 @@ import { Chip, Err, Progress } from '../components/ui';
 
 /* Match and gaps (R11–R20) */
 export default function MatchView({ go, openId, setMatch, prefs }) {
-  const c = useMatchController({ go, openId, setMatch });
   const search = useJobSearchController({ prefs });
+  const c = useMatchController({ go, openId, setMatch, role: search.role });
 
   if (c.result) return <MatchResult c={c} />;
 

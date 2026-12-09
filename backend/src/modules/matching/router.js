@@ -37,6 +37,13 @@ const MatchBody = z.object(
   {
     resume_id: z.int32('Choose a resume.').positive('Choose a resume.'),
     job_id: z.int32('Choose a job.').positive('Choose a job.'),
+    // The user can correct the title the AI found.
+    title: z
+      .string('Enter a job title.')
+      .trim()
+      .min(1, 'Enter a job title.')
+      .max(200, 'Use at most 200 characters for the job title.')
+      .optional(),
     job_skills: z
       .array(
         z.object({
@@ -137,7 +144,10 @@ export function matchingRouter() {
 
     const job = await db.job.update({
       where: { id: ownJob.id },
-      data: { skills: { deleteMany: {}, create: await toJobSkills(body.job_skills) } },
+      data: {
+        ...(body.title && { title: body.title }),
+        skills: { deleteMany: {}, create: await toJobSkills(body.job_skills) },
+      },
       include: withSkills,
     })
     const { score, details } = calculateMatch(
