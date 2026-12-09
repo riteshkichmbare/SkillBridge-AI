@@ -5,7 +5,8 @@ roadmap and practise with an AI interviewer.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up, login, password reset, preferences, deleting an account), resume upload, job match,
+**Status:** accounts (sign-up with email confirmation, login, two-step verification, Google and GitHub login,
+password reset, preferences, deleting an account), resume upload, job match,
 skill gaps, roadmap, interview and dashboard work.
 
 ## Run with Docker
@@ -64,8 +65,16 @@ The first run takes longer because it downloads MySQL.
 
 - A new endpoint that needs a logged-in user takes `requireUser` before its handler,
   which then reads `req.user.id`.
+- Logins are run by [Better Auth](https://better-auth.com), set up in `backend/src/core/auth.js`.
+  The accounts module keeps the app's own addresses (`/api/auth/signup`, `/login`, `/logout`, `/me`,
+  `/forgot-password`, `/reset-password`), and Better Auth answers the rest of `/api/auth`
+  (two-step verification, Google and GitHub, email links).
+- `BETTER_AUTH_SECRET` in `.env` must be set and must never change: it encrypts the 2FA secrets.
+- New accounts must confirm their email before logging in.
+- Two-step verification works with any authenticator app (Profile page), with 10 backup codes.
+- "Continue with Google/GitHub" appears once their keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
-- Emails are not sent yet. The password reset link is printed in the backend terminal instead.
+- Emails are not sent yet. Confirmation and password reset links are printed in the backend terminal instead.
   Add an email provider in `backend/src/core/email.js` before hosting the app.
 - When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
   the database connection is encrypted (the MySQL server must support TLS), and

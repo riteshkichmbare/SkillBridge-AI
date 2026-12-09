@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { GapsResponse } from '../src/modules/gaps/schemas.js'
 import { calculateMatch } from '../src/modules/matching/score.js'
 import { startTestDatabase } from './database.js'
+import { signUp } from './users.js'
 
 // The AI is replaced, so tests use no tokens.
 const generate = vi.hoisted(() => vi.fn())
@@ -43,7 +44,7 @@ afterAll(async () => {
 
 async function logIn(email) {
   const agent = request.agent(app)
-  await agent.post('/api/auth/signup').send({ email, password: 'correct horse' })
+  await signUp(agent, email)
   return agent
 }
 

@@ -5,6 +5,7 @@ import JSZip from 'jszip'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { startTestDatabase } from './database.js'
+import { signUp } from './users.js'
 
 // The AI is replaced, so tests use no tokens.
 const generate = vi.hoisted(() => vi.fn())
@@ -92,7 +93,7 @@ afterAll(async () => {
 
 async function logIn(email) {
   const agent = request.agent(browser.app)
-  await agent.post('/api/auth/signup').send({ email, password: 'correct horse' })
+  await signUp(agent, email)
   return agent
 }
 
@@ -195,7 +196,7 @@ test("deleting an account removes the user's files and records, and nobody else'
 
   const response = await browser.delete('/api/users/me')
   expect(response.status).toBe(200)
-  expect(response.headers['set-cookie'][0]).toMatch(/^session=;/)
+  expect(response.headers['set-cookie'][0]).toMatch(/^skillbridge.session_token=;/)
   expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
   expect((await secondBrowser.get('/api/resumes')).status).toBe(401)
   const tables = ['resumeSkill', 'job', 'matchResult', 'roadmap', 'roadmapItem', 'interview', 'interviewAnswer']

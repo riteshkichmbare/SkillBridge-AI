@@ -1,4 +1,5 @@
 import { useSettingsController } from '../../controllers/useSettingsController';
+import TwoFactorCard from '../components/TwoFactorCard';
 import { Err, Field } from '../components/ui';
 
 /* Settings (S4, S5) */
@@ -19,6 +20,7 @@ export default function SettingsView({ user, setUser, onOut }) {
         </div>
         <Err m={err} />
       </div>
+      <TwoFactorCard user={user} setUser={setUser} />
       <div className="card">
         <h2>Delete account</h2>
         <p>This permanently removes your files and records.</p>

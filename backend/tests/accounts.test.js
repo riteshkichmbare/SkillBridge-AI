@@ -1,6 +1,8 @@
+import { createHmac } from 'node:crypto'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { startTestDatabase } from './database.js'
+import { signUp } from './users.js'
 
 const account = { email: 'asha@example.com', password: 'correct horse' }
 let createApp, database, db, app
@@ -20,18 +22,49 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await db.user.deleteMany()
+  await db.verification.deleteMany()
   app = createApp()
 })
 
-test('sign up, log out and log in again', async () => {
+/** Runs a request and returns its reply and the emails it printed in the terminal. */
+async function withEmails(send) {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  try {
+    const response = await send()
+    return { response, emails: log.mock.calls.flat().join('\n') }
+  } finally {
+    log.mockRestore()
+  }
+}
+
+/** The address in the newest confirmation email, without the frontend's part. */
+const confirmLink = (emails) => {
+  const url = new URL(emails.match(/http\S+verify-email\S+/g).at(-1))
+  return url.pathname + url.search
+}
+
+const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, twoFactor: false, preferences: { role: '', hours: 6 } }
+
+test('sign up, confirm the email, log out and log in again', async () => {
   const browser = request.agent(app)
-  const signup = await browser.post('/api/auth/signup').send(account)
-  expect(signup.status).toBe(201)
-  expect(signup.body).toEqual({
-    user: { id: expect.any(Number), email: account.email, preferences: { role: '', hours: 6 } },
+  const signup = await withEmails(() => browser.post('/api/auth/signup').send(account))
+  expect(signup.response.status).toBe(201)
+  expect(signup.response.body).toEqual({
+    user: null,
+    detail: 'We sent a link to your email. Open it to confirm your email and log in.',
   })
-  expect(signup.headers['set-cookie'][0]).toMatch(/HttpOnly.*SameSite=Lax/)
-  expect((await browser.get('/api/auth/me')).body.user.email).toBe(account.email)
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+
+  // Logging in before confirming sends the link again.
+  const early = await withEmails(() => browser.post('/api/auth/login').send(account))
+  expect(early.response.status).toBe(403)
+  expect(early.response.body.detail).toBe('Please confirm your email first. We sent you a new link.')
+  expect(early.emails).toContain('verify-email')
+
+  const confirm = await browser.get(confirmLink(early.emails))
+  expect(confirm.status).toBe(302)
+  expect(confirm.headers['set-cookie'][0]).toMatch(/^skillbridge\.session_token=.*HttpOnly.*SameSite=Lax/)
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user })
   expect((await browser.get('/api/dashboard')).status).toBe(200)
 
   await browser.post('/api/auth/logout')
@@ -40,60 +73,93 @@ test('sign up, log out and log in again', async () => {
 
   const login = await browser.post('/api/auth/login').send({ ...account, email: 'ASHA@example.com ' })
   expect(login.status).toBe(200)
+  expect(login.body).toEqual({ user })
   expect((await browser.get('/api/dashboard')).status).toBe(200)
 })
 
+test('a made-up confirmation link does not log in', async () => {
+  const browser = request.agent(app)
+  await withEmails(() => browser.post('/api/auth/signup').send(account))
+  await browser.get('/api/auth/verify-email?token=made-up&callbackURL=/')
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+})
+
 test('a copied cookie stops working after logout', async () => {
-  const signup = await request(app).post('/api/auth/signup').send(account)
-  const cookie = signup.headers['set-cookie'][0].split(';')[0]
+  const login = await signUp(request.agent(app), account.email, account.password)
+  const cookie = login.headers['set-cookie'][0].split(';')[0]
   await request(app).post('/api/auth/logout').set('Cookie', cookie)
   expect((await request(app).get('/api/dashboard').set('Cookie', cookie)).status).toBe(401)
 })
 
 test('expired sessions are refused', async () => {
   const browser = request.agent(app)
-  await browser.post('/api/auth/signup').send(account)
+  await signUp(browser, account.email, account.password)
   await db.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
   expect((await browser.get('/api/dashboard')).status).toBe(401)
 })
 
-test('stores neither the password nor the session token', async () => {
-  const signup = await request(app).post('/api/auth/signup').send(account)
-  const token = signup.headers['set-cookie'][0].match(/session=([^;]+)/)[1]
-  const stored = JSON.stringify([await db.user.findMany(), await db.session.findMany()])
+test('stores only a hash of the password and of email links', async () => {
+  const { emails } = await withEmails(() => request(app).post('/api/auth/signup').send(account))
+  const token = new URL(emails.match(/http\S+/)[0]).searchParams.get('token')
+  const stored = JSON.stringify([await db.user.findMany(), await db.account.findMany(), await db.verification.findMany()])
+  expect(stored).toMatch(/scrypt\$/)
   expect(stored).not.toContain(account.password)
-  expect(stored).not.toContain(token)
+  const reset = await withEmails(() => request(app).post('/api/auth/forgot-password').send({ email: account.email }))
+  const resetToken = reset.emails.match(/token=([\w-]+)/)[1]
+  expect(JSON.stringify(await db.verification.findMany())).not.toContain(resetToken)
+  expect(token).toBeTruthy()
+})
+
+test('old passwords from before Better Auth still work', async () => {
+  const { hashPassword } = await import('../src/modules/accounts/passwords.js')
+  const { id } = await db.user.create({ data: { email: account.email, emailVerified: true } })
+  await db.account.create({
+    data: { userId: id, accountId: String(id), providerId: 'credential', password: await hashPassword(account.password) },
+  })
+  expect((await request(app).post('/api/auth/login').send(account)).status).toBe(200)
 })
 
 test('wrong password and unknown email give the same error', async () => {
-  await request(app).post('/api/auth/signup').send(account)
-  for (const change of [{ password: 'wrong' }, { email: 'nobody@example.com' }]) {
+  await signUp(request.agent(app), account.email, account.password)
+  for (const change of [{ password: 'wrong password' }, { email: 'nobody@example.com' }]) {
     const response = await request(app).post('/api/auth/login').send({ ...account, ...change })
     expect(response.status).toBe(401)
     expect(response.body).toEqual({ detail: 'Wrong email or password.' })
   }
 })
 
-test('refuses duplicate emails and invalid details', async () => {
-  await request(app).post('/api/auth/signup').send(account)
+test('signing up again does not reveal the account, and invalid details are refused', async () => {
+  await signUp(request.agent(app), account.email, account.password)
+  const again = await withEmails(() => request(app).post('/api/auth/signup').send({ ...account, password: 'another one' }))
+  expect(again.response.status).toBe(201)
+  expect(again.emails).toBe('')
+  expect((await request(app).post('/api/auth/login').send(account)).status).toBe(200)
+
   const signup = async (body) => (await request(app).post('/api/auth/signup').send(body)).body.detail
-  expect(await signup(account)).toBe('An account with this email already exists.')
   expect(await signup({ ...account, email: 'nope' })).toBe('Enter a valid email.')
-  expect(await signup({ ...account, password: 'short' })).toBe(
-    'Use at least 8 characters for the password.',
-  )
+  expect(await signup({ ...account, password: 'short' })).toBe('Use at least 8 characters for the password.')
   expect(await signup(undefined)).toBe('Enter your email and password.')
 })
 
+test("Better Auth's own sign-in and sign-up addresses are turned off", async () => {
+  expect((await request(app).post('/api/auth/sign-in/email').send(account)).status).toBe(404)
+  expect((await request(app).post('/api/auth/sign-up/email').send({ ...account, name: 'a' })).status).toBe(404)
+  expect((await request(app).post('/api/auth/request-password-reset').send(account)).status).toBe(404)
+})
+
+test('shows Google and GitHub buttons only when they are set up', async () => {
+  expect((await request(app).get('/api/auth/providers')).body).toEqual({ google: false, github: false })
+})
+
 test('blocks repeated password guesses', async () => {
-  const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'guess' })
+  const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'a guess!' })
   for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401)
   expect((await guess()).status).toBe(429)
 })
 
 test('remembers preferences after a refresh and a new login', async () => {
   const browser = request.agent(app)
-  await browser.post('/api/auth/signup').send(account)
+  await signUp(browser, account.email, account.password)
   const save = (body) => browser.put('/api/users/me/preferences').send(body)
   const preferences = { role: 'Web developer', hours: 10 }
   const saved = await save({ ...preferences, role: ' Web developer ' })
@@ -110,25 +176,90 @@ test('remembers preferences after a refresh and a new login', async () => {
   expect((await save({ role: '', hours: 5 })).body).toEqual({ role: '', hours: 5 })
 })
 
-test('replies never contain the password or reset token', async () => {
+test('preferences cannot be set through Better Auth', async () => {
   const browser = request.agent(app)
-  const replies = [await browser.post('/api/auth/signup').send(account)]
-  await db.user.updateMany({ data: { resetTokenHash: 'secret-hash' } })
+  await signUp(browser, account.email, account.password)
+  await browser.post('/api/auth/update-user').set('Origin', 'http://localhost:5173').send({ weeklyHours: 99 })
+  expect((await browser.get('/api/auth/me')).body.user.preferences.hours).toBe(6)
+})
+
+test('replies never contain the password hash or the 2FA secret', async () => {
+  const browser = request.agent(app)
+  const replies = [await signUp(browser, account.email, account.password)]
   replies.push(
-    await browser.post('/api/auth/login').send(account),
+    await browser.post('/api/auth/two-factor/enable').send({ password: account.password }),
     await browser.get('/api/auth/me'),
     await browser.put('/api/users/me/preferences').send({ role: '', hours: 5 }),
   )
-  for (const { text } of replies) expect(text).not.toMatch(/scrypt|secret-hash/)
+  const [{ secret }] = await db.twoFactor.findMany()
+  for (const { text } of replies) {
+    expect(text).not.toMatch(/scrypt/)
+    expect(text).not.toContain(secret)
+  }
+})
+
+/** The current 6-digit code of an authenticator app, from the address in its QR code. */
+function authenticatorCode(totpURI) {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const bits = [...new URL(totpURI).searchParams.get('secret')]
+    .map((letter) => letters.indexOf(letter).toString(2).padStart(5, '0'))
+    .join('')
+  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
+  const hash = createHmac('sha1', key).update(counter).digest()
+  const offset = hash[hash.length - 1] & 0xf
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
+}
+
+test('2FA: turn it on with an authenticator app, then log in with a code or a backup code', async () => {
+  const browser = request.agent(app)
+  await signUp(browser, account.email, account.password)
+
+  expect((await browser.post('/api/auth/two-factor/enable').send({ password: 'wrong password' })).status).not.toBe(200)
+  const enable = await browser.post('/api/auth/two-factor/enable').send({ password: account.password })
+  expect(enable.status).toBe(200)
+  const { totpURI, backupCodes } = enable.body
+  expect(totpURI).toMatch(/^otpauth:\/\/totp\/SkillBridge%20AI:asha%40example\.com\?secret=/)
+  expect(backupCodes).toHaveLength(10)
+  // Nothing changes until the user proves the app works.
+  expect((await browser.get('/api/auth/me')).body.user.twoFactor).toBe(false)
+  expect((await browser.post('/api/auth/two-factor/verify-totp').send({ code: '000000' })).status).not.toBe(200)
+  expect((await browser.post('/api/auth/two-factor/verify-totp').send({ code: authenticatorCode(totpURI) })).status).toBe(200)
+  expect((await browser.get('/api/auth/me')).body.user.twoFactor).toBe(true)
+
+  // The password alone is no longer enough.
+  await browser.post('/api/auth/logout')
+  const login = await browser.post('/api/auth/login').send(account)
+  expect(login.body).toEqual({ user: null, twoFactor: true })
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+  expect((await browser.get('/api/dashboard')).status).toBe(401)
+
+  const backup = await browser.post('/api/auth/two-factor/verify-backup-code').send({ code: backupCodes[0] })
+  expect(backup.status).toBe(200)
+  expect((await browser.get('/api/auth/me')).body.user.email).toBe(account.email)
+
+  // A backup code works only once.
+  await browser.post('/api/auth/logout')
+  await browser.post('/api/auth/login').send(account)
+  expect((await browser.post('/api/auth/two-factor/verify-backup-code').send({ code: backupCodes[0] })).status).not.toBe(200)
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+
+  // A code from another browser's login does not help a browser without the password step.
+  const stranger = request.agent(app)
+  expect((await stranger.post('/api/auth/two-factor/verify-totp').send({ code: authenticatorCode(totpURI) })).status).not.toBe(200)
+
+  // Turning 2FA off needs the password.
+  await browser.post('/api/auth/two-factor/verify-backup-code').send({ code: backupCodes[1] })
+  expect((await browser.post('/api/auth/two-factor/disable').send({ password: account.password })).status).toBe(200)
+  await browser.post('/api/auth/logout')
+  expect((await browser.post('/api/auth/login').send(account)).body.user.twoFactor).toBe(false)
 })
 
 // Emails are printed in the terminal, so read the link from there.
 async function requestReset(email) {
-  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-  const response = await request(app).post('/api/auth/forgot-password').send({ email })
-  const printed = log.mock.calls.flat().join('\n')
-  log.mockRestore()
-  return { response, token: printed.match(/reset-password\?token=([\w-]+)/)?.[1] }
+  const { response, emails } = await withEmails(() => request(app).post('/api/auth/forgot-password').send({ email }))
+  return { response, token: emails.match(/reset-password\?token=([\w-]+)/)?.[1] }
 }
 
 const resetPassword = (token, new_password = 'a new password') =>
@@ -139,31 +270,32 @@ const logIn = async (password) =>
 
 test('a reset link changes the password once and logs out every browser', async () => {
   const browser = request.agent(app)
-  await browser.post('/api/auth/signup').send(account)
+  await signUp(browser, account.email, account.password)
   const { token } = await requestReset(account.email)
-  expect(JSON.stringify(await db.user.findMany())).not.toContain(token)
 
   expect((await resetPassword(token, 'short')).status).toBe(422)
   expect((await resetPassword(token)).status).toBe(200)
-  expect((await resetPassword(token, 'another password')).status).toBe(400)
+  const again = await resetPassword(token, 'another password')
+  expect(again.status).toBe(400)
+  expect(again.body.detail).toBe('This reset link is not valid or has expired. Please request a new one.')
   expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
   expect(await logIn(account.password)).toBe(401)
   expect(await logIn('a new password')).toBe(200)
 })
 
-test('refuses expired, replaced and made-up reset links', async () => {
-  await request(app).post('/api/auth/signup').send(account)
-  const { token: replaced } = await requestReset(account.email)
+test('refuses expired and made-up reset links', async () => {
+  await signUp(request.agent(app), account.email, account.password)
   const { token: expired } = await requestReset(account.email)
-  await db.user.updateMany({ data: { resetTokenExpiresAt: new Date(Date.now() - 1000) } })
-  for (const token of [replaced, expired, 'made-up', '']) {
+  await db.verification.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
+  for (const token of [expired, 'made-up']) {
     expect((await resetPassword(token)).status).toBe(400)
   }
+  expect((await resetPassword('')).status).not.toBe(200)
   expect(await logIn(account.password)).toBe(200)
 })
 
 test('forgot password does not reveal who has an account', async () => {
-  await request(app).post('/api/auth/signup').send(account)
+  await signUp(request.agent(app), account.email, account.password)
   const known = await requestReset(account.email)
   const unknown = await requestReset('nobody@example.com')
   expect(known.token).toBeDefined()

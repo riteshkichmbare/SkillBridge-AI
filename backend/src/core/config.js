@@ -16,6 +16,12 @@ export const config = {
   cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN || '',
   openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
   himalayasApiKey: process.env.HIMALAYAS_API_KEY || '',
+  // Signs login cookies and encrypts 2FA secrets. Keep it the same, or 2FA stops working.
+  authSecret: process.env.BETTER_AUTH_SECRET || '',
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+  githubClientId: process.env.GITHUB_CLIENT_ID || '',
+  githubClientSecret: process.env.GITHUB_CLIENT_SECRET || '',
   uploadDir: process.env.UPLOAD_DIR || fileURLToPath(new URL('../../uploads', import.meta.url)),
   host: process.env.HOST || '127.0.0.1',
   port: Number(process.env.PORT) || 8000,

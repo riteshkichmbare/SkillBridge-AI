@@ -1,53 +1,132 @@
-/** Who is making this request? Other modules only need `requireUser` and `req.user.id`. */
-import { createHash, randomBytes } from 'node:crypto'
+/**
+ * Who is making this request? Logins are run by Better Auth (https://better-auth.com).
+ * Other modules only need `requireUser` and `req.user.id`.
+ */
+import { betterAuth } from 'better-auth'
+import { prismaAdapter } from 'better-auth/adapters/prisma'
+import { fromNodeHeaders } from 'better-auth/node'
+import { twoFactor } from 'better-auth/plugins'
+import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
 import { config } from './config.js'
 import { db } from './db.js'
+import { sendEmail } from './email.js'
 import { HttpError } from './errors.js'
 
-const COOKIE = 'session'
 const SESSION_DAYS = 7
-const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' }
+const appUrl = new URL(config.appUrl)
 
-/** A random secret for a cookie or link. Store only its hash. */
-export const createToken = () => randomBytes(32).toString('base64url')
-export const hashToken = (token) => createHash('sha256').update(token).digest('hex')
-
-export async function startSession(res, userId) {
-  const token = createToken()
-  const maxAge = SESSION_DAYS * 24 * 60 * 60 * 1000
-  await db.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } })
-  await db.session.create({
-    data: { tokenHash: hashToken(token), userId, expiresAt: new Date(Date.now() + maxAge) },
-  })
-  res.cookie(COOKIE, token, { ...cookieOptions, maxAge })
+/** Google and GitHub buttons only appear once their keys are in .env. */
+const socialProviders = {}
+if (config.googleClientId && config.googleClientSecret) {
+  socialProviders.google = { clientId: config.googleClientId, clientSecret: config.googleClientSecret }
+}
+if (config.githubClientId && config.githubClientSecret) {
+  socialProviders.github = { clientId: config.githubClientId, clientSecret: config.githubClientSecret }
 }
 
-export async function endSession(req, res) {
-  const token = req.cookies[COOKIE]
-  if (typeof token === 'string') {
-    await db.session.deleteMany({ where: { tokenHash: hashToken(token) } })
+/**
+ * Pages may call the login API only from the app's own address. During development the app is also
+ * opened as 127.0.0.1 or from a phone on the same Wi-Fi, so any address with the frontend's port works.
+ */
+function trustedOrigins(request) {
+  const origins = [appUrl.origin]
+  const origin = request?.headers.get('origin')
+  if (!config.production && origin && URL.canParse(origin) && new URL(origin).port === appUrl.port) {
+    origins.push(origin)
   }
-  res.clearCookie(COOKIE, cookieOptions)
+  return origins
 }
+
+export const auth = betterAuth({
+  appName: 'SkillBridge AI',
+  // Links in emails and Google/GitHub redirects go to the frontend, which forwards /api here.
+  baseURL: config.appUrl,
+  basePath: '/api/auth',
+  secret: config.authSecret || undefined,
+  database: prismaAdapter(db, { provider: 'mysql' }),
+  trustedOrigins,
+  telemetry: { enabled: false },
+  advanced: {
+    cookiePrefix: 'skillbridge',
+    // Keep the database's own numbers as ids, like every other table.
+    database: { generateId: 'serial' },
+  },
+  user: {
+    additionalFields: {
+      targetRole: { type: 'string', required: false, input: false },
+      weeklyHours: { type: 'number', required: false, input: false },
+    },
+  },
+  session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+  // Reset and confirmation links are saved only as hashes, so a copy of the database cannot use them.
+  verification: { storeIdentifier: 'hashed' },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: 30 * 60,
+    // The same scrypt format as before Better Auth, so old passwords still work.
+    password: { hash: hashPassword, verify: ({ hash, password }) => checkPassword(password, hash) },
+    sendResetPassword: async ({ user, token }) => {
+      await sendEmail({
+        to: user.email,
+        subject: 'Reset your SkillBridge AI password',
+        text:
+          `Open this link to choose a new password:\n${config.appUrl}/reset-password?token=${token}\n\n` +
+          'It works once, for 30 minutes. If you did not ask for it, ignore this email.',
+      })
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendEmail({
+        to: user.email,
+        subject: 'Confirm your SkillBridge AI email',
+        text: `Open this link to confirm your email and log in:\n${url}\n\nIt works for 1 hour.`,
+      })
+    },
+  },
+  socialProviders,
+  account: {
+    // Logging in with Google or GitHub joins an existing account with the same email.
+    accountLinking: { enabled: true, trustedProviders: ['google', 'github'] },
+  },
+  plugins: [
+    twoFactor({
+      issuer: 'SkillBridge AI',
+      // People who only log in with Google or GitHub have no password to type.
+      allowPasswordless: true,
+    }),
+  ],
+})
+
+/** Which "Log in with ..." buttons to show. */
+export const loginProviders = () => ({ google: 'google' in socialProviders, github: 'github' in socialProviders })
 
 const DEFAULT_HOURS = 6
 
-/** What the browser may know about a user. Never add the password or reset token here. */
-export const userToJson = ({ id, email, targetRole, weeklyHours }) => ({
-  id,
+/** What the browser may know about a user. Never add passwords, tokens or the 2FA secret here. */
+export const userToJson = ({ id, email, name, image, twoFactorEnabled, targetRole, weeklyHours }) => ({
+  id: Number(id),
   email,
+  name: name ?? '',
+  image: image ?? null,
+  twoFactor: Boolean(twoFactorEnabled),
   preferences: { role: targetRole ?? '', hours: weeklyHours ?? DEFAULT_HOURS },
 })
 
+/** The headers of an Express request, as Better Auth reads them. */
+export const authHeaders = (req) => fromNodeHeaders(req.headers)
+
 /** The logged-in user, or null. */
 export async function getUser(req) {
-  const token = req.cookies[COOKIE]
-  if (typeof token !== 'string') return null
-  const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: { user: true },
-  })
-  return session && session.expiresAt > new Date() ? userToJson(session.user) : null
+  const session = await auth.api.getSession({ headers: authHeaders(req) })
+  return session ? userToJson(session.user) : null
 }
 
 /** Put this before any handler that needs a logged-in user. */
