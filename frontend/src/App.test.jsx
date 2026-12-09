@@ -63,6 +63,12 @@ test('logs in after a wrong password', async () => {
   await screen.findByRole('heading', { name: 'Log in' });
   type('Email', user.email);
   type('Password', 'secret123');
+  const box = screen.getByLabelText('Password');
+  expect(box.type).toBe('password');
+  click('Show password');
+  expect(box.type).toBe('text');
+  click('Hide password');
+  expect(box.type).toBe('password');
   click('Log in');
   expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.');
   replies['POST /api/auth/login'] = ok({ user });

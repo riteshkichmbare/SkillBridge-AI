@@ -30,5 +30,7 @@ label.option input{width:auto;margin-top:.3rem}label.option:has(input:checked){b
 ol.answers{list-style:none;padding:0;margin:.4rem 0}ol.answers li{padding:.45rem .7rem;border-radius:8px;margin:.3rem 0;border:1px solid var(--line)}
 ol.answers li.right{background:var(--okbg);border-color:var(--ok)}ol.answers li.wrong{background:var(--badbg);border-color:var(--bad)}
 .note-tag{display:block;font-size:.85rem;font-weight:600}li.right .note-tag{color:var(--ok)}li.wrong .note-tag{color:var(--bad)}
+.password{position:relative}.password input{padding-right:2.6rem}.password input::-ms-reveal{display:none}
+.eye{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);display:flex;padding:.3rem;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer}.eye:hover{color:var(--ink)}
 @media(max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}nav b,nav .sp{display:none}main{padding:1rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

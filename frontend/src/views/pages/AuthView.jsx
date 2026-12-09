@@ -1,6 +1,6 @@
 import { useAuthController } from '../../controllers/useAuthController';
 import Logo from '../components/Logo';
-import { Err, Field, Progress } from '../components/ui';
+import { Err, Field, PasswordField, Progress } from '../components/ui';
 
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password' };
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link' };
@@ -17,7 +17,7 @@ export default function AuthView({ onIn }) {
         <h2>{TITLES[mode]}</h2>
         <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
         {mode !== 'forgot' && (
-          <Field label="Password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
+          <PasswordField label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
         )}
         <Err m={err} />
         {msg && <p>{msg}</p>}
