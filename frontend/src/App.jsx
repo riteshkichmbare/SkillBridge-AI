@@ -1,6 +1,6 @@
 import { useAppController } from './controllers/useAppController';
-import { Progress } from './views/components/ui';
 import Layout from './views/components/Layout';
+import Splash from './views/components/Splash';
 import AuthView from './views/pages/AuthView';
 import DashboardView from './views/pages/DashboardView';
 import InterviewView from './views/pages/InterviewView';
@@ -10,12 +10,12 @@ import ResumesView from './views/pages/ResumesView';
 import RoadmapView from './views/pages/RoadmapView';
 import SettingsView from './views/pages/SettingsView';
 
-export default function App() {
-  const { user, setUser, page, openId, match, setMatch, go, logout, clear } = useAppController();
+export default function App({ splashMs = 1500 }) {
+  const { starting, user, setUser, page, openId, match, setMatch, go, logout, clear } = useAppController(splashMs);
 
   // Opened from the link in the password reset email.
   if (window.location.pathname === '/reset-password') return <ResetPasswordView />;
-  if (user === undefined) return <div className="auth"><Progress on /></div>;
+  if (starting) return <Splash />;
   if (!user) return <AuthView onIn={setUser} />;
 
   return (

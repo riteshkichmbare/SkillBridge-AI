@@ -21,5 +21,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.45rem .
 .bar i{display:block;height:100%;background:var(--pri);transition:width .3s}.bar.busy i{width:40%;animation:sl 1s infinite ease-in-out}@keyframes sl{0%{margin-left:-40%}100%{margin-left:100%}}
 .stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:.4rem 0}.stack span{min-width:0}
 .auth{max-width:380px;margin:8vh auto;padding:0 1rem}.link{all:unset;color:var(--pri);cursor:pointer;text-decoration:underline}
+.logo{display:block;width:110px;height:110px;margin:0 auto;border-radius:50%;border:2px solid var(--pri)}.auth .logo{width:130px;height:130px;margin-bottom:.8rem}.auth h1+p{text-align:center}
+.splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:1rem;animation:splash .5s ease-out}
+.splash .logo{width:180px;height:180px;margin:0}.splash .bar{width:200px}@keyframes splash{from{opacity:0;transform:translateY(10px)}}
 @media(max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}nav b,nav .sp{display:none}main{padding:1rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

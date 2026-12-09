@@ -1,3 +1,5 @@
+import Logo from './Logo';
+
 const NAV = [
   ['dashboard', 'Dashboard'],
   ['resumes', 'Resumes'],
@@ -11,7 +13,7 @@ export default function Layout({ page, go, onLogout, children }) {
   return (
     <div className="app">
       <nav aria-label="Main">
-        <b>SkillBridge AI</b>
+        <b><Logo /></b>
         {NAV.map(([key, label]) => (
           <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>{label}</button>
         ))}

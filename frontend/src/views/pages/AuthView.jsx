@@ -1,4 +1,5 @@
 import { useAuthController } from '../../controllers/useAuthController';
+import Logo from '../components/Logo';
 import { Err, Field, Progress } from '../components/ui';
 
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password' };
@@ -10,7 +11,7 @@ export default function AuthView({ onIn }) {
 
   return (
     <div className="auth">
-      <h1>SkillBridge AI</h1>
+      <h1><Logo /></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>

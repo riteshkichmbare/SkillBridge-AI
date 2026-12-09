@@ -1,4 +1,5 @@
 import { useResetPasswordController } from '../../controllers/useResetPasswordController';
+import Logo from '../components/Logo';
 import { Err, Field, Progress } from '../components/ui';
 
 /* New password (S3) */
@@ -7,7 +8,7 @@ export default function ResetPasswordView() {
 
   return (
     <div className="auth">
-      <h1>SkillBridge AI</h1>
+      <h1><Logo /></h1>
       <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>Choose a new password</h2>
         {done ? (

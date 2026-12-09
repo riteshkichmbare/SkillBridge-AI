@@ -24,12 +24,21 @@ afterEach(() => {
 function renderApp(replies) {
   const fetch = vi.fn(async (url, { method }) => replies[`${method} ${url}`]());
   vi.stubGlobal('fetch', fetch);
-  render(<App />);
+  render(<App splashMs={0} />);
   return key => JSON.parse(fetch.mock.calls.find(([url, o]) => `${o.method} ${url}` === key)[1].body);
 }
 
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
+
+test('shows the splash screen first', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null })));
+  render(<App splashMs={300} />);
+  await new Promise(resolve => setTimeout(resolve, 100));
+  screen.getByRole('img', { name: 'SkillBridge AI' });
+  expect(screen.queryByRole('heading', { name: 'Log in' })).toBeNull();
+  await screen.findByRole('heading', { name: 'Log in' });
+});
 
 test('stays logged in after a refresh, and logs out', async () => {
   renderApp({ ...loggedIn, 'POST /api/auth/logout': ok({ user: null }) });
@@ -198,3 +207,4 @@ test('finds a job and matches it without pasting', async () => {
   click('Choose another job');
   expect(screen.getByRole('link', { name: 'Apply' }).href).toBe(found.url);
 });
+
