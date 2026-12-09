@@ -5,6 +5,15 @@ const SKILLS = { Python: 'languages', SQL: 'databases', React: 'frameworks', Doc
 const RES = { Python: 'https://docs.python.org/3/tutorial/', SQL: 'https://sqlbolt.com', Docker: 'https://docs.docker.com/get-started/', React: 'https://react.dev/learn' };
 const rank = g => g.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === 'required' ? -1 : 1) || (a.status === b.status ? 0 : a.status === 'missing' ? -1 : 1)).map((g, i) => ({ ...g, rank: i + 1 }));
 
+// Without the correct options, like the real API.
+const mockPublic = iv => iv && { ...iv, questions: iv.questions.map(({ correct, explanation, ...q }) => q) };
+function mockReport(iv) {
+  const items = iv.questions.map(q => ({ skill: q.skill, question: q.text, options: q.options, chosen: q.chosen, correct: q.correct, isCorrect: q.chosen === q.correct, explanation: q.explanation }));
+  const correct = items.filter(i => i.isCorrect).length; const skills = [...new Set(items.map(i => i.skill))];
+  const strong = s => { const mine = items.filter(i => i.skill === s); return mine.filter(i => i.isCorrect).length > mine.length / 2; };
+  return { id: iv.id, title: iv.title, date: iv.date, correct, total: items.length, percent: Math.round(correct / items.length * 100), items, strengths: skills.filter(strong), weak: skills.filter(s => !strong(s)) };
+}
+
 function score(resume, skills) {
   const details = skills.map(s => {
     const r = resume.parsed.skills.find(x => x.name.toLowerCase() === s.name.toLowerCase());
@@ -38,19 +47,17 @@ export const mockApi = {
     const rm = { id: ++db.id, match_id, title: m.title, note: items.length > 8 ? 'Not everything fits before your target date; the highest-ranked gaps are covered first.' : '', items }; db.roadmaps.unshift(rm); return rm; },
   getRoadmaps: async () => db.roadmaps,
   tick: async (rid, iid, done) => { db.roadmaps.find(r => r.id === rid).items.find(i => i.id === iid).done = done; },
-  startInterview: async ({ match_id }) => { await wait(700); const m = db.matches.find(x => x.match_id === match_id); const t = m.gaps.length ? m.gaps.map(g => g.skill) : m.strong; const qs = [...t.slice(0, 4), ...m.strong.slice(0, 1)].map((s, i) => ({ id: i + 1, skill: s, text: `Explain how you have used ${s}, and one problem you solved with it.` }));
-    const iv = { id: ++db.iv, match_id, title: m.title, status: 'open', questions: qs, answers: {} }; db.interviews.unshift(iv); return iv; },
-  getInterview: async id => db.interviews.find(i => i.id === id),
-  answer: async (id, qid, text) => { await wait(500); const iv = db.interviews.find(i => i.id === id); const n = text.trim().split(/\s+/).filter(Boolean).length;
-    iv.answers[qid] = n ? { text, correctness: Math.min(5, 1 + Math.floor(n / 25)), depth: Math.min(5, 1 + Math.floor(n / 35)), clarity: Math.min(5, 2 + Math.floor(n / 50)), reason: n < 25 ? 'Too brief to show real experience.' : 'Covers the topic with some detail.' } : { text: '', notAnswered: true };
-    return iv.answers[qid]; },
-  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'done';
-    const items = iv.questions.map(q => { const a = iv.answers[q.id] || { notAnswered: true }; const avg = a.notAnswered ? 0 : (a.correctness + a.depth + a.clarity) / 3; return { skill: q.skill, question: q.text, answer: a.text, avg: +avg.toFixed(1), notAnswered: !!a.notAnswered, reason: a.reason || 'No answer was given.', sample: `A strong answer names a concrete ${q.skill} project, your role, and the result.` }; });
-    const done = items.filter(i => !i.notAnswered); iv.average = done.length ? +(done.reduce((a, i) => a + i.avg, 0) / done.length).toFixed(1) : 0;
-    return { average: iv.average, items, strengths: items.filter(i => i.avg >= 3.5).map(i => i.skill), weak: items.filter(i => i.avg < 3.5).map(i => i.skill) }; },
+  startInterview: async ({ match_id }) => { await wait(700); const m = db.matches.find(x => x.match_id === match_id); const t = [...m.gaps.map(g => g.skill).slice(0, 4), ...m.strong.slice(0, 1)];
+    const qs = Array.from({ length: 10 }, (_, i) => { const s = t[i % t.length]; const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
+      return { id: ++db.id, skill: s, text: `Which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
+    const iv = { id: ++db.iv, title: m.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
+  getInterview: async id => mockPublic(db.interviews.find(i => i.id === id)),
+  answer: async (id, qid, choice) => { await wait(200); db.interviews.find(i => i.id === id).questions.find(q => q.id === qid).chosen = choice; return { id: qid, chosen: choice }; },
+  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'completed'; return mockReport(iv); },
+  listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, date, correct, total, percent } = mockReport(i); return { id, title, date, correct, total, percent }; }),
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);
     return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title } : null,
       progress: { percent: items.length ? Math.round(items.filter(i => i.done).length / items.length * 100) : 0, next: (items.find(i => !i.done) || {}).task || null },
-      interviews: db.interviews.filter(i => i.status === 'done').map(i => ({ id: i.id, title: i.title, average: i.average })), resumes: db.resumes.length }; },
+      interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent })), resumes: db.resumes.length }; },
 };

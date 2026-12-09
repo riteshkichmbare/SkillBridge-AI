@@ -10,8 +10,16 @@ vi.mock('../src/core/llm.js', async (original) => ({ ...(await original()), gene
 const gap = (rank, skill, status = 'missing') => ({ rank, skill, status, importance: 'required', reason: '' })
 const GAPS = [gap(2, 'Docker'), gap(1, 'SQL', 'weak')]
 const DETAILS = [{ skill: 'React', value: 1 }, { skill: 'SQL', value: 0.5 }, { skill: 'Docker', value: 0 }]
-const questions = [1, 2, 3, 4, 5].map((number) => ({ number, question: `Question ${number}?`, sample_answer: `Sample ${number}` }))
-const scores = (correctness, depth, clarity) => ({ correctness, depth, clarity, feedback: 'Add an example.' })
+const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+// The correct option is always the first one the AI gives, so it is "Right N" before shuffling.
+const question = (number) => ({
+  number,
+  question: `Question ${number}?`,
+  options: [`Right ${number}`, 'Wrong a', 'Wrong b', 'Wrong c'],
+  answer: 1,
+  explanation: `Because ${number}`,
+})
+const questions = NUMBERS.map(question)
 
 let createApp, pickSkills, database, db, app, browser, match
 
@@ -52,118 +60,125 @@ beforeEach(async () => {
 })
 
 const start = (agent = browser, match_id = match.id) => agent.post('/api/interviews').send({ match_id })
-const answer = (id, question_id, text, agent = browser) =>
-  agent.post(`/api/interviews/${id}/answers`).send({ question_id, text })
+const answer = (id, question_id, choice, agent = browser) =>
+  agent.post(`/api/interviews/${id}/answers`).send({ question_id, choice })
+const right = ({ options }) => options.findIndex((option) => option.startsWith('Right'))
+const wrong = (asked) => (right(asked) + 1) % 4
 
-test('asks mostly about the gaps, and can be continued after a refresh', async () => {
+test('asks mostly about the gaps, hides the answers and can be continued after a refresh', async () => {
   const response = await start()
   expect(response.status).toBe(201)
   const { body } = response
   expect(body).toMatchObject({ title: 'Web developer', status: 'in_progress' })
-  expect(body.questions.map(({ skill, text }) => [skill, text])).toEqual([
-    ['SQL', 'Question 1?'],
-    ['Docker', 'Question 2?'],
-    ['React', 'Question 3?'],
-    ['SQL', 'Question 4?'],
-    ['Docker', 'Question 5?'],
+  expect(body.questions.map(({ skill }) => skill)).toEqual([
+    'SQL', 'Docker', 'React', 'SQL', 'Docker', 'React', 'SQL', 'Docker', 'React', 'SQL',
   ])
-  // The sample answers must not be visible before the report.
-  expect(JSON.stringify(body)).not.toContain('Sample')
-  expect((await browser.get(`/api/interviews/${body.id}`)).body).toEqual(body)
+  expect(body.questions[0]).toMatchObject({ text: 'Question 1?', chosen: null })
+  expect(body.questions[0].options.toSorted()).toEqual(['Right 1', 'Wrong a', 'Wrong b', 'Wrong c'])
+  // Nothing tells which option is right before the end.
+  expect(JSON.stringify(body)).not.toMatch(/correct|Because/i)
+
+  await answer(body.id, body.questions[0].id, 2)
+  const again = (await browser.get(`/api/interviews/${body.id}`)).body
+  expect(again.questions[0].chosen).toBe(2)
+  expect(again.questions.map(({ options }) => options)).toEqual(body.questions.map(({ options }) => options))
 
   const [task, , data] = generate.mock.calls[0]
   expect(task).toBe('interview')
   expect(data).not.toContain('Private')
 })
 
+test('shuffles the options, so the correct one is not always first', async () => {
+  const places = new Set()
+  for (let i = 0; i < 4; i++) {
+    for (const asked of (await start()).body.questions) places.add(right(asked))
+  }
+  expect(places.size).toBeGreaterThan(1)
+})
+
 test('picks the biggest gaps and one strong skill', () => {
-  const names = (gaps, strong) => pickSkills(gaps, strong).map(({ skill }) => skill)
+  const names = (gaps, strong) => pickSkills(gaps, strong).map(({ skill }) => skill).slice(0, 5)
   const many = [6, 5, 4, 3, 2, 1].map((rank) => gap(rank, `Gap ${rank}`))
   expect(names(many, ['A', 'B'])).toEqual(['Gap 1', 'Gap 2', 'Gap 3', 'Gap 4', 'A'])
   expect(names(many, [])).toEqual(['Gap 1', 'Gap 2', 'Gap 3', 'Gap 4', 'Gap 5'])
   expect(names([], ['A', 'B'])).toEqual(['A', 'B', 'A', 'B', 'A'])
+  expect(pickSkills(many, ['A'])).toHaveLength(10)
   expect(names([], [])).toEqual([])
 })
 
-test('only accepts complete questions and scores from 1 to 5', async () => {
-  const { body } = await start()
+test('only accepts complete questions with 4 different options and one answer', async () => {
+  await start()
   const Questions = generate.mock.calls[0][3]
+  const withFirst = (change) => ({ questions: [{ ...questions[0], ...change }, ...questions.slice(1)] })
   expect(Questions.safeParse({ questions }).success).toBe(true)
   expect(Questions.safeParse({ questions: questions.slice(1) }).success).toBe(false)
-  expect(Questions.safeParse({ questions: [{ ...questions[0], question: ' ' }, ...questions.slice(1)] }).success).toBe(false)
-
-  generate.mockResolvedValue(scores(3, 3, 3))
-  await answer(body.id, body.questions[0].id, 'An answer')
-  const Scores = generate.mock.calls[1][3]
-  expect(Scores.safeParse(scores(1, 5, 3)).success).toBe(true)
-  for (const wrong of [0, 6, 2.5]) expect(Scores.safeParse(scores(wrong, 3, 3)).success).toBe(false)
+  const wrong = [
+    { question: ' ' },
+    { explanation: '' },
+    { options: ['A', 'B', 'C'] },
+    { options: ['A', 'B', 'C', 'D', 'E'] },
+    { options: ['A', 'B', 'C', ' '] },
+    { options: ['A', 'B', 'C', 'a'] },
+    { answer: 0 },
+    { answer: 5 },
+    { answer: 1.5 },
+  ]
+  for (const change of wrong) expect([change, Questions.safeParse(withFirst(change)).success]).toEqual([change, false])
   // Some models refuse number and list limits in the format.
-  for (const schema of [Questions, Scores]) {
-    expect(JSON.stringify(z.toJSONSchema(schema))).not.toMatch(/minimum|maximum|minItems|maxItems/)
+  expect(JSON.stringify(z.toJSONSchema(Questions))).not.toMatch(/minimum|maximum|minItems|maxItems/)
+})
+
+test('scores the test at the end and lists it in the results', async () => {
+  const { id, questions: asked } = (await start()).body
+  // SQL: 3 of 4 right, with question 10 not answered. Docker: 0 of 3. React: 3 of 3.
+  const choices = asked.slice(0, 9).map((q, i) => ([1, 4, 7].includes(i) ? wrong(q) : right(q)))
+  for (const [i, choice] of choices.entries()) {
+    expect((await answer(id, asked[i].id, choice)).body).toEqual({ id: asked[i].id, chosen: choice })
   }
-})
+  // Changing an answer before the end is allowed.
+  await answer(id, asked[0].id, wrong(asked[0]))
+  await answer(id, asked[0].id, right(asked[0]))
 
-test('scores an answer once, without contact details', async () => {
-  const { id, questions: asked } = (await start()).body
-  generate.mockResolvedValue(scores(4, 3, 5))
-  const first = await answer(id, asked[0].id, 'I join tables. Mail asha@example.com or +91 98765 43210')
-  expect(first.body).toEqual({ correctness: 4, depth: 3, clarity: 5, reason: 'Add an example.' })
-  const data = generate.mock.calls[1][2]
-  expect(data).toContain('I join tables.')
-  for (const detail of ['asha@', '98765']) expect(data).not.toContain(detail)
-
-  generate.mockResolvedValue(scores(5, 5, 5))
-  expect((await answer(id, asked[0].id, 'Another try')).body).toEqual(first.body)
-  expect(generate).toHaveBeenCalledTimes(2)
-})
-
-test('an empty answer is not scored, and can still be answered', async () => {
-  const { id, questions: asked } = (await start()).body
-  expect((await answer(id, asked[0].id, '  ')).body).toEqual({ notAnswered: true })
-  expect(generate).toHaveBeenCalledTimes(1)
-  generate.mockResolvedValue(scores(2, 2, 2))
-  expect((await answer(id, asked[0].id, 'Now I know')).body.correctness).toBe(2)
-})
-
-test('reports strengths, weak topics and better answers', async () => {
-  const { id, questions: asked } = (await start()).body
-  // SQL: 5 and 4. Docker: 5 and not answered. React: 2.
-  const given = [scores(5, 5, 5), scores(5, 5, 5), scores(2, 2, 2), scores(4, 4, 4)]
-  for (const [i, reply] of given.entries()) {
-    generate.mockResolvedValue(reply)
-    await answer(id, asked[i].id, `Answer ${i + 1}`)
-  }
   const { body } = await browser.get(`/api/interviews/${id}/report`)
-  expect(body).toMatchObject({ average: 4, strengths: ['SQL'], weak: ['Docker', 'React'] })
+  expect(body).toMatchObject({ id, title: 'Web developer', correct: 6, total: 10, percent: 60, strengths: ['SQL', 'React'], weak: ['Docker'] })
+  expect(body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(body.items[0]).toEqual({
-    skill: 'SQL', question: 'Question 1?', answer: 'Answer 1', avg: 5, notAnswered: false,
-    reason: 'Add an example.', sample: 'Sample 1',
+    skill: 'SQL', question: 'Question 1?', options: asked[0].options, chosen: right(asked[0]),
+    correct: right(asked[0]), isCorrect: true, explanation: 'Because 1',
   })
-  expect(body.items[4]).toMatchObject({ avg: 0, notAnswered: true, reason: 'No answer was given.', sample: 'Sample 5' })
+  expect(body.items[1]).toMatchObject({ chosen: wrong(asked[1]), correct: right(asked[1]), isCorrect: false })
+  expect(body.items[9]).toMatchObject({ chosen: null, isCorrect: false })
 
-  expect(await db.interview.findUnique({ where: { id } })).toMatchObject({ status: 'completed', overallScore: 4 })
-  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', average: 4 }])
-  expect((await answer(id, asked[4].id, 'Too late')).status).toBe(409)
+  expect(await db.interview.findUnique({ where: { id } })).toMatchObject({ status: 'completed', overallScore: 60 })
+  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', percent: 60 }])
+  expect((await answer(id, asked[9].id, 0)).status).toBe(409)
   expect((await browser.get(`/api/interviews/${id}/report`)).body).toEqual(body)
+  expect(generate).toHaveBeenCalledTimes(1)
 })
 
-test('a report without any answers has no score', async () => {
-  const { id } = (await start()).body
-  const { body } = await browser.get(`/api/interviews/${id}/report`)
-  expect(body).toMatchObject({ average: 0, strengths: [], weak: ['SQL', 'Docker', 'React'] })
-  expect((await db.interview.findUnique({ where: { id } })).overallScore).toBeNull()
-  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([])
+test('lists only finished tests, newest first', async () => {
+  const first = (await start()).body
+  await browser.get(`/api/interviews/${first.id}/report`)
+  const second = (await start()).body
+  await answer(second.id, second.questions[0].id, right(second.questions[0]))
+  await browser.get(`/api/interviews/${second.id}/report`)
+  await start()
+
+  const { body } = await browser.get('/api/interviews')
+  expect(body.map(({ id, title, correct, total, percent }) => ({ id, title, correct, total, percent }))).toEqual([
+    { id: second.id, title: 'Web developer', correct: 1, total: 10, percent: 10 },
+    { id: first.id, title: 'Web developer', correct: 0, total: 10, percent: 0 },
+  ])
+  expect(JSON.stringify(body)).not.toContain('Right')
 })
 
 test('saves nothing when the AI is not available', async () => {
   const { LLMError } = await import('../src/core/llm.js')
-  const { id, questions: asked } = (await start()).body
   generate.mockRejectedValue(new LLMError('The AI is busy.'))
-  expect((await start()).status).toBe(503)
-  expect(await db.interview.count()).toBe(1)
-  expect((await answer(id, asked[0].id, 'An answer')).body.detail).toBe('The AI is busy.')
-  generate.mockResolvedValue(scores(3, 3, 3))
-  expect((await answer(id, asked[0].id, 'An answer')).body.correctness).toBe(3)
+  const response = await start()
+  expect(response.status).toBe(503)
+  expect(response.body.detail).toBe('The AI is busy.')
+  expect(await db.interview.count()).toBe(0)
 })
 
 test('refuses bad requests without asking the AI', async () => {
@@ -171,21 +186,25 @@ test('refuses bad requests without asking the AI', async () => {
   const empty = await createMatch(browser.userId, [], [])
   expect((await start(browser, empty.id)).status).toBe(422)
   expect((await browser.post('/api/interviews')).body.detail).toBe('Run a job match first.')
-  expect((await answer(id, asked[0].id, 'x'.repeat(5001))).status).toBe(422)
-  expect((await answer(id, asked[0].id, undefined)).status).toBe(422)
-  expect((await answer(id, 999_999, 'An answer')).status).toBe(404)
+  for (const choice of [-1, 4, 1.5, '1', undefined]) {
+    expect([choice, (await answer(id, asked[0].id, choice)).body.detail]).toEqual([choice, 'Choose an option.'])
+  }
+  expect((await answer(id, 999_999, 0)).status).toBe(404)
   expect((await browser.get('/api/interviews/abc')).status).toBe(404)
   expect(generate).toHaveBeenCalledTimes(1)
 })
 
-test('other users cannot use the match or the interview', async () => {
+test('other users cannot use the match, the interview or its results', async () => {
   const { id, questions: asked } = (await start()).body
+  await answer(id, asked[0].id, 1)
   const other = await logIn('other@example.com')
   expect((await start(other)).status).toBe(404)
   expect((await other.get(`/api/interviews/${id}`)).status).toBe(404)
+  expect((await answer(id, asked[0].id, 2, other)).status).toBe(404)
   expect((await other.get(`/api/interviews/${id}/report`)).status).toBe(404)
-  expect((await answer(id, asked[0].id, 'An answer', other)).status).toBe(404)
-  expect((await db.interview.findUnique({ where: { id } })).status).toBe('in_progress')
+  await browser.get(`/api/interviews/${id}/report`)
+  expect((await other.get('/api/interviews')).body).toEqual([])
+  expect((await db.interviewAnswer.findUnique({ where: { id: asked[0].id } })).chosenOption).toBe(1)
 })
 
 test('limits how many interviews are started', async () => {

@@ -24,6 +24,7 @@ test.each([
   ['patch', '/api/roadmaps/1/items/1'],
   ['post', '/api/roadmaps/topics'],
   ['post', '/api/interviews'],
+  ['get', '/api/interviews'],
   ['get', '/api/interviews/1'],
   ['post', '/api/interviews/1/answers'],
   ['get', '/api/interviews/1/report'],

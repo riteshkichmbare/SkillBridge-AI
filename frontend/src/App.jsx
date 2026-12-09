@@ -6,6 +6,7 @@ import DashboardView from './views/pages/DashboardView';
 import InterviewView from './views/pages/InterviewView';
 import MatchView from './views/pages/MatchView';
 import ResetPasswordView from './views/pages/ResetPasswordView';
+import ResultsView from './views/pages/ResultsView';
 import ResumesView from './views/pages/ResumesView';
 import RoadmapView from './views/pages/RoadmapView';
 import SettingsView from './views/pages/SettingsView';
@@ -25,6 +26,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
+      {page === 'results' && <ResultsView go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
     </Layout>
   );

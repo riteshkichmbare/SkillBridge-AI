@@ -24,5 +24,11 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.45rem .
 .logo{display:block;width:110px;height:110px;margin:0 auto;border-radius:50%;border:2px solid var(--pri)}.auth .logo{width:130px;height:130px;margin-bottom:.8rem}.auth h1+p{text-align:center}
 .splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:1rem;animation:splash .5s ease-out}
 .splash .logo{width:180px;height:180px;margin:0}.splash .bar{width:200px}@keyframes splash{from{opacity:0;transform:translateY(10px)}}
+fieldset.options{border:0;padding:0;margin:0}fieldset.options legend{padding:0;margin-bottom:.4rem}
+label.option{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;margin:.45rem 0;padding:.6rem .8rem;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+label.option input{width:auto;margin-top:.3rem}label.option:has(input:checked){border-color:var(--pri);background:var(--bg)}
+ol.answers{list-style:none;padding:0;margin:.4rem 0}ol.answers li{padding:.45rem .7rem;border-radius:8px;margin:.3rem 0;border:1px solid var(--line)}
+ol.answers li.right{background:var(--okbg);border-color:var(--ok)}ol.answers li.wrong{background:var(--badbg);border-color:var(--bad)}
+.note-tag{display:block;font-size:.85rem;font-weight:600}li.right .note-tag{color:var(--ok)}li.wrong .note-tag{color:var(--bad)}
 @media(max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}nav b,nav .sp{display:none}main{padding:1rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

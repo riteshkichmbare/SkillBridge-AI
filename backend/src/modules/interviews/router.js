@@ -1,4 +1,4 @@
-/** AI mock interview (S11-S15). Owner: Shreya. */
+/** Multiple-choice mock interview (S11-S15) and the list of results. Owner: Shreya. */
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -6,36 +6,39 @@ import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { findOwnMatch, Id, matchToJson } from '../matching/service.js'
-import { pickSkills, writeQuestions } from './questions.js'
-import { createReport, isScored, scoreAnswer } from './scoring.js'
-
-const MAX_ANSWER = 5000
+import { OPTION_COUNT, pickSkills, writeQuestions } from './questions.js'
+import { createReport, scoreTest } from './scoring.js'
 
 const StartBody = z.object({ match_id: z.int32('Run a job match first.') }, 'Run a job match first.')
 
 const AnswerBody = z.object(
   {
     question_id: z.int32('Question not found.'),
-    // Empty means "not answered".
-    text: z.string('Enter your answer.').trim().max(MAX_ANSWER, `Use at most ${MAX_ANSWER} characters.`),
+    choice: z
+      .int32('Choose an option.')
+      .min(0, 'Choose an option.')
+      .max(OPTION_COUNT - 1, 'Choose an option.'),
   },
-  'Enter your answer.',
+  'Choose an option.',
 )
 
 const details = { job: true, answers: { orderBy: { position: 'asc' } } }
 
-// Without the sample answers: those are for the report.
+// Without the correct options and explanations: those are only shown once the test is finished.
 const toJson = ({ id, job, status, answers }) => ({
   id,
   title: job.title,
   status,
-  questions: answers.map(({ id, skill, question }) => ({ id, skill, text: question })),
+  questions: answers.map(({ id, skill, question, options, chosenOption }) => ({
+    id,
+    skill,
+    text: question,
+    options,
+    chosen: chosenOption,
+  })),
 })
 
-const answerToJson = (row) =>
-  isScored(row)
-    ? { correctness: row.correctness, depth: row.depth, clarity: row.clarity, reason: row.feedback }
-    : { notAnswered: true }
+const date = (moment) => moment.toISOString().slice(0, 10)
 
 /** The interview in the address, if it belongs to this user. */
 async function findOwnInterview(req) {
@@ -47,7 +50,6 @@ async function findOwnInterview(req) {
   return interview
 }
 
-/** Starting and answering use AI tokens, which are limited. */
 const limitPerUser = (limit, detail) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -58,8 +60,9 @@ const limitPerUser = (limit, detail) =>
 
 export function interviewsRouter() {
   const router = Router()
+  // Starting uses AI tokens, which are limited.
   const limitStarts = limitPerUser(10, 'Too many interviews. Please try again in 15 minutes.')
-  const limitAnswers = limitPerUser(60, 'Too many answers. Please try again in 15 minutes.')
+  const limitAnswers = limitPerUser(200, 'Too many answers. Please try again in 15 minutes.')
 
   router.post('/interviews', requireUser, limitStarts, async (req, res) => {
     const { match_id } = validate(StartBody, req.body)
@@ -80,39 +83,51 @@ export function interviewsRouter() {
     res.status(201).json(toJson(interview))
   })
 
+  // Every finished test, newest first, for the results page.
+  router.get('/interviews', requireUser, async (req, res) => {
+    const interviews = await db.interview.findMany({
+      where: { userId: req.user.id, status: 'completed' },
+      include: details,
+      orderBy: { id: 'desc' },
+    })
+    res.json(
+      interviews.map(({ id, job, createdAt, answers }) => ({
+        id,
+        title: job.title,
+        date: date(createdAt),
+        ...scoreTest(answers),
+      })),
+    )
+  })
+
   // Lets the user go on after refreshing the page.
   router.get('/interviews/:interviewId', requireUser, async (req, res) => {
     res.json(toJson(await findOwnInterview(req)))
   })
 
+  // An answer can be changed until the test is finished. Nothing tells the user yet if it is right.
   router.post('/interviews/:interviewId/answers', requireUser, limitAnswers, async (req, res) => {
-    const { question_id, text } = validate(AnswerBody, req.body)
+    const { question_id, choice } = validate(AnswerBody, req.body)
     const { status, answers } = await findOwnInterview(req)
     const row = answers.find(({ id }) => id === question_id)
     if (!row) throw new HttpError(404, 'Question not found.')
-    // Sent again, for example after a refresh: the first scores stay, without asking the AI twice.
-    if (isScored(row)) return res.json(answerToJson(row))
-    if (status === 'completed') throw new HttpError(409, 'This interview is already finished.')
+    if (status === 'completed') throw new HttpError(409, 'This test is already finished.')
 
-    const scores = text ? await scoreAnswer(row, text) : {}
-    const saved = await db.interviewAnswer.update({
-      where: { id: row.id },
-      data: { answer: text, ...scores },
-    })
-    res.json(answerToJson(saved))
+    await db.interviewAnswer.update({ where: { id: row.id }, data: { chosenOption: choice } })
+    res.json({ id: row.id, chosen: choice })
   })
 
-  // Asking for the report finishes the interview. Questions without an answer stay "not answered".
+  // Asking for the report finishes the test. Questions without an answer count as wrong.
   router.get('/interviews/:interviewId/report', requireUser, async (req, res) => {
-    const { id, status, answers } = await findOwnInterview(req)
+    const { id, job, createdAt, status, answers } = await findOwnInterview(req)
     const report = createReport(answers)
     if (status !== 'completed') {
       await db.interview.update({
         where: { id },
-        data: { status: 'completed', overallScore: report.average },
+        data: { status: 'completed', overallScore: report.percent },
       })
     }
-    res.json({ ...report, average: report.average ?? 0 })
+    res.json({ id, title: job.title, date: date(createdAt), ...report })
   })
 
   return router

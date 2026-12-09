@@ -128,9 +128,9 @@ test('uploads a resume, corrects it and confirms it', async () => {
 });
 
 test('opens every page from the menu', async () => {
-  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]) });
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
   await screen.findByText('Start here');
-  const pages = { Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Profile: 'Profile' };
+  const pages = { Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results', Profile: 'Profile' };
   for (const [button, heading] of Object.entries(pages)) {
     click(button);
     await screen.findByRole('heading', { level: 1, name: heading });
@@ -208,3 +208,48 @@ test('finds a job and matches it without pasting', async () => {
   expect(screen.getByRole('link', { name: 'Apply' }).href).toBe(found.url);
 });
 
+test('takes a multiple-choice test, shows the score at the end and lists it in the results', async () => {
+  const question = (id, chosen = null) => ({ id, skill: 'SQL', text: `Question ${id}?`, options: ['One', 'Two', 'Three', 'Four'], chosen });
+  const item = (n, chosen, correct) => ({ skill: 'SQL', question: `Question ${n}?`, options: ['One', 'Two', 'Three', 'Four'], chosen, correct, isCorrect: chosen === correct, explanation: `Because ${n}` });
+  const report = {
+    id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50,
+    items: [item(1, 1, 1), item(2, 0, 2)], strengths: [], weak: ['SQL'],
+  };
+  const sent = renderApp({
+    ...loggedIn,
+    // The first question was answered before a page refresh.
+    'GET /api/interviews/4': ok({ id: 4, title: 'Junior Developer', status: 'in_progress', questions: [question(1, 1), question(2)] }),
+    'POST /api/interviews/4/answers': ok({ id: 2, chosen: 0 }),
+    'GET /api/interviews/4/report': ok(report),
+    'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50 }]),
+  });
+  sessionStorage.setItem('iv', JSON.stringify({ id: 4 }));
+  await screen.findByText('Start here');
+  click('Interview');
+  await screen.findByRole('heading', { name: 'Question 2 of 2' });
+  // No score or correct answer is shown during the test.
+  expect(screen.queryByText(/correct/i)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Finish test' }).disabled).toBe(true);
+  click('Previous');
+  expect((await screen.findByRole('radio', { name: 'B. Two' })).checked).toBe(true);
+  click('Next');
+  fireEvent.click(await screen.findByRole('radio', { name: 'A. One' }));
+  click('Finish test');
+
+  await screen.findByRole('heading', { name: 'Your score' });
+  expect(sent('POST /api/interviews/4/answers')).toEqual({ question_id: 2, choice: 0 });
+  screen.getByText('50%');
+  screen.getByText('✓ Your answer, correct');
+  screen.getByText('✗ Your answer, wrong');
+  screen.getByText('✓ Correct answer');
+  expect(sessionStorage.getItem('iv')).toBeNull();
+
+  click('See all results');
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  screen.getByText('Junior Developer');
+  click('View');
+  await screen.findByRole('heading', { name: 'Test result' });
+  screen.getByText('Because 2');
+  click('Back to all results');
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+});

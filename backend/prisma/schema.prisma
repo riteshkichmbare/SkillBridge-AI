@@ -200,6 +200,7 @@ model Interview {
   jobId        Int      @map("job_id")
   /// "in_progress" or "completed".
   status       String   @default("in_progress") @db.VarChar(20)
+  /// Percent of correct answers, set when the test is finished.
   overallScore Float?   @map("overall_score")
   createdAt    DateTime @default(now()) @map("created_at")
 
@@ -212,21 +213,22 @@ model Interview {
   @@map("interviews")
 }
 
-/// One question, plus the user's answer and its scores once given.
+/// One multiple-choice question, and the option that the user chose.
 model InterviewAnswer {
-  id           Int     @id @default(autoincrement())
-  interviewId  Int     @map("interview_id")
-  position     Int
+  id            Int    @id @default(autoincrement())
+  interviewId   Int    @map("interview_id")
+  position      Int
   /// The skill that the question is about, for the report (S14).
-  skill        String  @db.VarChar(200)
-  question     String  @db.Text
-  answer       String? @db.Text
-  /// Scores run from 1 to 5 and stay empty for "not answered" (S13).
-  correctness  Int?
-  depth        Int?
-  clarity      Int?
-  feedback     String? @db.Text
-  sampleAnswer String? @map("sample_answer") @db.Text
+  skill         String @db.VarChar(200)
+  question      String @db.Text
+  /// The 4 options, in the order they are shown.
+  options       Json
+  /// 0 to 3. Only sent to the browser once the test is finished.
+  correctOption Int    @map("correct_option")
+  /// 0 to 3, or empty while not answered.
+  chosenOption  Int?   @map("chosen_option")
+  /// Why the correct option is right, shown in the report.
+  explanation   String @db.Text
 
   interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
 

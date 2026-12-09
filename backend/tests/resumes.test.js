@@ -185,7 +185,7 @@ test("deleting an account removes the user's files and records, and nobody else'
   const roadmap = { userId, jobId: job.id, weeklyHours: 5, targetDate: new Date() }
   const item = { week: 1, topic: 'SQL', task: 'Learn', estimatedHours: 1 }
   await db.roadmap.create({ data: { ...roadmap, items: { create: item } } })
-  const answer = { position: 1, skill: 'SQL', question: 'Why?' }
+  const answer = { position: 1, skill: 'SQL', question: 'Why?', options: ['A', 'B', 'C', 'D'], correctOption: 0, explanation: 'A is right.' }
   await db.interview.create({ data: { userId, jobId: job.id, answers: { create: answer } } })
   const secondBrowser = request.agent(browser.app)
   await secondBrowser.post('/api/auth/login').send({ email: 'asha@example.com', password: 'correct horse' })

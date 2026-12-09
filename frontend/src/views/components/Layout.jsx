@@ -6,6 +6,7 @@ const NAV = [
   ['match', 'Job match'],
   ['roadmap', 'Roadmap'],
   ['interview', 'Interview'],
+  ['results', 'Results'],
   ['settings', 'Profile'],
 ];
 

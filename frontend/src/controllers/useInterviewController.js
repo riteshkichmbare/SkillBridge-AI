@@ -1,26 +1,29 @@
 import { useEffect, useState } from 'react';
 import { interviewModel } from '../models/interviewModel';
-import { roadmapModel } from '../models/roadmapModel';
 import { useTask } from './useTask';
 
 export function useInterviewController({ match }) {
-  const [saved] = useState(interviewModel.loadProgress);
   const [interview, setInterview] = useState(null);
-  const [idx, setIdx] = useState(saved?.idx || 0);
-  const [text, setText] = useState('');
-  const [feedback, setFeedback] = useState(null);
+  const [idx, setIdx] = useState(0);
+  // The option picked for the question on screen, before it is saved.
+  const [choice, setChoice] = useState(null);
   const [report, setReport] = useState(null);
-  const [picked, setPicked] = useState([]);
-  const [added, setAdded] = useState(false);
   const { busy, err, run } = useTask();
 
-  // Resume an unfinished interview.
+  const show = (test, i) => {
+    setInterview(test);
+    setIdx(i);
+    setChoice(test.questions[i].chosen);
+  };
+
+  // Go on with an unfinished test after a refresh.
   useEffect(() => {
-    if (!saved?.id) return;
+    const id = interviewModel.loadProgress();
+    if (!id) return;
     run(async () => {
-      const found = await interviewModel.get(saved.id);
-      if (found) setInterview(found);
-      setText(interviewModel.loadDraft());
+      const found = await interviewModel.get(id);
+      if (found?.status === 'in_progress') show(found, interviewModel.firstUnanswered(found));
+      else interviewModel.clearProgress();
     });
   }, []);
 
@@ -30,40 +33,21 @@ export function useInterviewController({ match }) {
 
   const start = () => run(async () => {
     const created = await interviewModel.start(match.match_id);
-    setInterview(created);
-    setIdx(0);
-    setText('');
-    interviewModel.saveProgress(created.id, 0);
+    interviewModel.saveProgress(created.id);
+    show(created, 0);
   });
 
-  const changeAnswer = value => {
-    setText(value);
-    interviewModel.saveDraft(value);
-  };
-
-  const submit = () => run(async () => setFeedback(await interviewModel.submitAnswer(interview.id, question.id, text)));
-
-  const finish = () => run(async () => {
-    const result = await interviewModel.getReport(interview.id);
+  // Saves the picked option if it changed, then shows another question or the score.
+  const moveTo = target => run(async () => {
+    let test = interview;
+    if (choice !== null && choice !== question.chosen) {
+      await interviewModel.choose(test.id, question.id, choice);
+      test = { ...test, questions: test.questions.map(q => (q.id === question.id ? { ...q, chosen: choice } : q)) };
+    }
+    if (target < total) return show(test, target);
+    const result = await interviewModel.getReport(test.id);
     interviewModel.clearProgress();
     setReport(result);
-    setPicked(result.weak);
-  });
-
-  const next = () => {
-    interviewModel.clearDraft();
-    setText('');
-    setFeedback(null);
-    if (isLast) { finish(); return; }
-    setIdx(idx + 1);
-    interviewModel.saveProgress(interview.id, idx + 1);
-  };
-
-  const togglePick = (topic, on) => setPicked(on ? [...picked, topic] : picked.filter(t => t !== topic));
-
-  const addToRoadmap = () => run(async () => {
-    await roadmapModel.addTopics(picked);
-    setAdded(true);
   });
 
   const close = () => {
@@ -72,7 +56,7 @@ export function useInterviewController({ match }) {
   };
 
   return {
-    interview, question, idx, total, isLast, text, feedback, report, picked, added, busy, err,
-    start, changeAnswer, submit, next, togglePick, addToRoadmap, close,
+    interview, question, idx, total, isLast, choice, report, busy, err,
+    start, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
   };
 }

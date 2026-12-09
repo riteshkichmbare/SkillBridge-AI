@@ -42,9 +42,8 @@ router.get('/dashboard', requireUser, async (req, res) => {
       include: { items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] } },
       orderBy: { id: 'desc' },
     }),
-    // An interview without any answers has no score.
     db.interview.findMany({
-      where: { userId, status: 'completed', overallScore: { not: null } },
+      where: { userId, status: 'completed' },
       include: { job: true },
       orderBy: { id: 'desc' },
       take: HISTORY_LENGTH,
@@ -56,6 +55,6 @@ router.get('/dashboard', requireUser, async (req, res) => {
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
     progress: countProgress(roadmap?.items ?? []),
-    interviews: interviews.map(({ id, job, overallScore }) => ({ id, title: job.title, average: overallScore })),
+    interviews: interviews.map(({ id, job, overallScore }) => ({ id, title: job.title, percent: overallScore })),
   })
 })

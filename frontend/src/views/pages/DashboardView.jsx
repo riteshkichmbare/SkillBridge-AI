@@ -103,10 +103,13 @@ function InterviewScores({ interviews, go }) {
     <div className="card">
       <h2>Interview scores</h2>
       {interviews.length ? (
-        <ul>{interviews.map(i => <li key={i.id}>{i.title}: {i.average} / 5</li>)}</ul>
+        <>
+          <ul>{interviews.map(i => <li key={i.id}>{i.title}: {i.percent}%</li>)}</ul>
+          <button className="btn ghost" onClick={() => go('results')}>See all results</button>
+        </>
       ) : (
         <>
-          <p>No completed interviews.</p>
+          <p>No finished tests.</p>
           <button className="btn ghost" onClick={() => go('interview')}>Practise an interview</button>
         </>
       )}

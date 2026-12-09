@@ -101,11 +101,13 @@ The first run takes longer because it downloads MySQL.
 
 ## Interviews
 
-- An interview has 5 questions: mostly about the biggest gaps of a match, and one about a strong skill.
-- The AI writes the questions with sample answers, and scores each answer from 1 to 5 for correctness, depth
-  and clarity. The averages, strengths and weak topics are plain arithmetic in
-  `backend/src/modules/interviews/scoring.js`.
-- An answer is scored once. Empty answers are "not answered" and do not count in the average.
+- An interview is a multiple-choice test of 10 questions with 4 options each: mostly about the biggest
+  gaps of a match, and some about strong skills.
+- The AI writes the questions, the options and an explanation once, when the test starts. The server
+  shuffles the options and keeps the correct ones to itself until the test is finished.
+- Answers can be changed until the end. The score, strengths and weak topics are plain arithmetic in
+  `backend/src/modules/interviews/scoring.js`. A question without an answer counts as wrong.
+- The Results page lists every finished test, and each one can be opened again.
 
 ## AI
 
