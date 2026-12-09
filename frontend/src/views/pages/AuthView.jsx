@@ -6,11 +6,12 @@ const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset passw
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link' };
 
 /* Auth (S1–S3) */
-export default function AuthView({ onIn }) {
-  const { mode, setMode, form, setField, msg, busy, err, submit } = useAuthController({ onIn });
+export default function AuthView({ mode: initialMode, onIn, onBack }) {
+  const { mode, setMode, form, setField, msg, busy, err, submit } = useAuthController({ onIn, initialMode });
 
   return (
     <div className="auth">
+      <button type="button" className="link" onClick={onBack}>← Back to home</button>
       <h1><Logo /></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>

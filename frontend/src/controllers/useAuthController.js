@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { authModel } from '../models/authModel';
 import { useTask } from './useTask';
 
-export function useAuthController({ onIn }) {
-  const [mode, setMode] = useState('login');
+export function useAuthController({ onIn, initialMode = 'login' }) {
+  const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ email: '', password: '' });
   const [msg, setMsg] = useState('');
   const { busy, err, run } = useTask();

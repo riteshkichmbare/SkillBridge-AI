@@ -6,7 +6,9 @@ export function useAppController(splashMs) {
   // undefined = still checking, null = logged out.
   const [user, setUser] = useState(undefined);
   const [splashDone, setSplashDone] = useState(false);
-  const [page, setPage] = useState('dashboard');
+  // For visitors: null = the home page, or 'login' / 'signup' for that form.
+  const [authMode, setAuthModeState] = useState(null);
+  const [page, setPage] = useState('home');
   const [openId, setOpenId] = useState(null);
   const [match, setMatch] = useState(null);
 
@@ -18,6 +20,11 @@ export function useAppController(splashMs) {
     return () => clearTimeout(timer);
   }, [splashMs]);
 
+  const setAuthMode = mode => {
+    setAuthModeState(mode);
+    window.scrollTo(0, 0);
+  };
+
   const go = (nextPage, id = null) => {
     setOpenId(id);
     setPage(nextPage);
@@ -26,8 +33,9 @@ export function useAppController(splashMs) {
   // Forget the page and match too, so that the next user does not see them.
   const clear = () => {
     setUser(null);
+    setAuthModeState(null);
     setMatch(null);
-    go('dashboard');
+    go('home');
   };
 
   const logout = async () => {
@@ -39,5 +47,5 @@ export function useAppController(splashMs) {
     }
   };
 
-  return { starting: !splashDone || user === undefined, user, setUser, page, openId, match, setMatch, go, logout, clear };
+  return { starting: !splashDone || user === undefined, user, setUser, authMode, setAuthMode, page, openId, match, setMatch, go, logout, clear };
 }

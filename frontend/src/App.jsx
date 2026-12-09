@@ -3,6 +3,7 @@ import Layout from './views/components/Layout';
 import Splash from './views/components/Splash';
 import AuthView from './views/pages/AuthView';
 import DashboardView from './views/pages/DashboardView';
+import HomeView from './views/pages/HomeView';
 import InterviewView from './views/pages/InterviewView';
 import MatchView from './views/pages/MatchView';
 import ResetPasswordView from './views/pages/ResetPasswordView';
@@ -12,15 +13,17 @@ import RoadmapView from './views/pages/RoadmapView';
 import SettingsView from './views/pages/SettingsView';
 
 export default function App({ splashMs = 1500 }) {
-  const { starting, user, setUser, page, openId, match, setMatch, go, logout, clear } = useAppController(splashMs);
+  const { starting, user, setUser, authMode, setAuthMode, page, openId, match, setMatch, go, logout, clear } = useAppController(splashMs);
 
   // Opened from the link in the password reset email.
   if (window.location.pathname === '/reset-password') return <ResetPasswordView />;
   if (starting) return <Splash />;
-  if (!user) return <AuthView onIn={setUser} />;
+  if (!user && !authMode) return <HomeView onLogin={() => setAuthMode('login')} onSignup={() => setAuthMode('signup')} />;
+  if (!user) return <AuthView key={authMode} mode={authMode} onIn={setUser} onBack={() => setAuthMode(null)} />;
 
   return (
     <Layout page={page} go={go} onLogout={logout}>
+      {page === 'home' && <HomeView user={user} go={go} />}
       {page === 'dashboard' && <DashboardView go={go} />}
       {page === 'resumes' && <ResumesView go={go} />}
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
