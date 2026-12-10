@@ -6,3 +6,9 @@ node_modules/
 dist/
 uploads/
 *.db
+
+# Claude Code: installed skills are restored from skills-lock.json (npx skills install),
+# and settings.local.json holds personal settings.
+.claude/skills/
+.claude/agents/
+.claude/settings.local.json
