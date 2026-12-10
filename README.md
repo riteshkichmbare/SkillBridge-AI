@@ -74,8 +74,9 @@ The first run takes longer because it downloads MySQL.
 - Two-step verification works with any authenticator app (Profile page), with 10 backup codes.
 - "Continue with Google/GitHub" appears once their keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
-- Emails are not sent yet. Confirmation and password reset links are printed in the backend terminal instead.
-  Add an email provider in `backend/src/core/email.js` before hosting the app.
+- Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
+  Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the
+  backend terminal, and in production sign-up is turned off until they are set.
 - When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
   the database connection is encrypted (the MySQL server must support TLS), and
   set Express's `trust proxy` to match the host so login attempts are limited per visitor.

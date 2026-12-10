@@ -9,7 +9,7 @@ import { twoFactor } from 'better-auth/plugins'
 import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
 import { config } from './config.js'
 import { db } from './db.js'
-import { sendEmail } from './email.js'
+import { sendEmailLater } from './email.js'
 import { HttpError } from './errors.js'
 
 const SESSION_DAYS = 7
@@ -70,7 +70,7 @@ export const auth = betterAuth({
     // The same scrypt format as before Better Auth, so old passwords still work.
     password: { hash: hashPassword, verify: ({ hash, password }) => checkPassword(password, hash) },
     sendResetPassword: async ({ user, token }) => {
-      await sendEmail({
+      sendEmailLater({
         to: user.email,
         subject: 'Reset your SkillBridge AI password',
         text:
@@ -84,7 +84,7 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendEmail({
+      sendEmailLater({
         to: user.email,
         subject: 'Confirm your SkillBridge AI email',
         text: `Open this link to confirm your email and log in:\n${url}\n\nIt works for 1 hour.`,
