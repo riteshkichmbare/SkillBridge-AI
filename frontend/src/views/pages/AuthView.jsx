@@ -13,7 +13,7 @@ const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset passw
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify' };
 
 /* Auth (S1–S3), with 2FA and Google/GitHub login */
-export default function AuthView({ mode: initialMode, onIn, onBack }) {
+export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
   const { mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin } =
     useAuthController({ onIn, initialMode });
   const social = (mode === 'login' || mode === 'signup') && (providers.google || providers.github);
@@ -28,8 +28,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack }) {
         </div>
       </aside>
     <div className="auth">
-      <button type="button" className="link back-link" onClick={onBack}>← Back to home</button>
-      <h1><Logo /></h1>
+      <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillBridge AI home" title="Home"><Logo /></button></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>
@@ -60,6 +59,13 @@ export default function AuthView({ mode: initialMode, onIn, onBack }) {
         {msg && <p>{msg}</p>}
         <Progress on={busy} />
         <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
+        {mode === 'signup' && (
+          <p className="agree small mute">
+            By signing up, or continuing with Google or GitHub, you agree to the{' '}
+            <button type="button" className="link" onClick={() => onLegal('terms')}>Terms and Conditions</button> and the{' '}
+            <button type="button" className="link" onClick={() => onLegal('privacy')}>Privacy Policy</button>.
+          </p>
+        )}
         {social && (
           <>
             <p className="or"><span>or</span></p>

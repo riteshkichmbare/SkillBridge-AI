@@ -10,7 +10,12 @@ export const PATHS = {
   results: '/results',
   settings: '/settings',
   profile: '/profile',
+  terms: '/terms',
+  privacy: '/privacy',
 };
+
+// Pages anyone can read without logging in.
+export const LEGAL_PAGES = ['terms', 'privacy'];
 
 // Other addresses that open a page.
 const ALIASES = { '/home': 'home' };

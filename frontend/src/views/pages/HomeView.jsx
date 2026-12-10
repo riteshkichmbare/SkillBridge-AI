@@ -3,7 +3,10 @@ import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icon';
+import { PlaceList } from '../components/JobSearch';
 import Logo from '../components/Logo';
+import ScrollProgress from '../components/ScrollProgress';
+import SiteFooter from '../components/SiteFooter';
 
 // [title, text, the page it opens once logged in, the button text, icon]
 const STEPS = [
@@ -65,24 +68,54 @@ const FAQ = [
   ['Do I need experience to use it?', 'No. It is made for students and freshers. Projects count as proof of a skill, and roadmaps start from the basics.'],
 ];
 
-const POPULAR_SKILLS = ['Python', 'SQL', 'JavaScript', 'React', 'Excel', 'Git', 'Java', 'Node.js', 'Power BI', 'Docker', 'Figma', 'AWS', 'Linux', 'Communication'];
+const FAQ_MORE = [
+  ['How do the practice tests work?', 'Each test has ten multiple-choice questions on the skills from one of your job matches. You get a score straight away, the skills you got wrong, and a button to practise only those again.'],
+  ['Are my results saved?', 'Yes. Every match and test is saved on your Results page, with a chart of your scores over time, so you can see yourself improve.'],
+];
+
+// The tabs in "Pick a starting point": [tab, eyebrow, heading, text, button, page, list title, items].
+const STARTING_POINTS = [
+  ['From your resume', 'Start with your resume', 'A score out of 100, with a tip for every missing point.', 'Upload a PDF or Word file. SkillBridge AI finds your skills, checks which ones a project or job backs up, and tells you what to add.', 'Check my resume', 'resumes', 'Example tips', [
+    'Add a project that uses SQL, so the skill has proof.',
+    'Say what your internship changed, with a number.',
+    'List the tools you used in your final-year project.',
+  ]],
+  ['From a job description', 'Start with a job you like', 'Your match and skill gaps for that exact role.', 'Paste any job description, or search remote jobs open in India. You see your score, how it was worked out, and what is missing, most important first.', 'Match a job now', 'match', 'Example gaps for a data analyst job', [
+    'SQL: asked for, but not on your resume.',
+    'Power BI: on your resume, but nothing shows you used it.',
+    'Excel: you are ready.',
+  ]],
+  ['From a skill gap', 'Start with what you are missing', 'Practice tests and a weekly plan for your weak skills.', 'Turn a match into a week-by-week roadmap that fits your hours, then take a ten-question test on the same skills to check you are ready.', 'Plan my learning', 'roadmap', 'Example practice questions', [
+    'Which SQL clause filters groups after GROUP BY?',
+    'In Git, what does a pull request ask for?',
+    'In React, what makes a component draw itself again?',
+  ]],
+];
+
+const AUDIENCE = [
+  ['Final-year students', 'Get ready for campus placements: know which skills the companies visiting your college ask for.'],
+  ['Freshers', 'Looking for a first job? Turn projects into proof and apply where your match is strongest.'],
+  ['Career switchers', 'Moving into tech from another field? See what carries over and what to learn first.'],
+  ['Back after a break', 'Returning to work? Find out what changed in your field and catch up at your own pace.'],
+];
 
 /**
  * The home page. Visitors get buttons to sign up or log in. A logged-in user (with `go`) sees it
  * inside the navigation bar, with buttons that open their own pages.
  */
-export default function HomeView({ user, go, onLogin, onSignup }) {
+export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
   // Inside the logged-in layout, which already has the page's <main>.
   const Body = user ? 'div' : 'main';
   const open = page => (user ? go(page) : onSignup());
-  const searchFor = (role, beginner = true) => {
+  const searchFor = (role, beginner = true, place = '') => {
     if (!user) return onSignup();
-    jobSearchModel.setPending(role, beginner);
+    jobSearchModel.setPending(role, beginner, place);
     go('match');
   };
 
   return (
     <div className="home">
+      <ScrollProgress />
       {!user && (
         <header className="home-top">
           <div className="home-wrap home-bar">
@@ -138,7 +171,7 @@ export default function HomeView({ user, go, onLogin, onSignup }) {
               </div>
             </div>
             <div className="hero-visual">
-              <HeroArt />
+              <HeroPreview />
               <div className="hero-float">
                 <span className="hero-float-icon"><Icon name="clock" size={18} /></span>
                 <span><b>Learn at your pace</b><span>2 to 20 hours a week</span></span>
@@ -209,6 +242,8 @@ export default function HomeView({ user, go, onLogin, onSignup }) {
           </ol>
         </section>
 
+        <StartingPoints open={open} />
+
         <section className="home-wrap home-section" id="paths">
           <SectionHead eyebrow="Career paths" title="Choose the path that fits." sub="Each role asks for different skills. Start with the one that sounds closest to what you want." />
           <ul className="paths">
@@ -258,11 +293,30 @@ export default function HomeView({ user, go, onLogin, onSignup }) {
           </div>
         </section>
 
-        <section className="home-wrap home-section" id="faq">
-          <SectionHead eyebrow="Questions" title="Questions" />
+        <PracticeBand user={user} open={open} />
+
+        <section className="home-wrap home-section">
+          <SectionHead eyebrow="Who it is for" title="Wherever you are starting from." />
+          <ul className="audience">
+            {AUDIENCE.map(([who, text], i) => (
+              <li key={who} className="tile">
+                <span className="audience-num" aria-hidden="true">0{i + 1}</span>
+                <h3>{who}</h3>
+                <p className="mute">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-wrap home-section faq-split" id="faq">
+          <div className="section-head">
+            <p className="eyebrow">Questions</p>
+            <h2 className="home-h2">Your questions, answered.</h2>
+            <p className="home-sub">Anything else? The Privacy Policy explains what happens to your resume.</p>
+          </div>
           <div className="faq">
-            {FAQ.map(([q, a]) => (
-              <details key={q}>
+            {[...FAQ, ...FAQ_MORE].map(([q, a], i) => (
+              <details key={q} open={i === 0}>
                 <summary>{q}</summary>
                 <p className="mute">{a}</p>
               </details>
@@ -270,33 +324,30 @@ export default function HomeView({ user, go, onLogin, onSignup }) {
           </div>
         </section>
 
-        <section className="home-wrap home-section">
-          <div className="final-band">
+        <section className="home-wrap home-section final-cta">
+          <h2 className="home-h2">{user ? 'Ready for your next step?' : 'Go into your next interview prepared.'}</h2>
+          <p className="home-sub">{user ? 'Practise with a mock interview, or check how your roadmap is going.' : 'Your first match takes a few minutes: a resume and a job description are all you need.'}</p>
+          <div className="row final-cta-btns">
             {user ? (
               <>
-                <div>
-                  <h2>Ready for your next step?</h2>
-                  <p>Practise with a mock interview, or check how your roadmap is going.</p>
-                </div>
-                <div className="row">
-                  <button className="btn light big" onClick={() => go('interview')}>Take a mock interview</button>
-                  <button className="btn outline-light big" onClick={() => go('roadmap')}>View my roadmap</button>
-                </div>
+                <button className="btn big" onClick={() => go('interview')}>Take a mock interview <Icon name="arrow" size={18} /></button>
+                <button className="btn ghost big" onClick={() => go('roadmap')}>View my roadmap</button>
               </>
             ) : (
-              <>
-                <div>
-                  <h2>Ready to see where you stand?</h2>
-                  <p>Your first match takes a few minutes: a resume and a job description are all you need.</p>
-                </div>
-                <button className="btn light big" onClick={onSignup}>Create your free account</button>
-              </>
+              <button className="btn big" onClick={onSignup}>Create your free account <Icon name="arrow" size={18} /></button>
             )}
+          </div>
+          <div className="final-art" aria-hidden="true">
+            <HeroArt />
+            <span className="bubble b1"><Icon name="target" size={14} />Matched 82%</span>
+            <span className="bubble b2"><Icon name="map" size={14} />Week 3 of 6</span>
+            <span className="bubble b3"><Icon name="retry" size={14} />Practised 3 times</span>
+            <span className="bubble b4"><Icon name="trophy" size={14} />Got the interview</span>
           </div>
         </section>
       </Body>
 
-      {!user && <HomeFooter onSignup={onSignup} />}
+      {!user && <SiteFooter open={onSignup} onSearch={onSignup} onSignup={onSignup} onLogin={onLogin} onLegal={onLegal} />}
     </div>
   );
 }
@@ -315,8 +366,9 @@ function SectionHead({ eyebrow, title, sub }) {
 function HeroSearch({ onSearch }) {
   const [role, setRole] = useState('');
   const [beginner, setBeginner] = useState(true);
+  const [place, setPlace] = useState('');
   return (
-    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(role || 'Software developer', beginner); }}>
+    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(role || 'Software developer', beginner, place); }}>
       <label className="hs-field">
         <Icon name="search" size={18} />
         <span><small>Job you want</small><input value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Data analyst" aria-label="Job you want" /></span>
@@ -331,47 +383,114 @@ function HeroSearch({ onSearch }) {
           </select>
         </span>
       </label>
-      <span className="hs-field hs-where"><Icon name="map" size={18} /><span><small>Where</small><b>Remote, open in India</b></span></span>
+      <label className="hs-field">
+        <Icon name="map" size={18} />
+        <span>
+          <small>Where</small>
+          <input value={place} onChange={e => setPlace(e.target.value)} placeholder="Anywhere in India" aria-label="Where" list="job-places" maxLength={60} />
+        </span>
+      </label>
+      <PlaceList />
       <button className="btn big">Find jobs <Icon name="arrow" size={18} /></button>
     </form>
   );
 }
 
-function HomeFooter({ onSignup }) {
+/** The hero's picture: a practice question with a match score on top, as in the app. */
+function HeroPreview() {
   return (
-    <footer className="site-foot">
-      <div className="foot-strip">
-        <div className="home-wrap foot-strip-in">
-          <p><b>Your privacy comes first.</b> Your name, email, phone number and links are removed before the AI reads your resume.</p>
-          <button className="btn light" onClick={onSignup}>Join for free</button>
+    <div className="preview" role="img" aria-label="An example practice test question and a match score">
+      <div className="preview-test">
+        <p className="preview-top"><span><i className="live-dot" />Practice test · Data analyst</span><b>04:12</b></p>
+        <p className="preview-q-num">Question 3 of 10</p>
+        <p className="preview-q">Which SQL clause filters groups after GROUP BY?</p>
+        <ul className="preview-options">
+          {['WHERE', 'HAVING', 'ORDER BY', 'LIMIT'].map((o, i) => (
+            <li key={o} className={i === 1 ? 'picked' : ''}><span>{'ABCD'[i]}</span>{o}{i === 1 && <Icon name="check" size={16} />}</li>
+          ))}
+        </ul>
+        <p className="preview-steps">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < 3 ? 'on' : ''} />)}</p>
+      </div>
+      <div className="preview-score">
+        <p className="preview-score-top"><span>Junior Data Analyst</span><b>64<small>%</small></b></p>
+        {[['Required skills', 70, 'ok'], ['Nice-to-have skills', 50, 'ok'], ['Proof on resume', 40, 'warn']].map(([label, v, tone]) => (
+          <div key={label} className="preview-bar"><span>{label}</span><i><b className={tone} style={{ width: `${v}%` }} /></i></div>
+        ))}
+        <p className="preview-tip"><b>Tip:</b> add a project that uses SQL to raise your score.</p>
+      </div>
+    </div>
+  );
+}
+
+/** "Pick a starting point": three tabs, each with what you get and an example. */
+function StartingPoints({ open }) {
+  const [tab, setTab] = useState(1);
+  const [, eyebrow, title, text, action, page, listTitle, items] = STARTING_POINTS[tab];
+  const keys = e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = (tab + step + STARTING_POINTS.length) % STARTING_POINTS.length;
+    setTab(next);
+    document.getElementById(`start-tab-${next}`)?.focus();
+  };
+  return (
+    <section className="home-wrap home-section starting">
+      <div className="section-head center">
+        <p className="eyebrow">Where to begin</p>
+        <h2 className="home-h2">Pick a starting point.<br />We build the rest.</h2>
+        <p className="home-sub">Choose one to see what you get.</p>
+      </div>
+      <div className="seg-tabs" role="tablist" aria-label="Starting point" onKeyDown={keys}>
+        {STARTING_POINTS.map(([label], i) => (
+          <button key={label} id={`start-tab-${i}`} role="tab" aria-selected={tab === i} aria-controls="start-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)}>{label}</button>
+        ))}
+      </div>
+      <div className="start-panel" id="start-panel" role="tabpanel" aria-labelledby={`start-tab-${tab}`}>
+        <div className="start-text">
+          <p className="eyebrow">{eyebrow}</p>
+          <h3>{title}</h3>
+          <p className="mute">{text}</p>
+          <button className="btn soft" onClick={() => open(page)}>{action} <Icon name="arrow" size={16} /></button>
+        </div>
+        <div className="start-example">
+          <p className="eyebrow">{listTitle}</p>
+          <ol>{items.map((item, i) => <li key={item}><span>0{i + 1}</span>{item}</li>)}</ol>
         </div>
       </div>
-      <div className="home-wrap foot-main">
-        <div className="foot-brand">
-          <span className="home-brand"><Logo /> SkillBridge <span>AI</span></span>
-          <p>See how your resume fits a job, learn what is missing, and practise until you are ready. <em>At your own pace.</em></p>
+    </section>
+  );
+}
+
+/** A dark band about the practice tests, with an example test report. */
+function PracticeBand({ user, open }) {
+  return (
+    <section className="home-wrap home-section">
+      <div className="practice-band practice-grid">
+        <div className="report-mock" role="img" aria-label="An example test report: 7 out of 10, with SQL strong and Power BI to practise again">
+          <p className="report-top"><span><b>Data analyst · Practice test</b><small>10 questions · 6 min 30 s</small></span><strong>7<small>/10</small></strong></p>
+          <div className="report-bars">
+            {[['SQL', 3, 3, 'ok'], ['Excel', 2, 3, 'ok'], ['Power BI', 1, 2, 'warn'], ['Statistics', 1, 2, 'warn']].map(([skill, got, of, tone]) => (
+              <div key={skill}><p><span>{skill}</span><b>{got}/{of}</b></p><i><b className={tone} style={{ width: `${(got / of) * 100}%` }} /></i></div>
+            ))}
+          </div>
+          <ul className="report-notes">
+            <li><span className="ok"><Icon name="check" size={14} /></span><p><b>Strong:</b> every SQL question right.</p></li>
+            <li><span className="warn">!</span><p><b>Practise again:</b> Power BI and Statistics.</p></li>
+            <li><span className="pri"><Icon name="arrow" size={14} /></span><p><b>Next:</b> Power BI basics added to week 2 of your roadmap.</p></li>
+          </ul>
         </div>
-        <nav className="foot-col" aria-label="Product">
-          <h3>Product</h3>
-          <a href="#how">How it works</a><a href="#sample">Sample result</a><a href="#faq">Questions</a>
-        </nav>
-        <nav className="foot-col" aria-label="Career paths">
-          <h3>Career paths</h3>
-          {PATHS.slice(0, 4).map(([role]) => <a key={role} href="#paths">{role}</a>)}
-        </nav>
-        <nav className="foot-col" aria-label="Features">
-          <h3>Features</h3>
-          <span>Resume strength</span><span>Job match</span><span>Learning roadmap</span><span>Mock interviews</span>
-        </nav>
+        <div className="practice-text">
+          <p className="eyebrow">Practice tests</p>
+          <h2>Find your weak spots before the interview does.</h2>
+          <p>Every test is built from the skills in your job match. You get a score straight away, the skills you missed, and one click to practise only those again.</p>
+          <ul>
+            <li><Icon name="arrow" size={18} /><span><b>Scored at once.</b> No waiting for anyone to check it.</span></li>
+            <li><Icon name="arrow" size={18} /><span><b>Weak skills, named.</b> Not just a number.</span></li>
+            <li><Icon name="arrow" size={18} /><span><b>Progress you can see.</b> Every attempt is charted on your Results page.</span></li>
+          </ul>
+          <button className="btn light big" onClick={() => open('interview')}>{user ? 'Start a practice test' : 'Try a practice test'} <Icon name="arrow" size={18} /></button>
+        </div>
       </div>
-      <div className="home-wrap foot-chips">
-        <h3>Popular skills</h3>
-        <p>{POPULAR_SKILLS.map(s => <span key={s}>{s}</span>)}</p>
-      </div>
-      <div className="home-wrap foot-bottom">
-        <span>© {new Date().getFullYear()} SkillBridge AI</span>
-        <span>Build Skills. Unlock Opportunities.</span>
-      </div>
-    </footer>
+    </section>
   );
 }

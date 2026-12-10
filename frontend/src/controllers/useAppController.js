@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
 import { matchModel } from '../models/matchModel';
-import { AUTH_PATHS, parsePath, pathFor, showPath } from '../models/routes';
+import { AUTH_PATHS, LEGAL_PAGES, PATHS, parsePath, pathFor, showPath } from '../models/routes';
 
 // The page in the address the app was opened with. An unknown address opens the home page.
 function startFromAddress() {
@@ -11,13 +11,15 @@ function startFromAddress() {
   if (new URLSearchParams(window.location.search).has('error')) authMode = 'login';
   else if (route.auth) authMode = route.auth;
   // A visitor who opens a page like /dashboard logs in first, then sees that page.
-  else if (route.page !== 'home') authMode = 'login';
-  return { page: route.page || 'home', id: route.id ?? null, authMode };
+  else if (route.page !== 'home' && !LEGAL_PAGES.includes(route.page)) authMode = 'login';
+  const legal = !authMode && LEGAL_PAGES.includes(route.page) ? route.page : null;
+  return { page: route.page || 'home', id: route.id ?? null, authMode, legal };
 }
 
 // The address that shows the current state.
-function addressFor({ user, authMode, page, openId }) {
+function addressFor({ user, authMode, page, openId, legal }) {
   if (user) return pathFor(page, openId);
+  if (legal) return PATHS[legal];
   if (!authMode) return '/';
   return page !== 'home' ? pathFor(page, openId) : AUTH_PATHS[authMode];
 }
@@ -34,6 +36,8 @@ export function useAppController(splashMs) {
   const [page, setPage] = useState(start.page);
   const [openId, setOpenId] = useState(start.id);
   const [match, setMatch] = useState(null);
+  // For visitors: 'terms' or 'privacy' while reading that page, over the home page or a form.
+  const [legal, setLegalState] = useState(start.legal);
 
   // The browser's Back and Forward buttons.
   useEffect(() => {
@@ -41,7 +45,9 @@ export function useAppController(splashMs) {
       const route = parsePath(window.location.pathname) || { page: 'home', id: null };
       setPage(route.page || 'home');
       setOpenId(route.id ?? null);
-      setAuthModeState(route.auth || (route.page && route.page !== 'home' ? 'login' : null));
+      const isLegal = LEGAL_PAGES.includes(route.page);
+      setLegalState(isLegal ? route.page : null);
+      setAuthModeState(route.auth || (route.page && route.page !== 'home' && !isLegal ? 'login' : null));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -52,9 +58,9 @@ export function useAppController(splashMs) {
   // stays until the login form has read it.
   useEffect(() => {
     if (user === undefined || window.location.pathname === '/reset-password') return;
-    const path = addressFor({ user, authMode, page, openId });
+    const path = addressFor({ user, authMode, page, openId, legal });
     if (window.location.pathname !== path) window.history.replaceState(null, '', path + window.location.search);
-  }, [user, authMode, page, openId]);
+  }, [user, authMode, page, openId, legal]);
 
   useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
 
@@ -83,6 +89,14 @@ export function useAppController(splashMs) {
     window.scrollTo(0, 0);
   };
 
+  // Shows a visitor the Terms or the Privacy Policy, or with null takes them back to where they were.
+  const setLegal = doc => {
+    setLegalState(doc);
+    if (!doc && LEGAL_PAGES.includes(page)) setPage('home');
+    showPath(doc ? PATHS[doc] : authMode ? AUTH_PATHS[authMode] : '/');
+    window.scrollTo(0, 0);
+  };
+
   const go = (nextPage, id = null) => {
     setOpenId(id);
     setPage(nextPage);
@@ -93,6 +107,7 @@ export function useAppController(splashMs) {
   const clear = () => {
     setUser(null);
     setAuthModeState(null);
+    setLegalState(null);
     setMatch(null);
     go('home');
   };
@@ -106,5 +121,5 @@ export function useAppController(splashMs) {
     }
   };
 
-  return { starting: !splashDone || user === undefined, user, setUser, authMode, setAuthMode, page, openId, match, setMatch, go, logout, clear };
+  return { starting: !splashDone || user === undefined, user, setUser, authMode, setAuthMode, legal, setLegal, page, openId, match, setMatch, go, logout, clear };
 }

@@ -7,6 +7,7 @@ export function useJobSearchController({ prefs }) {
   const [started] = useState(() => jobSearchModel.takePending());
   const [role, setRole] = useState(started?.role || prefs?.role || '');
   const [beginner, setBeginner] = useState(started?.beginner ?? true);
+  const [place, setPlace] = useState(started?.place || '');
   // null = not searched yet.
   const [jobs, setJobs] = useState(null);
   const { busy, err, run } = useTask();
@@ -21,7 +22,9 @@ export function useJobSearchController({ prefs }) {
   }, []);
 
   return {
-    role, setRole, beginner, setBeginner, jobs, busy, err, search,
-    siteLinks: role.trim() ? jobSearchModel.siteLinks(role) : [],
+    role, setRole, beginner, setBeginner, place, setPlace, jobs, busy, err, search,
+    // A city or state: the jobs found here are still remote, so say so and point to sites that search there.
+    city: place.trim() && !jobSearchModel.isRemote(place) ? place.trim() : '',
+    siteLinks: role.trim() ? jobSearchModel.siteLinks(role, place) : [],
   };
 }

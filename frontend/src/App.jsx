@@ -5,6 +5,7 @@ import AuthView from './views/pages/AuthView';
 import DashboardView from './views/pages/DashboardView';
 import HomeView from './views/pages/HomeView';
 import InterviewView from './views/pages/InterviewView';
+import LegalView from './views/pages/LegalView';
 import MatchView from './views/pages/MatchView';
 import ResetPasswordView from './views/pages/ResetPasswordView';
 import ProfileView from './views/pages/ProfileView';
@@ -14,13 +15,17 @@ import RoadmapView from './views/pages/RoadmapView';
 import SettingsView from './views/pages/SettingsView';
 
 export default function App({ splashMs = 1500 }) {
-  const { starting, user, setUser, authMode, setAuthMode, page, openId, match, setMatch, go, logout, clear } = useAppController(splashMs);
+  const { starting, user, setUser, authMode, setAuthMode, legal, setLegal, page, openId, match, setMatch, go, logout, clear } = useAppController(splashMs);
 
   // Opened from the link in the password reset email.
   if (window.location.pathname === '/reset-password') return <ResetPasswordView />;
   if (starting) return <Splash />;
-  if (!user && !authMode) return <HomeView onLogin={() => setAuthMode('login')} onSignup={() => setAuthMode('signup')} />;
-  if (!user) return <AuthView key={authMode} mode={authMode} onIn={setUser} onBack={() => setAuthMode(null)} />;
+  // Visitors read the Terms and Privacy Policy on their own page, then go back to where they were.
+  if (!user && legal) {
+    return <main className="legal-shell"><LegalView doc={legal} onBack={() => setLegal(null)} onSwitch={setLegal} /></main>;
+  }
+  if (!user && !authMode) return <HomeView onLogin={() => setAuthMode('login')} onSignup={() => setAuthMode('signup')} onLegal={setLegal} />;
+  if (!user) return <AuthView key={authMode} mode={authMode} onIn={setUser} onBack={() => setAuthMode(null)} onLegal={setLegal} />;
 
   return (
     <Layout page={page} go={go} onLogout={logout} user={user}>
@@ -33,6 +38,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'results' && <ResultsView go={go} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
+      {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}
     </Layout>
   );
 }
