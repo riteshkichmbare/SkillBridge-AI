@@ -1,4 +1,4 @@
-import { CONTACT_URL, GITHUB_URL, SUPPORT_EMAIL } from '../pages/LegalView';
+import { CONTACT_URL, SUPPORT_EMAIL } from '../pages/LegalView';
 import Icon from './Icon';
 import Logo from './Logo';
 
@@ -38,14 +38,11 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
           <span className="foot-logo"><Logo /> SkillBridge <span>AI</span></span>
           <p>Resume scores, job matches, week-by-week roadmaps and mock interviews for students and freshers, <em>at your own pace.</em></p>
           <p className="foot-note"><Icon name="shield" size={18} /> A learning guide, not a recruiter. Its scores are not a hiring decision or a promise of a job.</p>
-          <div className="foot-contact">
-            <a className="foot-pill" href={CONTACT_URL} target="_blank" rel="noreferrer">
-              <Icon name="mail" size={17} /> {SUPPORT_EMAIL || 'Contact the team'}
-            </a>
-            <a className="foot-pill icon-only" href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="SkillBridge AI on GitHub" title="GitHub">
-              <Icon name="github" size={18} />
-            </a>
-          </div>
+          {SUPPORT_EMAIL && (
+            <div className="foot-contact">
+              <a className="foot-pill" href={CONTACT_URL}><Icon name="mail" size={17} /> {SUPPORT_EMAIL}</a>
+            </div>
+          )}
         </div>
         <nav className="foot-col" aria-label="Explore">
           <h3>Explore</h3>
@@ -65,10 +62,9 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
         <nav className="foot-col" aria-label="Company">
           <h3>Company</h3>
           <a href="#how" onClick={section('how')}>About</a>
-          <a href={CONTACT_URL} target="_blank" rel="noreferrer">Contact</a>
+          {SUPPORT_EMAIL && <a href={CONTACT_URL}>Contact</a>}
           <button onClick={() => onLegal('terms')}>Terms and Conditions</button>
           <button onClick={() => onLegal('privacy')}>Privacy Policy</button>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer">Source code <Icon name="link" size={13} /></a>
         </nav>
       </div>
 

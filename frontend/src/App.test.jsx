@@ -576,10 +576,19 @@ test('searches for jobs from the home page, and opens Job match with the results
   });
   await screen.findByRole('heading', HOME);
   type('Job you want', 'Data analyst');
+  type('Where', 'Pune');
   click('Find jobs');
   await screen.findByRole('heading', { level: 1, name: 'Job match' });
   await screen.findByText('Junior Data Analyst');
   expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
+  expect(screen.getByLabelText('Location').value).toBe('Pune');
+  screen.getByText(/For offices in Pune, use the LinkedIn and Naukri buttons/);
+  expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Data+analyst&location=Pune');
+  expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/data-analyst-jobs-in-pune');
+  type('Location', 'Remote');
+  expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Data+analyst&location=India&f_WT=2');
+  expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/work-from-home-data-analyst-jobs');
+  expect(screen.queryByText(/For offices in/)).toBeNull();
 });
 
 test('shows the Terms and Privacy Policy to visitors, from the home page and the sign-up form', async () => {

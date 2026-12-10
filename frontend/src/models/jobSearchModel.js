@@ -3,8 +3,10 @@ import { api } from './api';
 // A search started on the home page, for the Job match page to run when it opens.
 let pending = null;
 
+const slug = text => text.trim().toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || [];
+
 export const jobSearchModel = {
-  setPending: (role, beginner = true) => { pending = { role: role.trim(), beginner }; },
+  setPending: (role, beginner = true, place = '') => { pending = { role: role.trim(), beginner, place: place.trim() }; },
   takePending() {
     const taken = pending;
     pending = null;
@@ -16,12 +18,23 @@ export const jobSearchModel = {
   // The text that the match is made from.
   toText: ({ title, company, description }) => `${title}\n${company}\n${description}`,
 
-  // These sites do not let other apps show their jobs, so link to their own search pages.
-  siteLinks(role) {
-    const words = role.trim().toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || [];
+  // Places people often pick, offered as suggestions in the location boxes.
+  PLACES: ['Remote', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai', 'Mumbai', 'Delhi NCR', 'Noida', 'Gurugram', 'Kolkata', 'Ahmedabad', 'Kochi'],
+
+  // Empty means anywhere in India. "Remote", "WFH" and "work from home" mean remote work.
+  isRemote: place => /^(remote|wfh|work from home|anywhere)$/i.test(place.trim()),
+
+  // These sites do not let other apps show their jobs, so link to their own search pages, for the
+  // place typed (anywhere in India when it is empty).
+  siteLinks(role, place = '') {
+    const remote = jobSearchModel.isRemote(place);
+    const city = place.trim() && !remote ? place.trim() : '';
+    const linkedIn = { keywords: role.trim(), location: city || 'India' };
+    if (remote) linkedIn.f_WT = '2';
+    const naukri = [...(remote ? ['work', 'from', 'home'] : []), ...slug(role), 'jobs', ...(city ? ['in', ...slug(city)] : [])];
     return [
-      { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?${new URLSearchParams({ keywords: role.trim(), location: 'India' })}` },
-      { name: 'Naukri', url: `https://www.naukri.com/${encodeURIComponent([...words, 'jobs'].join('-'))}` },
+      { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?${new URLSearchParams(linkedIn)}` },
+      { name: 'Naukri', url: `https://www.naukri.com/${encodeURIComponent(naukri.join('-'))}` },
     ];
   },
 };

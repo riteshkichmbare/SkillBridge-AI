@@ -3,6 +3,7 @@ import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icon';
+import { PlaceList } from '../components/JobSearch';
 import Logo from '../components/Logo';
 import ScrollProgress from '../components/ScrollProgress';
 import SiteFooter from '../components/SiteFooter';
@@ -106,9 +107,9 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
   // Inside the logged-in layout, which already has the page's <main>.
   const Body = user ? 'div' : 'main';
   const open = page => (user ? go(page) : onSignup());
-  const searchFor = (role, beginner = true) => {
+  const searchFor = (role, beginner = true, place = '') => {
     if (!user) return onSignup();
-    jobSearchModel.setPending(role, beginner);
+    jobSearchModel.setPending(role, beginner, place);
     go('match');
   };
 
@@ -365,8 +366,9 @@ function SectionHead({ eyebrow, title, sub }) {
 function HeroSearch({ onSearch }) {
   const [role, setRole] = useState('');
   const [beginner, setBeginner] = useState(true);
+  const [place, setPlace] = useState('');
   return (
-    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(role || 'Software developer', beginner); }}>
+    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(role || 'Software developer', beginner, place); }}>
       <label className="hs-field">
         <Icon name="search" size={18} />
         <span><small>Job you want</small><input value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Data analyst" aria-label="Job you want" /></span>
@@ -381,7 +383,14 @@ function HeroSearch({ onSearch }) {
           </select>
         </span>
       </label>
-      <span className="hs-field hs-where"><Icon name="map" size={18} /><span><small>Where</small><b>Remote, open in India</b></span></span>
+      <label className="hs-field">
+        <Icon name="map" size={18} />
+        <span>
+          <small>Where</small>
+          <input value={place} onChange={e => setPlace(e.target.value)} placeholder="Anywhere in India" aria-label="Where" list="job-places" maxLength={60} />
+        </span>
+      </label>
+      <PlaceList />
       <button className="btn big">Find jobs <Icon name="arrow" size={18} /></button>
     </form>
   );

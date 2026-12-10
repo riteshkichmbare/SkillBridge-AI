@@ -1,3 +1,4 @@
+import { jobSearchModel } from '../../models/jobSearchModel';
 import Icon from './Icon';
 import { Err, Field, Progress } from './ui';
 
@@ -6,9 +7,11 @@ export default function JobSearch({ s, onPick }) {
   return (
     <div className="card">
       <h2 className="card-title"><Icon name="search" />Find jobs</h2>
-      <p className="mute">Remote jobs open to people in India.</p>
+      <p className="mute">Remote jobs open to people in India. Add a city to also search LinkedIn and Naukri there.</p>
       <form onSubmit={e => { e.preventDefault(); s.search(); }}>
         <Field label="Role or skill" required maxLength={100} placeholder="Web developer" value={s.role} onChange={e => s.setRole(e.target.value)} />
+        <Field label="Location" maxLength={60} placeholder="Anywhere in India" list="job-places" value={s.place} onChange={e => s.setPlace(e.target.value)} />
+        <PlaceList />
         <label className="inline">
           <input type="checkbox" checked={s.beginner} onChange={e => s.setBeginner(e.target.checked)} />
           Beginner jobs only
@@ -20,6 +23,11 @@ export default function JobSearch({ s, onPick }) {
       </form>
       <Err m={s.err} />
       <Progress on={s.busy} />
+      {s.city && s.jobs && (
+        <p className="note">
+          These jobs are remote, so you can do them from {s.city}. For offices in {s.city}, use the LinkedIn and Naukri buttons above.
+        </p>
+      )}
       {s.jobs && !s.jobs.length && <p className="note">No jobs found. Try a shorter role, or include all levels.</p>}
       {!!s.jobs?.length && (
         <>
@@ -47,4 +55,9 @@ export default function JobSearch({ s, onPick }) {
       )}
     </div>
   );
+}
+
+/** Suggestions for the location boxes. */
+export function PlaceList() {
+  return <datalist id="job-places">{jobSearchModel.PLACES.map(p => <option key={p} value={p} />)}</datalist>;
 }

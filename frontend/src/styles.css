@@ -535,7 +535,6 @@ html:has(.home) { scroll-behavior: smooth }
 .hs-field small { font-size: .76rem; color: var(--mute) }
 .hs-field input, .hs-field select { border: 0; padding: 0; background: none; box-shadow: none !important; font-weight: 600; color: var(--ink) }
 .hs-field b { font-weight: 600; color: var(--ink) }
-.hs-where { cursor: default; background: var(--surf2); border-color: transparent }
 .hero-search .btn { padding: .9rem 1.6rem }
 @media (max-width: 960px) {
   .hero-grid { grid-template-columns: 1fr; min-height: 0 }
@@ -706,7 +705,6 @@ html:has(.home) { scroll-behavior: smooth }
 .foot-note .icon { flex: none; margin-top: .1rem; color: #8fb0ff }
 .foot-contact { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.4rem }
 .foot-pill { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.1rem; border: 1px solid rgb(255 255 255 / 20%); border-radius: 14px; color: #fff; text-decoration: none; font-weight: 600 }
-.foot-pill.icon-only { padding: .7rem .8rem }
 .foot-pill:hover { background: rgb(255 255 255 / 8%); border-color: rgb(255 255 255 / 35%) }
 .foot-col { display: grid; align-content: start; gap: .8rem }
 .foot-col h3, .foot-chips h3 { color: #fff; font-size: 1.02rem; margin: 0 0 .3rem }

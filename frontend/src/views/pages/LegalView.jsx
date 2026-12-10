@@ -3,11 +3,9 @@ import Icon from '../components/Icon';
 
 const UPDATED = '10 December 2026';
 
-// The project's code. Used by the footer and as the default way to reach the team.
-export const GITHUB_URL = 'https://github.com/riteshkichmbare/SkillBridge-AI';
-// A support email, for example 'help@example.com'. While it is empty, people are sent to GitHub issues.
-export const SUPPORT_EMAIL = '';
-export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : `${GITHUB_URL}/issues`;
+// A support email, for example 'help@example.com'. While it is empty, no contact links are shown.
+export const SUPPORT_EMAIL = 'skillbridgeai@example.com';
+export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : '';
 
 function Contact() {
   return CONTACT_URL
