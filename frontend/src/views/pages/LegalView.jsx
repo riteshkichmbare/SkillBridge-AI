@@ -1,0 +1,146 @@
+import { useEffect } from 'react';
+import Icon from '../components/Icon';
+
+const UPDATED = '10 December 2026';
+
+// The project's code. Used by the footer and as the default way to reach the team.
+export const GITHUB_URL = 'https://github.com/riteshkichmbare/SkillBridge-AI';
+// A support email, for example 'help@example.com'. While it is empty, people are sent to GitHub issues.
+export const SUPPORT_EMAIL = '';
+export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : `${GITHUB_URL}/issues`;
+
+function Contact() {
+  return CONTACT_URL
+    ? <a href={CONTACT_URL}>contact the SkillBridge AI team</a>
+    : <>contact the team that runs this website</>;
+}
+
+// Each document is a list of [heading, paragraphs or lists]. Keep them true to what the app does.
+const TERMS = [
+  ['About these terms', <>
+    <p>These terms apply when you use SkillBridge AI, a website that compares your resume with job descriptions, shows your skill gaps, plans what to learn and lets you practise with mock interview tests. By creating an account or using the site, you agree to these terms and to the <a href="#privacy" data-doc="privacy">Privacy Policy</a>.</p>
+  </>],
+  ['Who can use it', <>
+    <p>You must be at least 18 years old, or have permission from a parent or guardian to use SkillBridge AI. You are responsible for keeping your password, authenticator app and backup codes safe, and for everything done with your account.</p>
+  </>],
+  ['Your content', <>
+    <p>You keep every right to the resumes, job descriptions and other text you add. You give us permission to store and process it only to run the features you use, as the Privacy Policy explains.</p>
+    <p>Only upload resumes that are yours or that you are allowed to use, and job descriptions that you are allowed to copy.</p>
+  </>],
+  ['Scores and AI are guidance only', <>
+    <p>The match score, resume strength, skill gaps, roadmaps and practice questions are made with the help of AI and simple rules. They can be wrong or incomplete. They are guidance to help you learn, not a hiring decision, career advice from a professional, or a promise that you will get a job.</p>
+    <p>SkillBridge AI is not a recruitment agency. Jobs found in the search come from other websites; check them yourself before you apply, and never pay anyone to get a job.</p>
+  </>],
+  ['Fair use', <>
+    <p>Do not misuse the site. That includes trying to get into other people's accounts, sending harmful files, overloading the service on purpose, scraping it, or using it to break the law. We limit how often some features can be used so the service stays available for everyone.</p>
+  </>],
+  ['Links to other websites', <>
+    <p>Learning resources and job listings link to other websites, such as course pages and job boards. We do not control them and are not responsible for their content or their terms.</p>
+  </>],
+  ['Availability and changes', <>
+    <p>SkillBridge AI is offered free of charge and as it is. We try to keep it working, but it may be unavailable at times, and features can change or stop. We may update these terms; the date at the top shows the latest version, and using the site after a change means you accept it.</p>
+  </>],
+  ['Ending your account', <>
+    <p>You can delete your account at any time from <b>Settings → Delete account</b>. This removes your files and records. We may suspend accounts that break these terms.</p>
+  </>],
+  ['Liability', <>
+    <p>As far as the law allows, SkillBridge AI is not liable for decisions you make based on its scores or suggestions, or for losses caused by the service being unavailable.</p>
+  </>],
+  ['Law', <>
+    <p>These terms are governed by the laws of India. For questions about them, <Contact />.</p>
+  </>],
+];
+
+const PRIVACY = [
+  ['What we collect', <>
+    <ul>
+      <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google or GitHub, we receive your email, name and profile picture from them.</li>
+      <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
+      <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them.</li>
+      <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
+    </ul>
+  </>],
+  ['How AI is used', <>
+    <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed.</p>
+    <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
+  </>],
+  ['Other services', <>
+    <ul>
+      <li><b>Job search:</b> the role you type is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
+      <li><b>Google and GitHub:</b> only if you choose to log in with them.</li>
+      <li><b>Email:</b> to send confirmation and password reset links.</li>
+    </ul>
+    <p>We do not sell your data, show ads, or share it for marketing.</p>
+  </>],
+  ['Cookies', <>
+    <p>We use one login cookie so you stay logged in, for up to 7 days. It is needed for the site to work. We do not use advertising or tracking cookies.</p>
+  </>],
+  ['How long we keep data', <>
+    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account.</p>
+  </>],
+  ['Your choices and rights', <>
+    <ul>
+      <li>See and correct what was read from your resume on the Resumes page.</li>
+      <li>Change your name, photo and goals in Settings.</li>
+      <li>Delete resumes, or your whole account, at any time.</li>
+    </ul>
+    <p>For any other request about your personal data, <Contact />.</p>
+  </>],
+  ['Security', <>
+    <p>Passwords are hashed, login cookies are protected, reset links expire, and you can turn on two-step verification. No system is perfectly secure, so use a strong password that you do not use anywhere else.</p>
+  </>],
+  ['Changes', <>
+    <p>We may update this policy. The date at the top shows the latest version.</p>
+  </>],
+];
+
+const DOCS = {
+  terms: { title: 'Terms and Conditions', intro: 'The rules for using SkillBridge AI, in plain words.', sections: TERMS },
+  privacy: { title: 'Privacy Policy', intro: 'What we collect, why, and how you stay in control.', sections: PRIVACY },
+};
+
+const slug = text => text.toLowerCase().replace(/[^a-z]+/g, '-');
+
+/** The Terms and Conditions or the Privacy Policy, with a contents list. */
+export default function LegalView({ doc, onBack, onSwitch }) {
+  const { title, intro, sections } = DOCS[doc];
+  useEffect(() => { window.scrollTo(0, 0); }, [doc]);
+
+  // The link to the other document inside the text.
+  const onClick = e => {
+    const other = e.target.closest('[data-doc]')?.dataset.doc;
+    if (other) { e.preventDefault(); onSwitch(other); }
+  };
+
+  return (
+    <div className="legal" onClick={onClick}>
+      {onBack && <button className="link back-link" onClick={onBack}>← Back</button>}
+      <header className="page-head">
+        <div className="grow">
+          <p className="eyebrow">Legal</p>
+          <h1>{title}</h1>
+          <p className="mute">{intro} Last updated {UPDATED}.</p>
+        </div>
+        <div className="row">
+          <button className="btn ghost" onClick={() => onSwitch(doc === 'terms' ? 'privacy' : 'terms')}>
+            <Icon name={doc === 'terms' ? 'lock' : 'book'} size={18} />{doc === 'terms' ? 'Privacy Policy' : 'Terms and Conditions'}
+          </button>
+        </div>
+      </header>
+      <div className="legal-grid">
+        <nav className="legal-toc" aria-label="Contents">
+          <p className="stat-label">Contents</p>
+          <ol>{sections.map(([heading]) => <li key={heading}><a href={`#${slug(heading)}`}>{heading}</a></li>)}</ol>
+        </nav>
+        <article className="card legal-body">
+          {sections.map(([heading, body], i) => (
+            <section key={heading} id={slug(heading)}>
+              <h2><span className="legal-num">{i + 1}</span>{heading}</h2>
+              {body}
+            </section>
+          ))}
+        </article>
+      </div>
+    </div>
+  );
+}

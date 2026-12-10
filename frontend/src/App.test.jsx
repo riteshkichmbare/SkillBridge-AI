@@ -402,20 +402,30 @@ test('takes a multiple-choice test, shows the score at the end and lists it in t
   await screen.findByRole('heading', { level: 1, name: 'Results' });
 });
 
+test('the home page tabs show what each starting point gives you', async () => {
+  renderApp(loggedOut);
+  await screen.findByRole('heading', HOME);
+  expect(screen.getByRole('tab', { name: 'From a job description' }).getAttribute('aria-selected')).toBe('true');
+  screen.getByText('Example gaps for a data analyst job');
+  fireEvent.click(screen.getByRole('tab', { name: 'From a skill gap' }));
+  screen.getByText('Example practice questions');
+  expect(screen.getByRole('tabpanel').textContent).toContain('Which SQL clause filters groups after GROUP BY?');
+});
+
 test('shows the home page to visitors and opens the right form', async () => {
   renderApp(loggedOut);
   await screen.findByRole('heading', HOME);
   screen.getByRole('heading', { name: 'How it works' });
   click('Get started free');
   await screen.findByRole('heading', { name: 'Create account' });
-  click('← Back to home');
+  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
   await screen.findByRole('heading', HOME);
   click('Create your free account');
   await screen.findByRole('heading', { name: 'Create account' });
-  click('← Back to home');
+  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
   click('Sign up');
   await screen.findByRole('heading', { name: 'Create account' });
-  click('← Back to home');
+  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
   await openLogin();
 });
 
@@ -570,4 +580,32 @@ test('searches for jobs from the home page, and opens Job match with the results
   await screen.findByRole('heading', { level: 1, name: 'Job match' });
   await screen.findByText('Junior Data Analyst');
   expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
+});
+
+test('shows the Terms and Privacy Policy to visitors, from the home page and the sign-up form', async () => {
+  renderApp(loggedOut);
+  await screen.findByRole('heading', HOME);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Terms and Conditions' })[0]);
+  await screen.findByRole('heading', { level: 1, name: 'Terms and Conditions' });
+  screen.getByRole('heading', { name: /Scores and AI are guidance only/ });
+  click('Privacy Policy');
+  await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
+  screen.getByRole('heading', { name: /How AI is used/ });
+  click('← Back');
+  await screen.findByRole('heading', HOME);
+
+  click('Sign up');
+  await screen.findByRole('heading', { name: 'Create account' });
+  screen.getByText(/By signing up, or continuing with Google or GitHub, you agree to the/);
+  click('Privacy Policy');
+  await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
+  click('← Back');
+  await screen.findByRole('heading', { name: 'Create account' });
+});
+
+test('opens the Terms from the footer once logged in', async () => {
+  renderApp(loggedIn);
+  await screen.findByRole('heading', HOME);
+  click('Terms and Conditions');
+  await screen.findByRole('heading', { level: 1, name: 'Terms and Conditions' });
 });

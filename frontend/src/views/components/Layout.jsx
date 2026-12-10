@@ -3,6 +3,8 @@ import CommandBar from './CommandBar';
 import Icon from './Icon';
 import Logo from './Logo';
 import ProfileMenu from './ProfileMenu';
+import SiteFooter from './SiteFooter';
+import { jobSearchModel } from '../../models/jobSearchModel';
 import Toaster from './Toaster';
 
 const NAV = [
@@ -19,10 +21,22 @@ const NAV = [
 export default function Layout({ page, go, onLogout, user, children }) {
   const [open, setOpen] = useState(false);
   const [jump, setJump] = useState(false);
+  // Changes when the footer starts a job search, so the Job match page opens fresh even if it is already open.
+  const [visit, setVisit] = useState(0);
   const goTo = key => {
     setOpen(false);
     go(key);
     window.scrollTo(0, 0);
+  };
+  // From the footer: open a page, or a section of the home page.
+  const openFromFooter = (key, section) => {
+    goTo(key);
+    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 50);
+  };
+  const search = role => {
+    jobSearchModel.setPending(role, true);
+    setVisit(v => v + 1);
+    goTo('match');
   };
 
   const commands = [
@@ -54,11 +68,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
           </div>
         </div>
       </header>
-      <main key={page} className={page === 'home' ? 'full' : 'page'}>{children}</main>
-      <footer className="colophon">
-        <span><b>SkillBridge AI</b> · Build Skills. Unlock Opportunities.</span>
-        <span>Press <kbd>Ctrl</kbd> <kbd>K</kbd> to jump anywhere</span>
-      </footer>
+      <main key={`${page}-${visit}`} className={page === 'home' ? 'full' : 'page'}>{children}</main>
+      <SiteFooter user open={openFromFooter} onSearch={search} onLegal={goTo} />
       <button className="fab no-print" aria-label="Open quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="spark" size={22} /></button>
       <CommandBar open={jump} setOpen={setJump} commands={commands} />
       <Toaster />
