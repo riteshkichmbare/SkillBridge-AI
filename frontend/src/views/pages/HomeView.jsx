@@ -117,9 +117,14 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
     <div className="home">
       <ScrollProgress />
       {!user && (
+        <a className="skip-link" href="#top" onClick={e => { e.preventDefault(); const h = document.querySelector('#top h1'); h?.setAttribute('tabindex', '-1'); h?.focus(); }}>
+          Skip to main content
+        </a>
+      )}
+      {!user && (
         <header className="home-top">
           <div className="home-wrap home-bar">
-            <a className="home-brand" href="#top" aria-label="SkillBridge AI"><Logo /> SkillBridge <span>AI</span></a>
+            <a className="home-brand" href="#top" aria-label="SkillBridge AI"><Logo alt="" /> SkillBridge <span>AI</span></a>
             <nav className="home-links" aria-label="Sections">
               <a href="#how">How it works</a>
               <a href="#paths">Career paths</a>

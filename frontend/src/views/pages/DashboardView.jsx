@@ -75,7 +75,7 @@ export default function DashboardView({ go, user }) {
         <StatTile icon="trophy" label="Best test score" value={best} suffix="%" note={`${data.interviews.length} ${data.interviews.length === 1 ? 'test' : 'tests'} finished`} toneOf={best !== null ? tone(best) : ''} />
         <StatTile icon="resume" label="Resumes" value={data.resumes} note="Uploaded versions" />
       </div>
-      <Improvement data={data} />
+      <Improvement data={data} go={go} />
       <NextStep data={data} go={go} />
       <div className="grid-2">
         <MatchHistory history={data.history} go={go} />
@@ -90,8 +90,9 @@ export default function DashboardView({ go, user }) {
 /**
  * How the user improved: the newest job's match (or all matches), and the practice tests.
  * Lists are newest first, so they are turned around to compare the oldest with the newest.
+ * With only one score so far, the tile shows it and says how to see the change.
  */
-function Improvement({ data }) {
+function Improvement({ data, go }) {
   const latest = data.history[0];
   const sameJob = latest ? data.history.filter(h => h.title === latest.title) : [];
   const matches = [...(sameJob.length > 1 ? sameJob : data.history)].reverse();
@@ -102,6 +103,9 @@ function Improvement({ data }) {
       label: 'Match score',
       what: sameJob.length > 1 ? `Your match for ${latest.title}` : 'Your match score',
       unit: 'matches',
+      first: 'Your first match score. Update your resume and match again to see how it changes.',
+      action: 'Match again',
+      page: 'match',
       points: matches.map(h => ({ key: h.id, label: h.title, date: h.date, value: h.score })),
     },
     {
@@ -109,24 +113,34 @@ function Improvement({ data }) {
       label: 'Practice test score',
       what: 'Your practice test score',
       unit: 'tests',
+      first: 'Your first test score. Take another test to see if it goes up.',
+      action: 'Take another test',
+      page: 'interview',
       points: tests.map(i => ({ key: i.id, label: i.title, date: i.date, value: i.percent })),
     },
   ]
-    .map(t => ({ ...t, c: progressModel.change(t.points.map(p => p.value)) }))
-    .filter(t => t.c);
+    .filter(t => t.points.length)
+    .map(t => ({ ...t, c: progressModel.change(t.points.map(p => p.value)) }));
   if (!tiles.length) return null;
   return (
     <section className="improve" aria-label="Your progress">
       <h2 className="card-title"><Icon name="trend" />Your progress</h2>
       <div className={`improve-grid n${tiles.length}`}>
-        {tiles.map(({ key, label, what, unit, points, c }) => (
+        {tiles.map(({ key, label, what, unit, first, action, page, points, c }) => (c ? (
           <article key={key} className={`improve-tile ${c.change > 0 ? 'up' : c.change < 0 ? 'down' : ''}`}>
             <p className="stat-label">{label}</p>
             <p className="imp-change num">{c.change > 0 ? '+' : ''}{c.change}<small> points</small></p>
             <p className="imp-text">{what} {progressModel.describe(c)}, over {c.count} {unit}.</p>
             <ScoreChart compact name={label} points={points} />
           </article>
-        ))}
+        ) : (
+          <article key={key} className="improve-tile first">
+            <p className="stat-label">{label}</p>
+            <p className="imp-change num">{points[0].value}<small>%</small></p>
+            <p className="imp-text">{first}</p>
+            <button className="btn ghost" onClick={() => go(page)}>{action}<Icon name="arrow" size={18} /></button>
+          </article>
+        )))}
       </div>
     </section>
   );
@@ -154,7 +168,7 @@ function MatchHistory({ history, go }) {
       {history.length ? (
         <div className="tbl">
           <table>
-            <thead><tr><th>Job</th><th>Score</th><th>Date</th><th /></tr></thead>
+            <thead><tr><th>Job</th><th>Score</th><th>Date</th><th><span className="sr-only">Open</span></th></tr></thead>
             <tbody>
               {history.map(h => (
                 <tr key={h.id}>

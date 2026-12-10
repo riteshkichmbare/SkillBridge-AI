@@ -50,8 +50,8 @@ export default function MatchView({ go, openId, setMatch, prefs }) {
       {!c.picked && !c.job && <JobSearch s={search} onPick={c.pickJob} />}
       <div className="card">
         <h2 className="card-title"><Icon name="resume" />{c.picked ? c.picked.title : 'Or paste a job description'}</h2>
-        <label>Resume</label>
-        <select value={c.resumeId} onChange={e => c.setResumeId(e.target.value)}>
+        <label htmlFor="match-resume">Resume</label>
+        <select id="match-resume" value={c.resumeId} onChange={e => c.setResumeId(e.target.value)}>
           {c.resumes.map(r => <option key={r.id} value={r.id}>{r.filename}</option>)}
         </select>
         <label>Job description</label>

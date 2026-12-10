@@ -12,7 +12,7 @@ export default function RoadmapView({ match, go, prefs }) {
   return (
     <>
       <PageHeader icon="map" title="Learning roadmap" sub="A week-by-week plan for your skill gaps, with free learning links." />
-      <div className="card">
+      <div className="card no-print">
         {match?.match_id ? (
           <>
             <h2 className="card-title"><Icon name="spark" />Plan a new roadmap</h2>
