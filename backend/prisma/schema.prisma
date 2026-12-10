@@ -21,17 +21,20 @@ model User {
   twoFactorEnabled Boolean? @default(false) @map("two_factor_enabled")
   targetRole       String?  @map("target_role") @db.VarChar(200)
   weeklyHours      Int?     @map("weekly_hours")
+  /// Also send notifications by email. Off until the user turns it on in Settings.
+  notifyByEmail    Boolean  @default(false) @map("notify_by_email")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
 
-  sessions   Session[]
-  accounts   Account[]
-  twoFactors TwoFactor[]
-  resumes    Resume[]
-  jobs       Job[]
-  roadmaps   Roadmap[]
-  interviews Interview[]
-  profile    Profile?
+  sessions      Session[]
+  accounts      Account[]
+  twoFactors    TwoFactor[]
+  resumes       Resume[]
+  jobs          Job[]
+  roadmaps      Roadmap[]
+  interviews    Interview[]
+  profile       Profile?
+  notifications Notification[]
 
   @@map("users")
 }
@@ -264,13 +267,15 @@ model Roadmap {
 }
 
 model RoadmapItem {
-  id             Int     @id @default(autoincrement())
-  roadmapId      Int     @map("roadmap_id")
+  id             Int       @id @default(autoincrement())
+  roadmapId      Int       @map("roadmap_id")
   week           Int
-  topic          String  @db.VarChar(200)
-  task           String  @db.Text
-  estimatedHours Float   @map("estimated_hours")
-  completed      Boolean @default(false)
+  topic          String    @db.VarChar(200)
+  task           String    @db.Text
+  estimatedHours Float     @map("estimated_hours")
+  completed      Boolean   @default(false)
+  /// When the task was ticked, for the "You haven't studied this week" reminder.
+  completedAt    DateTime? @map("completed_at")
 
   roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
 
@@ -320,4 +325,28 @@ model InterviewAnswer {
 
   @@index([interviewId])
   @@map("interview_answers")
+}
+
+// ---- notifications ----
+
+/// A message in the bell menu, like "Your test result is ready". Any module can send one (notifications/service.js).
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  /// What it is about: "jobs", "study" or "result".
+  kind      String    @db.VarChar(20)
+  /// Stops the same message being sent twice, like "study:2026-12-07" for one week.
+  dedupeKey String    @map("dedupe_key") @db.VarChar(100)
+  title     String    @db.VarChar(200)
+  body      String    @db.VarChar(500)
+  /// The app page it opens, like "results".
+  link      String?   @db.VarChar(50)
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@map("notifications")
 }

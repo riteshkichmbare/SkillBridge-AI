@@ -931,3 +931,33 @@ html:has(.home) { scroll-behavior: smooth }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none } }
 .home main > .final-cta:last-child { margin-bottom: -4rem }
 @media (max-width: 700px) { .hero-float { display: none } .preview { padding-bottom: 9rem } }
+
+/* ==== Notifications: the bell in the top bar and its menu ==== */
+.bell { position: relative }
+.bell-btn { position: relative }
+.bell-btn[aria-expanded=true] { color: var(--ink); border-color: var(--rule); background: var(--surf2) }
+.bell-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--bad-fill); color: #fff; font: 700 .7rem/18px var(--sans); text-align: center; box-shadow: 0 0 0 2px var(--surf) }
+.bell-menu { position: absolute; top: calc(100% + .6rem); right: 0; z-index: 40; width: min(380px, calc(100vw - 1.5rem)); max-height: min(520px, calc(100vh - 6rem)); display: flex; flex-direction: column; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.1rem .8rem; border-bottom: 1px solid var(--line) }
+.bell-head h2 { margin: 0; font-size: 1.05rem }
+.bell-head .link { font-size: .85rem }
+.bell-list { list-style: none; margin: 0; padding: .35rem; overflow-y: auto }
+.bell-list button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: flex-start; gap: .75rem; padding: .75rem .8rem; border-radius: var(--r) }
+.bell-list button:hover { background: var(--surf2) }
+.bell-list button:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px }
+.bell-list button.unread { background: color-mix(in srgb, var(--pri-soft) 55%, transparent) }
+.bell-list button.unread:hover { background: var(--pri-soft) }
+.bell-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surf2); color: var(--pri) }
+.bell-icon.k-result { background: var(--okbg); color: var(--ok) }
+.bell-icon.k-study { background: var(--warnbg); color: var(--warn) }
+.bell-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; line-height: 1.4 }
+.bell-text b { font-size: .93rem; color: var(--ink) }
+.bell-text > span { font-size: .87rem; color: var(--mute) }
+.bell-text small { font-size: .76rem; color: var(--mute); margin-top: .15rem }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: .45rem; margin-left: auto; border-radius: 50%; background: var(--pri) }
+.bell-empty { display: flex; gap: .6rem; align-items: flex-start; margin: 0; padding: 1.4rem 1.2rem; color: var(--mute); font-size: .92rem; line-height: 1.5 }
+.bell-empty svg { flex: none; color: var(--ok); margin-top: .1rem }
+.bell-foot { border-top: 1px solid var(--line); padding: .7rem 1.1rem }
+.bell-foot .link { display: inline-flex; align-items: center; gap: .4rem; font-size: .87rem; text-decoration: none }
+/* Phones: the floating button opens quick jump, so the top bar keeps room for the bell and Menu. */
+@media (max-width: 560px) { .bell-menu { position: fixed; top: 4.2rem; left: .75rem; right: .75rem; width: auto } .jump-btn { display: none } }

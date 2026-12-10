@@ -22,6 +22,10 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: '',
       GITHUB_CLIENT_ID: '',
       GITHUB_CLIENT_SECRET: '',
+      SMTP_HOST: '',
+      SMTP_USER: '',
+      SMTP_PASS: '',
+      EMAIL_FROM: '',
     },
   },
 })

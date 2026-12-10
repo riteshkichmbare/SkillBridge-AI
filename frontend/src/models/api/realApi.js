@@ -24,4 +24,6 @@ export const realApi = {
   answer: (id, qid, choice) => http('POST', `/interviews/${id}/answers`, { question_id: qid, choice }), report: id => http('GET', `/interviews/${id}/report`),
   listResults: () => http('GET', '/interviews'), retryInterview: id => http('POST', `/interviews/${id}/retry`),
   addTopics: b => http('POST', '/roadmaps/topics', b), dashboard: () => http('GET', '/dashboard'),
+  notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
+  notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

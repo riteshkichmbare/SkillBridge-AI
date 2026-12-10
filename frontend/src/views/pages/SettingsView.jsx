@@ -5,11 +5,22 @@ import { Err, PageHeader } from '../components/ui';
 
 /* Settings (S4, S5) */
 export default function SettingsView({ user, setUser, onOut }) {
-  const { confirming, setConfirming, err, deleteAccount } = useSettingsController({ onOut });
+  const s = useSettingsController({ onOut });
+  const { confirming, setConfirming, err, deleteAccount } = s;
 
   return (
     <>
-      <PageHeader icon="user" title="Settings" sub="Security and your data. Your name, photo, details and career goal are on Your profile." />
+      <PageHeader icon="user" title="Settings" sub="Notifications, security and your data. Your name, photo, details and career goal are on Your profile." />
+      <div className="card">
+        <h2 className="card-title"><Icon name="bell" />Notifications</h2>
+        <p>The bell at the top tells you about new jobs for your target role, weeks without study and finished test results.</p>
+        <label className="inline">
+          <input type="checkbox" checked={Boolean(s.byEmail)} disabled={s.byEmail === null || s.saving} onChange={e => s.changeByEmail(e.target.checked)} />
+          Also send them by email to {user?.email}
+        </label>
+        <p className="mute small">At most one email about new jobs a day and one study reminder a week. Turn it off here at any time.</p>
+        <Err m={s.emailErr} />
+      </div>
       <TwoFactorCard user={user} setUser={setUser} />
       <div className="card danger-zone">
         <h2 className="card-title"><Icon name="trash" />Delete account</h2>
