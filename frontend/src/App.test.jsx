@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
+import { resumeModel } from './models/resumeModel';
+import { roadmapModel } from './models/roadmapModel';
 
 const user = { id: 1, email: 'asha@example.com' };
 const emptyDashboard = { resumes: 0, history: [], skills: null, progress: { percent: 0, next: null }, interviews: [] };
@@ -65,6 +67,7 @@ test('after logging in, the interview and roadmap pages use the newest match', a
 test('stays logged in after a refresh, and logs out', async () => {
   renderApp({ ...loggedIn, 'POST /api/auth/logout': ok({ user: null }) });
   await screen.findByRole('heading', HOME);
+  click('Account');
   click('Log out');
   await screen.findByRole('heading', HOME);
 });
@@ -74,6 +77,7 @@ test('does not pretend to log out when the server fails', async () => {
   vi.stubGlobal('alert', alert);
   renderApp({ ...loggedIn, 'POST /api/auth/logout': fail(503, 'Database down.') });
   await screen.findByRole('heading', HOME);
+  click('Account');
   click('Log out');
   await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not log out. Database down.'));
   screen.getByText('Welcome back, asha');
@@ -176,7 +180,8 @@ test('turns on 2FA with a QR code, backup codes and a code from the app', async 
   };
   const sent = renderApp(replies);
   await screen.findByRole('heading', HOME);
-  click('Profile');
+  click('Account');
+  click('Settings');
   click('Turn on');
   type(/Your password/, 'secret123');
   click('Continue');
@@ -226,24 +231,34 @@ test('uploads a resume, corrects it and confirms it', async () => {
   await waitFor(() => expect(screen.getByLabelText('Resume file').disabled).toBe(false));
   fireEvent.change(screen.getByLabelText('Resume file'), { target: { files: [new File(['x'], 'resume.pdf')] } });
   await screen.findByRole('heading', { name: 'Review resume.pdf' });
+  const bar = screen.getByRole('progressbar', { name: 'Resume strength' });
+  expect(bar.getAttribute('aria-valuenow')).toBe('13');
+  type('projects', 'Todo app');
+  expect(bar.getAttribute('aria-valuenow')).toBe('25');
+  screen.getByText('+12 points since you opened it');
   type('Skill name', 'Python');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm and continue' }).disabled).toBe(false));
   click('Confirm and continue');
   await screen.findByRole('heading', { name: 'Job match' });
   expect(sent('PUT /api/resumes/7')).toEqual({
     confirmed: true,
-    parsed: { ...resume.parsed, skills: [{ name: 'Python', category: 'languages', evidence: null }] },
+    parsed: { ...resume.parsed, projects: ['Todo app'], skills: [{ name: 'Python', category: 'languages', evidence: null }] },
   });
 });
 
 test('opens every page from the menu', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
   await screen.findByRole('heading', HOME);
-  const pages = { Dashboard: 'Dashboard', Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results', Profile: 'Profile' };
+  const pages = { Dashboard: 'Dashboard', Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results' };
   for (const [button, heading] of Object.entries(pages)) {
     click(button);
     await screen.findByRole('heading', { level: 1, name: heading });
   }
+  click('Account');
+  screen.getByText('asha@example.com');
+  click('Settings');
+  await screen.findByRole('heading', { level: 1, name: 'Settings' });
+  expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
   click('Home');
   await screen.findByRole('heading', HOME);
 });
@@ -422,4 +437,137 @@ test('the home page opens the right pages once logged in', async () => {
   click('Home');
   click('Take a mock interview');
   await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
+});
+
+test('jumps between pages with Ctrl+K', async () => {
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
+  await screen.findByRole('heading', HOME);
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }), { target: { value: 'resum' } });
+  fireEvent.keyDown(screen.getByRole('dialog', { name: 'Quick jump' }), { key: 'Enter' });
+  await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('scores resume strength out of 100 and says how to raise it', () => {
+  expect(resumeModel.strength({}).percent).toBe(0);
+  const full = {
+    education: ['BSc Computer Science'],
+    experience: ['Intern at Acme', 'Tutor'],
+    projects: ['Chat app', 'Weather site', ' '],
+    skills: Array.from({ length: 12 }, (_, i) => ({ name: `Skill ${i}`, category: 'other', evidence: 'Chat app' })),
+  };
+  expect(resumeModel.strength(full)).toMatchObject({ percent: 100 });
+  const half = { ...full, experience: ['Intern'], projects: [], skills: full.skills.slice(0, 4).map((s, i) => ({ ...s, evidence: i ? null : 'x' })) };
+  const { percent, parts } = resumeModel.strength(half);
+  expect(parts.map(p => p.got)).toEqual([10, 6, 12, 0, 10]);
+  expect(percent).toBe(38);
+  expect(parts[0].tip).toBe('List at least 10 skills. You have 4.');
+});
+
+test('charts match and test scores over time in Your progress, oldest first', async () => {
+  const history = [
+    { id: 2, title: 'Web Intern', score: 70, date: '2026-12-09' },
+    { id: 1, title: 'Junior Developer', score: 40, date: '2026-12-01' },
+  ];
+  const progress = { percent: 25, next: 'Learn SQL', week: 2, weeks: 4, due: 3, dueHours: 6 };
+  const interviews = [{ id: 8, title: 'Web Intern', percent: 60, date: '2026-12-08' }, { id: 7, title: 'Web Intern', percent: 30, date: '2026-12-02' }];
+  renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history, progress, interviews }) });
+  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  await screen.findByText('Your match score went up from 40% to 70%, over 2 matches.');
+  screen.getByText('Your practice test score went up from 30% to 60%, over 2 tests.');
+  screen.getByText('Week 2 of 4.');
+  screen.getByText('3 tasks are due by now, about 6 hours.');
+  const dots = screen.getAllByRole('button', { name: /^(Junior Developer|Web Intern), 2026/ });
+  expect(dots.map(d => d.getAttribute('aria-label'))).toEqual([
+    'Junior Developer, 2026-12-01: 40%', 'Web Intern, 2026-12-09: 70%',
+    'Web Intern, 2026-12-02: 30%', 'Web Intern, 2026-12-08: 60%',
+  ]);
+  expect([...document.querySelectorAll('.imp-change')].map(e => e.textContent)).toEqual(['+30 points', '+30 points']);
+  fireEvent.focus(dots[0]);
+  expect(document.querySelector('.chart-tip').textContent).toBe('40%Junior Developer2026-12-01');
+});
+
+test('practises the weak skills again from the score page, and saves the report as a PDF', async () => {
+  const item = (n, chosen) => ({ skill: 'SQL', question: `Question ${n}?`, options: ['One', 'Two', 'Three', 'Four'], chosen, correct: 1, isCorrect: chosen === 1, explanation: `Because ${n}` });
+  const report = { id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 0, total: 1, percent: 0, items: [item(1, 0)], strengths: [], weak: ['SQL'] };
+  renderApp({
+    ...loggedIn,
+    'GET /api/interviews/4': ok({ id: 4, title: 'Junior Developer', status: 'in_progress', questions: [{ id: 1, skill: 'SQL', text: 'Question 1?', options: ['One', 'Two', 'Three', 'Four'], chosen: 0 }] }),
+    'GET /api/interviews/4/report': ok(report),
+    'POST /api/interviews/4/retry': ok({ id: 5, title: 'Junior Developer', status: 'in_progress', questions: [{ id: 9, skill: 'SQL', text: 'Practice question?', options: ['A1', 'B1', 'C1', 'D1'], chosen: null }] }),
+  });
+  sessionStorage.setItem('iv', JSON.stringify({ id: 4 }));
+  await screen.findByRole('heading', HOME);
+  click('Interview');
+  await screen.findByRole('heading', { name: 'Question 1 of 1' });
+  click('Finish test');
+  await screen.findByRole('heading', { name: 'Your score' });
+
+  const print = vi.fn(() => expect(document.title).toBe('SkillBridge AI - Test result, Junior Developer, 2026-12-08'));
+  vi.stubGlobal('print', print);
+  const title = document.title;
+  click('Save as PDF');
+  expect(print).toHaveBeenCalled();
+  expect(document.title).toBe(title);
+
+  screen.getByText('A new 10-question test on SQL only.');
+  click('Practise these again');
+  await screen.findByText('Practice question?');
+  expect(JSON.parse(sessionStorage.getItem('iv'))).toEqual({ id: 5 });
+  sessionStorage.clear();
+});
+
+test('changes the name shown in the app', async () => {
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/auth/me': ok({ user: { ...user, name: 'asha', image: 'data:image/jpeg;base64,AAAA' } }),
+    'PUT /api/users/me/profile': ok({ user: { ...user, name: 'Asha Verma', image: null } }),
+  });
+  await screen.findByText('Welcome back, asha');
+  click('Account');
+  click('Settings');
+  await screen.findByRole('heading', { level: 1, name: 'Settings' });
+  expect(screen.getByRole('button', { name: 'Save profile' }).disabled).toBe(true);
+  type('Your name', 'Asha Verma');
+  click('Remove photo');
+  click('Save profile');
+  await screen.findByText('Profile saved.');
+  expect(sent('PUT /api/users/me/profile')).toEqual({ name: 'Asha Verma', image: null });
+  expect(document.querySelector('.avatar-btn img')).toBeNull();
+  click('Home');
+  await screen.findByText('Welcome back, Asha Verma');
+});
+
+test('knows the week of a roadmap and writes a weekly calendar reminder', () => {
+  const items = [1, 1, 2, 3].map((week, i) => ({ id: i, week, hours: 2, done: i === 0 }));
+  const roadmap = { id: 9, title: 'Web Intern', hours: 6, created: '2026-12-01', target: '2027-01-31', items };
+  expect(roadmapModel.thisWeek(roadmap, new Date('2026-12-03T12:00'))).toEqual({ week: 1, weeks: 3, due: 1, dueHours: 2 });
+  expect(roadmapModel.thisWeek(roadmap, new Date('2026-12-09T12:00'))).toMatchObject({ week: 2, due: 2 });
+  expect(roadmapModel.thisWeek(roadmap, new Date('2027-03-01T12:00'))).toMatchObject({ week: 3, due: 3 });
+  expect(roadmapModel.thisWeek({ ...roadmap, created: undefined })).toBeNull();
+
+  // Thursday 10 December 2026: the first Saturday is the 12th.
+  const ics = roadmapModel.calendarFile({ ...roadmap, title: 'Web, Intern; A' }, 6, '18:30', new Date('2026-12-10T09:00'));
+  expect(ics).toContain('DTSTART:20261212T183000\r\nDTEND:20261212T213000');
+  expect(ics).toContain('RRULE:FREQ=WEEKLY;UNTIL=20270131T235959');
+  expect(ics).toContain('SUMMARY:Study time: Web\\, Intern\\; A');
+  expect(ics).toContain('TRIGGER:-PT15M');
+  expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+});
+
+test('searches for jobs from the home page, and opens Job match with the results', async () => {
+  const found = { url: 'https://himalayas.app/jobs/2', title: 'Junior Data Analyst', company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'We need SQL. '.repeat(6) };
+  renderApp({
+    ...loggedIn,
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'GET /api/job-search?q=Data+analyst&beginner=true': ok([found]),
+  });
+  await screen.findByRole('heading', HOME);
+  type('Job you want', 'Data analyst');
+  click('Find jobs');
+  await screen.findByRole('heading', { level: 1, name: 'Job match' });
+  await screen.findByText('Junior Data Analyst');
+  expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
 });

@@ -1,6 +1,10 @@
 import { api } from './api';
 
 export const DEFAULT_PREFERENCES = { role: '', hours: 6 };
+const PHOTO_SIZE = 256;
+
+/** The name to greet the user with: their own name, or the part of their email before the @. */
+export const displayName = user => user?.name?.trim() || user?.email?.split('@')[0] || '';
 
 const isStrongPassword = p => p.length >= 8 && /\d/.test(p) && /[a-z]/i.test(p);
 
@@ -71,6 +75,25 @@ export const authModel = {
   logout: () => api.logout(),
 
   savePreferences: preferences => api.savePrefs(preferences),
+
+  // `image`: a data address from photoFromFile, null to remove the photo, or undefined to keep it.
+  async saveProfile(name, image) {
+    if (!name.trim()) throw new Error('Enter your name.');
+    return (await api.saveProfile({ name: name.trim(), ...(image !== undefined && { image }) })).user;
+  },
+
+  // Crops a photo to a square and shrinks it to 256 pixels, so it is small enough to save.
+  async photoFromFile(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPEG or WebP photo.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('That photo is over 10 MB. Choose a smaller one.');
+    const picture = await createImageBitmap(file);
+    const side = Math.min(picture.width, picture.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = PHOTO_SIZE;
+    canvas.getContext('2d').drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+    picture.close?.();
+    return canvas.toDataURL('image/jpeg', 0.85);
+  },
 
   deleteAccount: () => api.deleteAccount(),
 };

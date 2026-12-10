@@ -13,7 +13,7 @@ export const realApi = {
   enableTwoFactor: password => http('POST', '/auth/two-factor/enable', password ? { password } : {}),
   disableTwoFactor: password => http('POST', '/auth/two-factor/disable', password ? { password } : {}),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
-  savePrefs: p => http('PUT', '/users/me/preferences', p),
+  savePrefs: p => http('PUT', '/users/me/preferences', p), saveProfile: b => http('PUT', '/users/me/profile', b),
   listResumes: () => http('GET', '/resumes'), uploadResume: f => { const d = new FormData(); d.append('file', f); return http('POST', '/resumes', d); },
   saveResume: (id, b) => http('PUT', `/resumes/${id}`, b), deleteResume: id => http('DELETE', `/resumes/${id}`),
   searchJobs: (q, beginner) => http('GET', `/job-search?${new URLSearchParams({ q, ...(beginner && { beginner: true }) })}`),
@@ -21,6 +21,6 @@ export const realApi = {
   roadmap: b => http('POST', '/roadmaps', b), getRoadmaps: () => http('GET', '/roadmaps'), tick: (rid, iid, done) => http('PATCH', `/roadmaps/${rid}/items/${iid}`, { done }),
   startInterview: b => http('POST', '/interviews', b), getInterview: id => http('GET', `/interviews/${id}`),
   answer: (id, qid, choice) => http('POST', `/interviews/${id}/answers`, { question_id: qid, choice }), report: id => http('GET', `/interviews/${id}/report`),
-  listResults: () => http('GET', '/interviews'),
+  listResults: () => http('GET', '/interviews'), retryInterview: id => http('POST', `/interviews/${id}/retry`),
   addTopics: b => http('POST', '/roadmaps/topics', b), dashboard: () => http('GET', '/dashboard'),
 };

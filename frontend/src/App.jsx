@@ -22,9 +22,9 @@ export default function App({ splashMs = 1500 }) {
   if (!user) return <AuthView key={authMode} mode={authMode} onIn={setUser} onBack={() => setAuthMode(null)} />;
 
   return (
-    <Layout page={page} go={go} onLogout={logout}>
+    <Layout page={page} go={go} onLogout={logout} user={user}>
       {page === 'home' && <HomeView user={user} go={go} />}
-      {page === 'dashboard' && <DashboardView go={go} />}
+      {page === 'dashboard' && <DashboardView go={go} user={user} />}
       {page === 'resumes' && <ResumesView go={go} />}
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}

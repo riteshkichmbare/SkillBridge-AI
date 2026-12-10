@@ -1,4 +1,5 @@
 import QRCode from 'react-qr-code';
+import Icon from './Icon';
 import { useTwoFactorController } from '../../controllers/useTwoFactorController';
 import { Err, Field, PasswordField, Progress } from './ui';
 
@@ -9,7 +10,7 @@ export default function TwoFactorCard({ user, setUser }) {
 
   return (
     <div className="card">
-      <h2>Two-step verification</h2>
+      <h2 className="card-title"><Icon name="shield" />Two-step verification</h2>
       {step === 'idle' && (
         <>
           <p>

@@ -64,10 +64,16 @@ const itemToJson = (item, findLink) => ({
   done: item.completed,
 })
 
+const day = (moment) => moment.toISOString().slice(0, 10)
+
+// `created` and `hours` let the app say which week the user is in, and remind them.
 const toJson = (roadmap, findLink) => ({
   id: roadmap.id,
   title: roadmap.job.title,
   note: roadmap.note,
+  hours: roadmap.weeklyHours,
+  created: day(roadmap.createdAt),
+  target: day(roadmap.targetDate),
   items: roadmap.items.map((item) => itemToJson(item, findLink)),
 })
 
