@@ -171,6 +171,14 @@ test('explains a broken confirmation link', async () => {
   expect(window.location.search).toBe('');
 });
 
+test('explains a Google or GitHub login that took too long or was opened twice', async () => {
+  window.history.replaceState(null, '', '/login?error=state_mismatch');
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+  await screen.findByRole('heading', { level: 2, name: 'Log in' });
+  expect((await screen.findByRole('alert')).textContent).toMatch('That login took too long or was opened twice.');
+  expect(window.location.search).toBe('');
+});
+
 test('turns on 2FA with a QR code, backup codes and a code from the app', async () => {
   const totpURI = 'otpauth://totp/SkillBridge%20AI:asha%40example.com?secret=ABCDEFGH&issuer=SkillBridge+AI';
   const replies = {

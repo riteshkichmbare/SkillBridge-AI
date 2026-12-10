@@ -25,9 +25,10 @@ export function takeLoginError() {
   const error = params.get('error');
   if (!error) return '';
   window.history.replaceState(null, '', window.location.pathname);
-  return /token/i.test(error)
-    ? 'This confirmation link is not valid or has expired. Log in to get a new one.'
-    : 'Could not log in with that account. Please try again.';
+  if (/token/i.test(error)) return 'This confirmation link is not valid or has expired. Log in to get a new one.';
+  // Google or GitHub sent the browser back with a one-time code that was already used or too old.
+  if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" or "Continue with GitHub" again.';
+  return 'Could not log in with that account. Please try again.';
 }
 
 export const authModel = {
