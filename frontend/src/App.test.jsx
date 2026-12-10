@@ -775,6 +775,13 @@ test('notification emails are turned on in Settings', async () => {
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
 });
 
+test('Settings says so when the email setting cannot load', async () => {
+  window.history.replaceState(null, '', '/settings');
+  renderApp({ ...loggedIn, 'GET /api/notifications': fail(404, 'Not found.') });
+  expect((await screen.findByRole('alert')).textContent).toMatch('Could not load this setting.');
+  expect(screen.getByRole('checkbox', { name: /Also send them by email/ }).disabled).toBe(true);
+});
+
 test('a visitor who opens a page logs in first, then sees that page', async () => {
   window.history.replaceState(null, '', '/results');
   renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user }), 'GET /api/interviews': ok([]) });
