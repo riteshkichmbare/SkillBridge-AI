@@ -2,6 +2,7 @@ import { useState } from 'react';
 import CommandBar from './CommandBar';
 import Icon from './Icon';
 import Logo from './Logo';
+import NotificationBell from './NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import SiteFooter from './SiteFooter';
 import { jobSearchModel } from '../../models/jobSearchModel';
@@ -39,6 +40,13 @@ export default function Layout({ page, go, onLogout, user, children }) {
     goTo('match');
   };
 
+  // From the bell: "New jobs for you" searches for the user's target role; the rest open their page.
+  const openNotification = ({ kind, link }) => {
+    const role = user?.preferences?.role?.trim();
+    if (kind === 'jobs' && role) search(role);
+    else goTo(link);
+  };
+
   const commands = [
     ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
     { label: 'Go to Your profile', icon: 'user', hint: page === 'profile' ? 'You are here' : '', run: () => goTo('profile') },
@@ -61,7 +69,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
             ))}
           </nav>
           <div className="mast-tools">
-            <button className="tool-btn" aria-label="Quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="search" size={18} /></button>
+            <button className="tool-btn jump-btn" aria-label="Quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="search" size={18} /></button>
+            <NotificationBell onOpen={openNotification} onSettings={() => goTo('settings')} />
             <ProfileMenu user={user} page={page} onGo={goTo} onLogout={onLogout} />
             <button className="topnav-menu" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>
               Menu <Icon name={open ? 'x' : 'menu'} size={18} />

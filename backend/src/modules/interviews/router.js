@@ -6,6 +6,7 @@ import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { findOwnMatch, Id, matchToJson } from '../matching/service.js'
+import { notify } from '../notifications/service.js'
 import { OPTION_COUNT, pickSkills, writeQuestions } from './questions.js'
 import { createReport, scoreTest } from './scoring.js'
 
@@ -146,6 +147,14 @@ export function interviewsRouter() {
         where: { id },
         data: { status: 'completed', overallScore: report.percent },
       })
+      // The report is shown either way, so a failed notification only goes in the terminal.
+      await notify(req.user.id, {
+        kind: 'result',
+        key: String(id),
+        title: 'Your test result is ready',
+        body: `You scored ${report.percent}% on the ${job.title} test. See which skills to practise next.`,
+        link: 'results',
+      }).catch((error) => console.error(`Could not save the result notification. (${error.message})`))
     }
     res.json({ id, title: job.title, date: date(createdAt), ...report })
   })

@@ -155,6 +155,10 @@ test('scores the test at the end and lists it in the results', async () => {
   expect((await answer(id, asked[9].id, 0)).status).toBe(409)
   expect((await browser.get(`/api/interviews/${id}/report`)).body).toEqual(body)
   expect(generate).toHaveBeenCalledTimes(1)
+
+  // The bell says the result is ready, once, however often the report is opened.
+  const { items } = (await browser.get('/api/notifications')).body
+  expect(items).toMatchObject([{ kind: 'result', title: 'Your test result is ready', body: expect.stringContaining('60%'), link: 'results', read: false }])
 })
 
 test('practises only the weak skills of a finished test again', async () => {

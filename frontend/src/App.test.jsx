@@ -13,7 +13,8 @@ const resume = {
 
 const ok = body => () => Response.json(body);
 const fail = (status, detail) => () => Response.json({ detail }, { status });
-const loggedIn = { 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard) };
+const noNotes = { items: [], unread: 0, byEmail: false };
+const loggedIn = { 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
 const loggedOut = { ...loggedIn, 'GET /api/auth/me': ok({ user: null }) };
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
@@ -700,6 +701,70 @@ test('opens the page in the address', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
   await screen.findByRole('heading', { level: 1, name: 'Settings' });
   expect(window.location.pathname).toBe('/settings');
+});
+
+test('the bell shows unread notifications, marks them read and opens their page', async () => {
+  const now = new Date().toISOString();
+  const notes = {
+    items: [
+      { id: 2, kind: 'result', title: 'Your test result is ready', body: 'You scored 70% on the Web Intern test.', link: 'results', read: false, date: now },
+      { id: 1, kind: 'study', title: "You haven't studied this week", body: 'You have 2 open tasks.', link: 'roadmap', read: true, date: '2026-01-01T00:00:00Z' },
+    ],
+    unread: 1,
+    byEmail: false,
+  };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/notifications': ok(notes),
+    'POST /api/notifications/read': ok({ unread: 0 }),
+    'GET /api/interviews': ok([]),
+  });
+  const bell = await screen.findByRole('button', { name: 'Notifications, 1 unread' });
+  expect(bell.textContent).toBe('1');
+  fireEvent.click(bell);
+  const menu = await screen.findByRole('region', { name: 'Your notifications' });
+  expect(menu.textContent).toContain('You scored 70% on the Web Intern test.');
+  expect(menu.textContent).toContain('Just now');
+  expect(menu.textContent).toContain("You haven't studied this week");
+
+  fireEvent.click(screen.getByRole('button', { name: /Your test result is ready/ }));
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  expect(window.location.pathname).toBe('/results');
+  expect(sent('POST /api/notifications/read')).toEqual({ ids: [2] });
+  expect(screen.queryByRole('region', { name: 'Your notifications' })).toBeNull();
+  await screen.findByRole('button', { name: 'Notifications' });
+});
+
+test('the bell can mark everything read, and is empty when there is nothing new', async () => {
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/notifications': ok({ items: [{ id: 5, kind: 'jobs', title: 'New jobs for you', body: '3 new jobs.', link: 'match', read: false, date: new Date().toISOString() }], unread: 1, byEmail: false }),
+    'POST /api/notifications/read': ok({ unread: 0 }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+  await screen.findByText('3 new jobs.');
+  click('Mark all as read');
+  expect(sent('POST /api/notifications/read')).toEqual({});
+  await screen.findByRole('button', { name: 'Notifications' });
+  expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('region', { name: 'Your notifications' })).toBeNull();
+
+  cleanup();
+  renderApp(loggedIn);
+  fireEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+  await screen.findByText(/You're all caught up/);
+});
+
+test('notification emails are turned on in Settings', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const sent = renderApp({ ...loggedIn, 'PUT /api/notifications/settings': ok({ byEmail: true }) });
+  const box = await screen.findByRole('checkbox', { name: 'Also send them by email to asha@example.com' });
+  await waitFor(() => expect(box.disabled).toBe(false));
+  expect(box.checked).toBe(false);
+  fireEvent.click(box);
+  await waitFor(() => expect(box.checked).toBe(true));
+  expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
 });
 
 test('a visitor who opens a page logs in first, then sees that page', async () => {

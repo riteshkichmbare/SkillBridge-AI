@@ -1,6 +1,9 @@
 // In-memory mock backend (same shapes as the agreed API).
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], iv: 0, id: 100 };
+const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], iv: 0, id: 100, byEmail: false,
+  // A sample, so the bell has something to show in mock mode.
+  notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
+const unread = () => db.notes.filter(n => !n.read).length;
 const SKILLS = { Python: 'languages', SQL: 'databases', React: 'frameworks', Docker: 'tools', Git: 'tools', FastAPI: 'frameworks', PostgreSQL: 'databases', AWS: 'tools', 'Node.js': 'frameworks', TypeScript: 'languages' };
 const RES = { Python: 'https://docs.python.org/3/tutorial/', SQL: 'https://sqlbolt.com', Docker: 'https://docs.docker.com/get-started/', React: 'https://react.dev/learn' };
 const rank = g => g.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === 'required' ? -1 : 1) || (a.status === b.status ? 0 : a.status === 'missing' ? -1 : 1)).map((g, i) => ({ ...g, rank: i + 1 }));
@@ -70,7 +73,12 @@ export const mockApi = {
     const iv = { id: ++db.iv, title: old.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
   getInterview: async id => mockPublic(db.interviews.find(i => i.id === id)),
   answer: async (id, qid, choice) => { await wait(200); db.interviews.find(i => i.id === id).questions.find(q => q.id === qid).chosen = choice; return { id: qid, chosen: choice }; },
-  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'completed'; return mockReport(iv); },
+  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'completed'; const r = mockReport(iv);
+    if (!db.notes.some(n => n.key === `result:${id}`)) db.notes.unshift({ id: ++db.id, key: `result:${id}`, kind: 'result', title: 'Your test result is ready', body: `You scored ${r.percent}% on the ${iv.title} test. See which skills to practise next.`, link: 'results', read: false, date: new Date().toISOString() });
+    return r; },
+  notifications: async () => ({ items: db.notes.map(({ key, ...n }) => ({ ...n })), unread: unread(), byEmail: db.byEmail }),
+  readNotifications: async ids => { db.notes.forEach(n => { if (!ids || ids.includes(n.id)) n.read = true; }); return { unread: unread() }; },
+  notificationSettings: async on => { await wait(150); db.byEmail = on; return { byEmail: on }; },
   listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, date, correct, total, percent } = mockReport(i); return { id, title, date, correct, total, percent }; }),
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);

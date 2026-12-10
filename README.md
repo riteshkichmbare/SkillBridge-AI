@@ -7,7 +7,7 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
 **Status:** accounts (sign-up with email confirmation, login, two-step verification, Google and GitHub login,
 password reset, preferences, deleting an account), resume upload, job match,
-skill gaps, roadmap, interview and dashboard work.
+skill gaps, roadmap, interview, dashboard and notifications (the bell, and optional emails) work.
 
 ## Run with Docker
 

@@ -186,7 +186,7 @@ export function roadmapsRouter() {
       },
     })
     if (!item) throw new HttpError(404, 'Task not found.')
-    const updated = await db.roadmapItem.update({ where: { id: item.id }, data: { completed: done } })
+    const updated = await db.roadmapItem.update({ where: { id: item.id }, data: { completed: done, completedAt: done ? new Date() : null } })
     res.json(itemToJson(updated, await loadResources()))
   })
 
