@@ -181,7 +181,7 @@ test('turns on 2FA with a QR code, backup codes and a code from the app', async 
   const sent = renderApp(replies);
   await screen.findByRole('heading', HOME);
   click('Account');
-  click('Settings');
+  click('Settings & privacy');
   click('Turn on');
   type(/Your password/, 'secret123');
   click('Continue');
@@ -256,7 +256,7 @@ test('opens every page from the menu', async () => {
   }
   click('Account');
   screen.getByText('asha@example.com');
-  click('Settings');
+  click('Settings & privacy');
   await screen.findByRole('heading', { level: 1, name: 'Settings' });
   expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
   click('Home');
@@ -520,23 +520,62 @@ test('practises the weak skills again from the score page, and saves the report 
   sessionStorage.clear();
 });
 
-test('changes the name shown in the app', async () => {
+test('shows Your profile and edits the name, photo, details and career goal there', async () => {
+  const me = { ...user, name: 'asha', image: 'data:image/jpeg;base64,AAAA', preferences: { role: 'Data Analyst', hours: 6 } };
+  const details = {
+    phone: null, city: 'Nadiad', about: null, college: null, course: 'BCA', semester: null,
+    graduationYear: null, linkedin: null, github: 'https://github.com/asha', portfolio: null,
+  };
   const sent = renderApp({
     ...loggedIn,
-    'GET /api/auth/me': ok({ user: { ...user, name: 'asha', image: 'data:image/jpeg;base64,AAAA' } }),
-    'PUT /api/users/me/profile': ok({ user: { ...user, name: 'Asha Verma', image: null } }),
+    'GET /api/auth/me': ok({ user: me }),
+    'GET /api/users/me/profile': ok({ user: me, details, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email', 'google'] } }),
+    'PUT /api/users/me/profile': ok({ user: { ...me, name: 'Asha Verma', image: null }, details: { ...details, college: 'DDU', graduationYear: 2027 } }),
+    'PUT /api/users/me/preferences': ok({ role: 'Web Developer', hours: 8 }),
   });
   await screen.findByText('Welcome back, asha');
   click('Account');
-  click('Settings');
-  await screen.findByRole('heading', { level: 1, name: 'Settings' });
-  expect(screen.getByRole('button', { name: 'Save profile' }).disabled).toBe(true);
+  fireEvent.click(await screen.findByRole('button', { name: /^Your profile/ }));
+  await screen.findByRole('heading', { level: 1, name: 'asha' });
+  expect(window.location.pathname).toBe('/profile');
+  await screen.findByText('Nadiad');
+  screen.getByRole('link', { name: 'github.com/asha' });
+  screen.getByText('Email and password, Google');
+  screen.getByText('1 December 2026');
+  expect(screen.getAllByText('Not added').length).toBeGreaterThan(0);
+  expect(screen.queryByRole('button', { name: 'Change in Settings' })).toBeNull();
+
+  click('Edit profile');
   type('Your name', 'Asha Verma');
   click('Remove photo');
+  type('College or university', 'DDU');
+  type('Graduating in', '27');
+  click('Save profile');
+  expect((await screen.findByRole('alert')).textContent).toBe('Enter the year you graduate, like 2027.');
+  type('Graduating in', '2027');
+  type('Target job', ' Web Developer ');
+  type('Study time (hours a week)', '0');
+  click('Save profile');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Enter study time from 1 to 60 hours a week.'));
+  type('Study time (hours a week)', '8');
   click('Save profile');
   await screen.findByText('Profile saved.');
-  expect(sent('PUT /api/users/me/profile')).toEqual({ name: 'Asha Verma', image: null });
+  expect(sent('PUT /api/users/me/profile')).toEqual({
+    name: 'Asha Verma', image: null,
+    details: { phone: '', city: 'Nadiad', about: '', college: 'DDU', course: 'BCA', semester: '', graduationYear: 2027, linkedin: '', github: 'https://github.com/asha', portfolio: '' },
+  });
+  screen.getByText('DDU');
+  expect(sent('PUT /api/users/me/preferences')).toEqual({ role: 'Web Developer', hours: 8 });
+  screen.getByText('Aiming for Web Developer');
+  screen.getByText('8 hours a week');
   expect(document.querySelector('.avatar-btn img')).toBeNull();
+
+  // Settings no longer edits the profile.
+  click('Account');
+  click('Settings & privacy');
+  await screen.findByRole('heading', { level: 1, name: 'Settings' });
+  expect(screen.queryByLabelText('Your name')).toBeNull();
+  expect(screen.queryByLabelText('Target role')).toBeNull();
   click('Home');
   await screen.findByText('Welcome back, Asha Verma');
 });
@@ -595,7 +634,7 @@ test('opens the page in the address', async () => {
   renderApp({ ...loggedIn, 'GET /api/interviews': ok([]) });
   await screen.findByRole('heading', { level: 1, name: 'Results' });
   cleanup();
-  window.history.replaceState(null, '', '/profile');
+  window.history.replaceState(null, '', '/settings/');
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
   await screen.findByRole('heading', { level: 1, name: 'Settings' });
   expect(window.location.pathname).toBe('/settings');
@@ -627,4 +666,80 @@ test('opens the login and signup forms from their addresses, and sends unknown a
   renderApp(loggedIn);
   await screen.findByRole('heading', HOME);
   expect(window.location.pathname).toBe('/');
+});
+
+test('the profile panel shows the profile and the numbers, and opens pages', async () => {
+  const me = { ...user, name: 'Asha Patel', twoFactor: true, preferences: { role: 'Data Analyst', hours: 6 } };
+  const dashboard = {
+    ...emptyDashboard, resumes: 2,
+    history: [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }, { id: 3, title: 'Old job', score: 72, date: '2026-12-01' }],
+    progress: { percent: 25, next: 'Learn SQL joins' },
+    interviews: [{ id: 1, title: 'Web Intern', percent: 80, date: '2026-12-09' }],
+  };
+  const profile = { user: me, details: { city: 'Nadiad' }, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email'] } };
+  renderApp({ ...loggedIn, 'GET /api/auth/me': ok({ user: me }), 'GET /api/dashboard': ok(dashboard), 'GET /api/matches/9/gaps': ok({}), 'GET /api/resumes': ok([]), 'GET /api/users/me/profile': ok(profile) });
+  await screen.findByRole('heading', HOME);
+  expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull();
+
+  click('Account');
+  const panel = await screen.findByRole('dialog', { name: 'Your profile' });
+  screen.getByRole('heading', { level: 2, name: 'Asha Patel' });
+  screen.getByText('Data Analyst');
+  screen.getByText('Two-step verification on');
+  await screen.findByRole('button', { name: /72%\s*best match/ });
+  screen.getByRole('button', { name: /80%\s*best test/ });
+  screen.getByRole('button', { name: /25%\s*roadmap done/ });
+  screen.getByRole('button', { name: /My resumes\s*2 resumes/ });
+  // The city is 1 of the 10 details, and there is no photo.
+  screen.getByRole('button', { name: /Your profile\s*9% complete/ });
+  expect(screen.queryByText('Your next step')).toBeNull();
+  expect(panel.contains(document.activeElement)).toBe(true);
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull());
+
+  click('Account');
+  fireEvent.click(await screen.findByRole('button', { name: /My resumes/ }));
+  await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+  expect(window.location.pathname).toBe('/resumes');
+  expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull();
+});
+
+test('practises the weak skills again from a past test on the Results page', async () => {
+  const item = (skill, chosen) => ({ skill, question: `${skill} question?`, options: ['One', 'Two', 'Three', 'Four'], chosen, correct: 1, isCorrect: chosen === 1, explanation: 'Because.' });
+  const report = { id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50, items: [item('SQL', 0), item('Git', 1)], strengths: ['Git'], weak: ['SQL'] };
+  const practice = { id: 5, title: 'Junior Developer', status: 'in_progress', questions: [{ id: 9, skill: 'SQL', text: 'Practice question?', options: ['A1', 'B1', 'C1', 'D1'], chosen: null }] };
+  const replies = {
+    ...loggedIn,
+    'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50 }]),
+    'GET /api/interviews/4/report': ok(report),
+    'POST /api/interviews/4/retry': ok(practice),
+    'GET /api/interviews/5': ok(practice),
+  };
+  renderApp(replies);
+  await screen.findByRole('heading', HOME);
+  click('Results');
+  fireEvent.click(await screen.findByRole('button', { name: 'View' }));
+  await screen.findByRole('heading', { level: 1, name: 'Test result' });
+  screen.getByText('A new 10-question test on SQL only.');
+
+  click('Practise these again');
+  await screen.findByText('Practice question?');
+  expect(window.location.pathname).toBe('/interview');
+  expect(JSON.parse(sessionStorage.getItem('iv'))).toEqual({ id: 5 });
+  sessionStorage.clear();
+});
+
+test('hides "Practise these again" on a past test with no weak skills', async () => {
+  const report = { id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 1, percent: 100, items: [{ skill: 'Git', question: 'Q?', options: ['A', 'B', 'C', 'D'], chosen: 1, correct: 1, isCorrect: true, explanation: '' }], strengths: ['Git'], weak: [] };
+  renderApp({
+    ...loggedIn,
+    'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 1, percent: 100 }]),
+    'GET /api/interviews/4/report': ok(report),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Results');
+  fireEvent.click(await screen.findByRole('button', { name: 'View' }));
+  await screen.findByRole('heading', { level: 1, name: 'Test result' });
+  expect(screen.queryByRole('button', { name: 'Practise these again' })).toBeNull();
 });

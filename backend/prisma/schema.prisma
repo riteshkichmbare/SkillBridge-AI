@@ -31,8 +31,31 @@ model User {
   jobs       Job[]
   roadmaps   Roadmap[]
   interviews Interview[]
+  profile    Profile?
 
   @@map("users")
+}
+
+/// The personal details on the user's profile page. Every field is optional.
+/// Kept out of `users`, which Better Auth reads on every request.
+model Profile {
+  userId         Int      @id @map("user_id")
+  phone          String?  @db.VarChar(20)
+  city           String?  @db.VarChar(100)
+  about          String?  @db.VarChar(500)
+  college        String?  @db.VarChar(200)
+  course         String?  @db.VarChar(100)
+  /// Free text, like "Semester 5" or "Final year".
+  semester       String?  @db.VarChar(50)
+  graduationYear Int?     @map("graduation_year")
+  linkedin       String?  @db.VarChar(300)
+  github         String?  @db.VarChar(300)
+  portfolio      String?  @db.VarChar(300)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
 }
 
 // The tables below belong to Better Auth (core/auth.js). Keep the field names it expects.

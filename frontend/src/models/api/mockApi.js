@@ -33,7 +33,16 @@ export const mockApi = {
   enableTwoFactor: async () => { await wait(300); return { totpURI: 'otpauth://totp/SkillBridge%20AI:demo?secret=JBSWY3DPEHPK3PXP&issuer=SkillBridge+AI', backupCodes: ['demo1-code1', 'demo2-code2'] }; },
   forgot: async () => wait(300), logout: async () => {}, deleteAccount: async () => { Object.assign(db, { resumes: [], matches: [], roadmaps: [], interviews: [] }); },
   savePrefs: async p => { await wait(150); return p; },
-  saveProfile: async ({ name, image }) => { await wait(200); const u = Object.values(db.users)[0] || {}; Object.assign(u, { name }, image !== undefined && { image }); return { user: u }; },
+  saveProfile: async ({ name, image, details }) => {
+    await wait(200); const u = Object.values(db.users)[0] || {};
+    Object.assign(u, { name }, image !== undefined && { image });
+    db.details = { ...db.details, ...details };
+    return { user: u, details: db.details };
+  },
+  getProfile: async () => {
+    await wait(150); const u = Object.values(db.users)[0] || {};
+    return { user: u, details: db.details || {}, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email'] } };
+  },
   listResumes: async () => [...db.resumes],
   uploadResume: async (file) => { await wait(900); const r = { id: ++db.id, filename: file.name, confirmed: false, parsed: { education: ['B.Tech Computer Science, 2026'], experience: ['Intern, Data team (Jun\u2013Aug 2025): built ETL scripts in Python'], projects: ['Portfolio site built with React'], skills: [
       { name: 'Python', category: 'languages', evidence: 'built ETL scripts in Python' }, { name: 'SQL', category: 'databases', evidence: null },

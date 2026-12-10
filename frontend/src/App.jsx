@@ -7,6 +7,7 @@ import HomeView from './views/pages/HomeView';
 import InterviewView from './views/pages/InterviewView';
 import MatchView from './views/pages/MatchView';
 import ResetPasswordView from './views/pages/ResetPasswordView';
+import ProfileView from './views/pages/ProfileView';
 import ResultsView from './views/pages/ResultsView';
 import ResumesView from './views/pages/ResumesView';
 import RoadmapView from './views/pages/RoadmapView';
@@ -30,6 +31,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'results' && <ResultsView go={go} />}
+      {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
     </Layout>
   );

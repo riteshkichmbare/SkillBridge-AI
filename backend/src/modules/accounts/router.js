@@ -84,9 +84,70 @@ const PreferencesBody = z.object(
 // The browser shrinks photos to 256 pixels before sending them, so 90 KB is plenty (the server takes at most 100 KB of JSON).
 const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
 
+// An optional text field: blank means "not added" and is saved as null.
+const optionalText = (label, max) =>
+  z
+    .string(`Enter your ${label}.`)
+    .trim()
+    .max(max, `Use at most ${max} characters for your ${label}.`)
+    .transform((value) => value || null)
+    .nullable()
+    .optional()
+
+// A web address. "github.com/asha" gets https:// in front. Only http and https are kept, so a link can never run script.
+const optionalLink = (label) =>
+  z
+    .string(`Enter your ${label} address.`)
+    .trim()
+    .max(300, `Use at most 300 characters for your ${label} address.`)
+    .transform((value) => (value && !/^[a-z][a-z0-9+.-]*:/i.test(value) ? `https://${value}` : value))
+    .refine((value) => {
+      if (!value) return true
+      try {
+        const url = new URL(value)
+        return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.')
+      } catch {
+        return false
+      }
+    }, `Enter a valid ${label} address.`)
+    .transform((value) => value || null)
+    .nullable()
+    .optional()
+
+const DETAILS = ['phone', 'city', 'about', 'college', 'course', 'semester', 'graduationYear', 'linkedin', 'github', 'portfolio']
+
+const DetailsBody = z.object(
+  {
+    phone: optionalText('phone number', 20).refine(
+      (value) => !value || /^\+?[0-9][0-9 ()-]{6,18}$/.test(value),
+      'Enter a valid phone number.',
+    ),
+    city: optionalText('city', 100),
+    about: optionalText('about me', 500),
+    college: optionalText('college', 200),
+    course: optionalText('course', 100),
+    semester: optionalText('year or semester', 50),
+    graduationYear: z
+      .int('Enter the year you graduate, like 2027.')
+      .min(1950, 'Enter the year you graduate, like 2027.')
+      .max(2100, 'Enter the year you graduate, like 2027.')
+      .nullable()
+      .optional(),
+    linkedin: optionalLink('LinkedIn'),
+    github: optionalLink('GitHub'),
+    portfolio: optionalLink('portfolio'),
+  },
+  'Enter your details.',
+)
+
+/** The profile details as the app reads them: every field, null when not added. */
+const detailsToJson = (profile) => Object.fromEntries(DETAILS.map((key) => [key, profile?.[key] ?? null]))
+
 const ProfileBody = z.object(
   {
     name: z.string('Enter your name.').trim().min(1, 'Enter your name.').max(100, 'Use at most 100 characters for your name.'),
+    // Leave it out to keep the details as they are.
+    details: DetailsBody.optional(),
     // Leave it out to keep the photo, or send null to remove it.
     image: z
       .string('Choose a PNG, JPEG or WebP photo.')
@@ -178,14 +239,35 @@ export function accountsRouter() {
     res.json(userToJson(user).preferences)
   })
 
-  // The name and photo shown in the app. The photo is stored as a data address, so no file is kept.
-  router.put('/users/me/profile', requireUser, async (req, res) => {
-    const { name, image } = validate(ProfileBody, req.body)
-    const user = await db.user.update({
+  // Everything on the profile page: the user, their details and facts about the account.
+  router.get('/users/me/profile', requireUser, async (req, res) => {
+    const user = await db.user.findUnique({
       where: { id: req.user.id },
-      data: image === undefined ? { name } : { name, image },
+      include: { profile: true, accounts: { select: { providerId: true } } },
     })
-    res.json({ user: userToJson(user) })
+    res.json({
+      user: userToJson(user),
+      details: detailsToJson(user.profile),
+      account: {
+        memberSince: user.createdAt.toISOString().slice(0, 10),
+        emailConfirmed: user.emailVerified,
+        // "credential" is the email and password login.
+        logins: [...new Set(user.accounts.map(({ providerId }) => (providerId === 'credential' ? 'email' : providerId)))].sort(),
+      },
+    })
+  })
+
+  // The name and photo shown in the app, and the profile details. The photo is stored as a data address, so no file is kept.
+  router.put('/users/me/profile', requireUser, async (req, res) => {
+    const { name, image, details } = validate(ProfileBody, req.body)
+    const userId = req.user.id
+    const [user, profile] = await db.$transaction([
+      db.user.update({ where: { id: userId }, data: image === undefined ? { name } : { name, image } }),
+      details
+        ? db.profile.upsert({ where: { userId }, create: { userId, ...details }, update: details })
+        : db.profile.findUnique({ where: { userId } }),
+    ])
+    res.json({ user: userToJson(user), details: detailsToJson(profile) })
   })
 
   // Removes the user's files and everything in the database that belongs to them (S4).

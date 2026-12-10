@@ -14,6 +14,7 @@ export const realApi = {
   disableTwoFactor: password => http('POST', '/auth/two-factor/disable', password ? { password } : {}),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p), saveProfile: b => http('PUT', '/users/me/profile', b),
+  getProfile: () => http('GET', '/users/me/profile'),
   listResumes: () => http('GET', '/resumes'), uploadResume: f => { const d = new FormData(); d.append('file', f); return http('POST', '/resumes', d); },
   saveResume: (id, b) => http('PUT', `/resumes/${id}`, b), deleteResume: id => http('DELETE', `/resumes/${id}`),
   searchJobs: (q, beginner) => http('GET', `/job-search?${new URLSearchParams({ q, ...(beginner && { beginner: true }) })}`),

@@ -200,6 +200,58 @@ test('changes the name and photo, and removes the photo', async () => {
   expect((await browser.get('/api/auth/me')).body.user).toMatchObject({ name: 'Asha', image: null })
 })
 
+test('the profile page shows and saves the personal details', async () => {
+  const browser = request.agent(app)
+  await signUp(browser, account.email, account.password)
+  const empty = {
+    phone: null, city: null, about: null, college: null, course: null, semester: null,
+    graduationYear: null, linkedin: null, github: null, portfolio: null,
+  }
+  const first = await browser.get('/api/users/me/profile')
+  expect(first.status).toBe(200)
+  expect(first.body).toEqual({
+    user,
+    details: empty,
+    account: { memberSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), emailConfirmed: true, logins: ['email'] },
+  })
+
+  const save = (details) => browser.put('/api/users/me/profile').send({ name: 'Asha Verma', details })
+  const details = {
+    phone: ' +91 98765 43210 ', city: 'Nadiad', about: 'I like data.', college: 'Dharmsinh Desai University',
+    course: 'BCA', semester: 'Semester 5', graduationYear: 2027,
+    linkedin: 'linkedin.com/in/asha', github: 'https://github.com/asha', portfolio: '',
+  }
+  const saved = await save(details)
+  expect(saved.status).toBe(200)
+  expect(saved.body.details).toEqual({
+    ...details, phone: '+91 98765 43210', linkedin: 'https://linkedin.com/in/asha', portfolio: null,
+  })
+  expect((await browser.get('/api/users/me/profile')).body.details).toEqual(saved.body.details)
+
+  // Fields left out keep their value, and saving the name alone keeps every detail.
+  expect((await save({ city: 'Ahmedabad' })).body.details).toMatchObject({ city: 'Ahmedabad', college: 'Dharmsinh Desai University' })
+  expect((await browser.put('/api/users/me/profile').send({ name: 'Asha' })).body.details.course).toBe('BCA')
+
+  // Only real web links are kept, so a link on the page can never run script.
+  for (const [field, value, detail] of [
+    ['github', 'javascript:alert(1)', 'Enter a valid GitHub address.'],
+    ['portfolio', 'data:text/html,hi', 'Enter a valid portfolio address.'],
+    ['linkedin', 'not a link', 'Enter a valid LinkedIn address.'],
+    ['phone', '12ab', 'Enter a valid phone number.'],
+    ['graduationYear', 1900, 'Enter the year you graduate, like 2027.'],
+    ['graduationYear', '2027', 'Enter the year you graduate, like 2027.'],
+    ['about', 'x'.repeat(501), 'Use at most 500 characters for your about me.'],
+  ]) {
+    const reply = await save({ [field]: value })
+    expect([field, value, reply.status, reply.body.detail]).toEqual([field, value, 422, detail])
+  }
+  expect((await request(app).get('/api/users/me/profile')).status).toBe(401)
+
+  // Deleting the account deletes the details too.
+  await browser.delete('/api/users/me')
+  expect(await db.profile.count()).toBe(0)
+})
+
 test('preferences cannot be set through Better Auth', async () => {
   const browser = request.agent(app)
   await signUp(browser, account.email, account.password)

@@ -68,13 +68,43 @@ em { font-style: normal; color: var(--pri) }
 .avatar-btn { all: unset; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--pri); color: var(--on-pri); font: 700 1rem var(--head); transition: box-shadow .15s }
 .avatar-btn:hover, .avatar-btn[aria-expanded=true] { box-shadow: 0 0 0 3px var(--pri-soft) }
 .avatar-btn:focus-visible { outline: 2px solid var(--pri); outline-offset: 3px }
-.profile-pop { position: absolute; right: 0; top: calc(100% + .6rem); z-index: 40; min-width: 240px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: .4rem; animation: pop-in .14s ease-out }
-.profile-who { display: grid; padding: .6rem .75rem .7rem; margin-bottom: .3rem; border-bottom: 1px solid var(--line); line-height: 1.35 }
-.profile-who b { font: 700 1rem var(--head); text-transform: capitalize }
-.profile-pop > button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .6rem; width: 100%; padding: .55rem .75rem; border-radius: 10px; font-size: .95rem; color: var(--ink) }
-.profile-pop > button:hover, .profile-pop > button:focus-visible { background: var(--surf2) }
-.profile-pop > .danger-item { color: var(--bad) }
-@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) } }
+/* Profile panel: slides in from the right. It stays on the page while closed, hidden, so it can slide out too. */
+.pp-layer { position: fixed; inset: 0; z-index: 55; visibility: hidden; transition: visibility 0s .3s }
+.pp-layer.open { visibility: visible; transition: none }
+.pp-scrim { position: absolute; inset: 0; background: rgb(8 22 58 / 40%); opacity: 0; transition: opacity .3s ease }
+.pp-layer.open .pp-scrim { opacity: 1 }
+.pp { position: absolute; top: 0; right: 0; bottom: 0; width: min(370px, 90vw); display: flex; flex-direction: column; background: var(--surf); box-shadow: -18px 0 40px -12px rgb(15 26 51 / 28%); overflow-y: auto; overscroll-behavior: contain; transform: translateX(100%); transition: transform .3s cubic-bezier(.32, .72, 0, 1) }
+.pp-layer.open .pp { transform: none }
+.pp button { all: unset; box-sizing: border-box; cursor: pointer }
+.pp button:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px }
+.pp .pp-close { position: absolute; top: .8rem; right: .8rem; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--mute) }
+.pp .pp-close:hover { background: var(--surf2); color: var(--ink) }
+.pp-head { padding: 1.9rem 1.5rem 1.3rem; border-bottom: 1px solid var(--line) }
+.pp-photo { position: relative; width: 84px; height: 84px; margin-bottom: 1rem }
+.avatar-lg { width: 84px; height: 84px; font: 700 2.1rem var(--head); background: var(--pri); color: var(--on-pri); box-shadow: 0 0 0 3px var(--surf), 0 0 0 4px var(--line) }
+.pp .pp-edit { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--surf); background: var(--pri); color: var(--on-pri) }
+.pp .pp-edit:hover { background: var(--pri-hover) }
+.pp-name { margin: 0; font: 800 1.45rem/1.2 var(--head); color: var(--ink); text-transform: capitalize; overflow-wrap: anywhere }
+.pp-role { margin: .4rem 0 0; color: var(--ink); line-height: 1.4 }
+.pp .pp-goal { margin-top: .4rem; color: var(--pri); font-weight: 600 }
+.pp-mail { margin: .3rem 0 0; color: var(--mute); font-size: .92rem; overflow-wrap: anywhere }
+.pp-safe { display: inline-flex; align-items: center; gap: .35rem; margin: .7rem 0 0; color: var(--ok); font-size: .85rem; font-weight: 600 }
+.pp-numbers { padding: .8rem .9rem .9rem; border-bottom: 1px solid var(--line) }
+.pp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem }
+.pp-stats button { display: grid; gap: .1rem; padding: .55rem .3rem; border-radius: var(--r); text-align: center }
+.pp-stats button:hover { background: var(--surf2) }
+.pp-stats b { font: 800 1.3rem var(--head); color: var(--pri); font-variant-numeric: tabular-nums }
+.pp-stats span { font-size: .78rem; color: var(--mute) }
+.pp .pp-more { display: inline-flex; align-items: center; gap: .35rem; margin: .5rem .6rem 0; font-weight: 700; color: var(--ink) }
+.pp .pp-more:hover { color: var(--pri) }
+.pp-links, .pp-foot { display: grid; padding: .6rem .75rem }
+.pp-links button, .pp-foot button { display: flex; align-items: center; gap: .85rem; padding: .8rem .75rem; border-radius: var(--r); color: var(--ink) }
+.pp-links button { font: 700 1.08rem var(--head) }
+.pp-links button:hover, .pp-foot button:hover { background: var(--surf2) }
+.pp-links button[aria-current=page] { background: var(--pri-soft); color: var(--pri) }
+.pp-links small { margin-left: auto; font: 500 .82rem var(--sans); color: var(--mute) }
+.pp-foot { margin-top: auto; border-top: 1px solid var(--line); font-weight: 600 }
+.pp-foot .danger-item { color: var(--bad) }
 .avatar-img, .avatar-letter { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover }
 .avatar-xl { width: 112px; height: 112px; font: 700 2.8rem var(--head); background: var(--pri); color: var(--on-pri); box-shadow: 0 0 0 4px var(--surf), 0 0 0 5px var(--line) }
 
@@ -697,3 +727,37 @@ html:has(.home) { scroll-behavior: smooth }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .8em; color: #555 }
   main { padding: 0 !important; max-width: none !important }
 }
+
+/* Your profile page */
+.pf-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 1.6rem; align-items: center; margin: 0 0 1rem; padding: 2rem; border-radius: var(--r-xl); background: linear-gradient(120deg, var(--pri-deep), #173a8a); color: #fff; box-shadow: var(--shadow-lg) }
+.pf-hero .avatar-xl { box-shadow: 0 0 0 4px rgb(255 255 255 / 18%) }
+.pf-eyebrow { margin: 0; color: #9fb6ec; font: 650 .76rem var(--sans); letter-spacing: .06em; text-transform: uppercase }
+.pf-who h1 { margin: .25rem 0 0; color: #fff; font-size: clamp(1.6rem, 3vw, 2.2rem); text-transform: capitalize; overflow-wrap: anywhere }
+.pf-goal { display: inline-flex; align-items: center; gap: .4rem; margin: .7rem 0 0; padding: .3rem .8rem; border-radius: 999px; background: rgb(255 255 255 / 12%); font-size: .92rem; font-weight: 600 }
+.pf-mail { margin: .55rem 0 0; color: #c9d6f5; overflow-wrap: anywhere }
+.pf-side { display: grid; gap: .55rem; min-width: 200px }
+.pf-complete { margin: 0; color: #dbe5fb; font-size: .9rem; font-weight: 600 }
+.pf-side .bar { background: rgb(255 255 255 / 16%) }
+.pf-side .bar i { background: #fff }
+.pf-hero .pf-edit { justify-content: center; margin-top: .3rem; background: #fff; border-color: #fff; color: var(--pri-deep) }
+.pf-hero .pf-edit:hover:not(:disabled) { background: var(--pri-soft); border-color: var(--pri-soft); box-shadow: none }
+.pf-msg { margin: 0 0 .6rem; color: var(--ok); font-weight: 600 }
+.pf-msg:empty { display: none }
+.pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem }
+.pf-grid .card { margin: 0 }
+.pf-wide { grid-column: 1 / -1 }
+.pf-about { margin: .5rem 0 0; line-height: 1.65; white-space: pre-line }
+.pf-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.4rem; margin: .6rem 0 0 }
+.pf-facts dt { margin-bottom: .15rem; color: var(--mute); font-size: .85rem }
+.pf-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere }
+.pf-facts a { color: var(--pri) }
+.pf .pf-change { margin-top: 1.1rem }
+.pf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem }
+.pf-full { grid-column: 1 / -1 }
+.pf-actions { position: sticky; bottom: 0; z-index: 5; padding: 1rem 0 .4rem; background: linear-gradient(rgb(244 246 251 / 0%), var(--bg) 40%) }
+@media (max-width: 760px) {
+  .pf-hero { grid-template-columns: 1fr; justify-items: start; gap: 1.1rem; padding: 1.5rem }
+  .pf-side { width: 100% }
+  .pf-grid, .pf-fields { grid-template-columns: 1fr }
+}
+@media (max-width: 420px) { .pf-facts { grid-template-columns: 1fr } }

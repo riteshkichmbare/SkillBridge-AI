@@ -9,10 +9,11 @@ export const PATHS = {
   interview: '/interview',
   results: '/results',
   settings: '/settings',
+  profile: '/profile',
 };
 
 // Other addresses that open a page.
-const ALIASES = { '/profile': 'settings', '/home': 'home' };
+const ALIASES = { '/home': 'home' };
 
 // Forms for visitors who are not logged in.
 export const AUTH_PATHS = { login: '/login', signup: '/signup' };

@@ -3,6 +3,7 @@ import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icon';
 import ScoreChart from '../components/ScoreChart';
 import { displayName } from '../../models/authModel';
+import { dashboardModel } from '../../models/dashboardModel';
 import { progressModel } from '../../models/progressModel';
 import { Chip, Empty, Err, Meter, PageHeader, Progress, StatTile, tone } from '../components/ui';
 
@@ -133,13 +134,7 @@ function Improvement({ data }) {
 
 // One suggestion: the next thing that moves the user forward.
 function NextStep({ data, go }) {
-  const [text, action, page] = !data.history.length
-    ? ['Match your resume with a real job to see your score and your skill gaps.', 'Start a job match', 'match']
-    : data.progress.next
-      ? [`Next on your roadmap: ${data.progress.next}`, 'Continue my roadmap', 'roadmap']
-      : !data.progress.percent
-        ? ['Turn your skill gaps into a week-by-week learning plan.', 'Plan my learning', 'roadmap']
-        : ['Check what you have learned with a 10-question practice test.', 'Take a practice test', 'interview'];
+  const { text, action, page } = dashboardModel.nextStep(data);
   return (
     <div className="next-step">
       <span className="next-icon"><Icon name="bolt" size={22} /></span>

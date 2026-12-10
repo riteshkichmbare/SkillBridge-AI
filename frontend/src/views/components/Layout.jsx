@@ -27,7 +27,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
 
   const commands = [
     ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
-    { label: 'Go to Settings', icon: 'user', hint: page === 'settings' ? 'You are here' : '', run: () => goTo('settings') },
+    { label: 'Go to Your profile', icon: 'user', hint: page === 'profile' ? 'You are here' : '', run: () => goTo('profile') },
+    { label: 'Go to Settings', icon: 'lock', hint: page === 'settings' ? 'You are here' : '', run: () => goTo('settings') },
     { label: 'Log out', icon: 'logout', run: onLogout },
   ];
 
@@ -47,7 +48,7 @@ export default function Layout({ page, go, onLogout, user, children }) {
           </nav>
           <div className="mast-tools">
             <button className="tool-btn" aria-label="Quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="search" size={18} /></button>
-            <ProfileMenu user={user} onSettings={() => goTo('settings')} onLogout={onLogout} />
+            <ProfileMenu user={user} page={page} onGo={goTo} onLogout={onLogout} />
             <button className="topnav-menu" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>
               Menu <Icon name={open ? 'x' : 'menu'} size={18} />
             </button>
