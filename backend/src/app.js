@@ -1,5 +1,6 @@
 import cookieParser from 'cookie-parser'
 import express from 'express'
+import helmet from 'helmet'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './core/auth.js'
 import { handleError, HttpError } from './core/errors.js'
@@ -33,6 +34,11 @@ function betterAuthRoutes() {
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  // Standard browser protections on every answer. The API only sends JSON and redirects,
+  // so its content policy allows nothing to load or run, and no other site may frame it.
+  app.use(helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  }))
   // Before express.json, because Better Auth reads the request body itself.
   app.use(betterAuthRoutes())
   app.use(express.json())

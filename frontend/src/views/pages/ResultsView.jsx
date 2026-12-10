@@ -30,11 +30,18 @@ export default function ResultsView({ go }) {
           <ScoreChart name="Test score" points={[...c.results].reverse().map(r => ({ key: r.id, label: r.title, date: r.date, value: r.percent }))} />
         </div>
       )}
+      {c.results?.length === 1 && (
+        <div className="card">
+          <h2 className="card-title"><Icon name="trophy" />Test scores over time</h2>
+          <p className="lede-small">Your first test score is {c.results[0].percent}%. Finish another test to see a chart of how your score changes.</p>
+          <button className="btn ghost" onClick={() => go('interview')}>Take another test<Icon name="arrow" size={18} /></button>
+        </div>
+      )}
       <div className="card">
         {c.results?.length ? (
           <div className="tbl">
             <table>
-              <thead><tr><th>Date</th><th>Job</th><th>Score</th><th /></tr></thead>
+              <thead><tr><th>Date</th><th>Job</th><th>Score</th><th><span className="sr-only">Open</span></th></tr></thead>
               <tbody>
                 {c.results.map(r => (
                   <tr key={r.id}>

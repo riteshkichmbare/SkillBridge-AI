@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CommandBar from './CommandBar';
+import ErrorBoundary, { CrashMessage } from './ErrorBoundary';
 import Icon from './Icon';
 import Logo from './Logo';
 import NotificationBell from './NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import SiteFooter from './SiteFooter';
+import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import Toaster from './Toaster';
 
@@ -24,6 +26,22 @@ export default function Layout({ page, go, onLogout, user, children }) {
   const [jump, setJump] = useState(false);
   // Changes when the footer starts a job search, so the Job match page opens fresh even if it is already open.
   const [visit, setVisit] = useState(0);
+  // After opening another page, keyboard and screen reader users start at its heading,
+  // and hear its name, instead of being left on the menu button they pressed.
+  const main = useRef(null);
+  const opened = useRef(false);
+  const focusPage = () => {
+    const target = main.current?.querySelector('h1') || main.current;
+    if (!target) return;
+    if (target !== main.current) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!opened.current) { opened.current = true; return; }
+    const timer = setTimeout(focusPage);
+    return () => clearTimeout(timer);
+  }, [page, visit]);
+
   const goTo = key => {
     setOpen(false);
     go(key);
@@ -56,10 +74,11 @@ export default function Layout({ page, go, onLogout, user, children }) {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); focusPage(); }}>Skip to main content</a>
       <header className="topnav">
         <div className="topbar">
           <button className="topnav-brand" aria-label="SkillBridge AI home" onClick={() => goTo('home')}>
-            <Logo /> SkillBridge <span>AI</span>
+            <Logo alt="" /> SkillBridge <span>AI</span>
           </button>
           <nav id="main-menu" aria-label="Main" className={open ? 'open' : ''}>
             {NAV.map(([key, label, icon]) => (
@@ -78,7 +97,25 @@ export default function Layout({ page, go, onLogout, user, children }) {
           </div>
         </div>
       </header>
-      <main key={`${page}-${visit}`} className={page === 'home' ? 'full' : 'page'}>{children}</main>
+      {/* Only on paper and in a saved PDF: whose report it is, and when it was saved. */}
+      <div className="print-head" aria-hidden="true">
+        <b>SkillBridge AI</b>
+        <span>{displayName(user)}{user?.email ? ` · ${user.email}` : ''}</span>
+        <span>Saved on {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+      </div>
+      <main ref={main} id="main" tabIndex={-1} key={`${page}-${visit}`} className={page === 'home' ? 'full' : 'page'}>
+        {/* A crash on one page shows a message there; the menu keeps working. Opening another page starts afresh. */}
+        <ErrorBoundary fallback={({ error, reset }) => (
+          <CrashMessage error={error} text="This page stopped working. Your saved work is safe. Try again, or open another page.">
+            <button className="btn" onClick={reset}><Icon name="retry" size={18} />Try again</button>
+            <button className="btn ghost" onClick={() => goTo(page === 'dashboard' ? 'home' : 'dashboard')}>
+              <Icon name={page === 'dashboard' ? 'home' : 'dashboard'} size={18} />Go to {page === 'dashboard' ? 'Home' : 'Dashboard'}
+            </button>
+          </CrashMessage>
+        )}>
+          {children}
+        </ErrorBoundary>
+      </main>
       <SiteFooter user open={openFromFooter} onSearch={search} onLegal={goTo} />
       <button className="fab no-print" aria-label="Open quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="spark" size={22} /></button>
       <CommandBar open={jump} setOpen={setJump} commands={commands} />

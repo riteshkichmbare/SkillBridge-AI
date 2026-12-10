@@ -35,7 +35,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
 
       <div className="home-wrap foot-main">
         <div className="foot-brand">
-          <span className="foot-logo"><Logo /> SkillBridge <span>AI</span></span>
+          <span className="foot-logo"><Logo alt="" /> SkillBridge <span>AI</span></span>
           <p>Resume scores, job matches, week-by-week roadmaps and mock interviews for students and freshers, <em>at your own pace.</em></p>
           <p className="foot-note"><Icon name="shield" size={18} /> A learning guide, not a recruiter. Its scores are not a hiring decision or a promise of a job.</p>
           {SUPPORT_EMAIL && (

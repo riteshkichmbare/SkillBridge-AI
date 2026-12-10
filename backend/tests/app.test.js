@@ -10,6 +10,19 @@ test('health', async () => {
   expect(response.body).toEqual({ status: 'ok' })
 })
 
+test('every answer carries the standard security headers', async () => {
+  for (const path of ['/api/health', '/api/no-such-page']) {
+    const { headers } = await request(app).get(path)
+    expect(headers['content-security-policy']).toBe("default-src 'none';frame-ancestors 'none'")
+    expect(headers['x-content-type-options']).toBe('nosniff')
+    expect(headers['x-frame-options']).toBe('SAMEORIGIN')
+    expect(headers['strict-transport-security']).toMatch(/max-age=\d+/)
+    expect(headers['referrer-policy']).toBe('no-referrer')
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin')
+    expect(headers['x-powered-by']).toBeUndefined()
+  }
+})
+
 test.each([
   ['get', '/api/resumes'],
   ['post', '/api/resumes'],

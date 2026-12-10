@@ -37,18 +37,18 @@ export default function CommandBar({ open, setOpen, commands }) {
       <div className="kbar" role="dialog" aria-modal="true" aria-label="Quick jump" onKeyDown={onKey}>
         <div className="kbar-search">
           <Icon name="search" size={20} />
-          <input ref={input} value={query} onChange={e => { setQuery(e.target.value); setAt(0); }} placeholder="Where do you want to go?" aria-label="Search pages and actions" role="combobox" aria-expanded="true" aria-controls="kbar-list" />
+          <input ref={input} value={query} onChange={e => { setQuery(e.target.value); setAt(0); }} placeholder="Where do you want to go?" aria-label="Search pages and actions" role="combobox" aria-expanded="true" aria-controls="kbar-list" aria-autocomplete="list" aria-activedescendant={shown.length ? `kbar-${at}` : undefined} />
         </div>
         <ul id="kbar-list" role="listbox">
           {shown.map((c, i) => (
-            <li key={c.label}>
-              <button role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onClick={() => run(c)}>
+            <li key={c.label} role="none">
+              <button id={`kbar-${i}`} role="option" aria-selected={i === at} tabIndex={-1} onMouseEnter={() => setAt(i)} onClick={() => run(c)}>
                 <Icon name={c.icon} size={18} />{c.label}{c.hint && <span className="kbar-hint">{c.hint}</span>}
               </button>
             </li>
           ))}
-          {!shown.length && <li className="kbar-empty">Nothing matches “{query}”.</li>}
         </ul>
+        {!shown.length && <p className="kbar-empty" role="status">Nothing matches “{query}”.</p>}
         <div className="kbar-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></div>
       </div>
     </div>

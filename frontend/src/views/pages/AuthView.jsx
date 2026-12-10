@@ -22,12 +22,12 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
     <div className="auth-split">
       <aside className="auth-brand" aria-hidden="true">
         <div className="auth-brand-in">
-          <span className="auth-brand-name"><Logo /> SkillBridge AI</span>
+          <span className="auth-brand-name"><Logo alt="" /> SkillBridge AI</span>
           <p className="auth-quote">Build skills.<br />Unlock opportunities.</p>
           <ul>{PERKS.map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
         </div>
       </aside>
-    <div className="auth">
+    <main className="auth">
       <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillBridge AI home" title="Home"><Logo /></button></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
@@ -94,7 +94,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
           {mode !== 'login' && <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>}
         </p>
       </form>
-    </div>
+    </main>
     </div>
   );
 }

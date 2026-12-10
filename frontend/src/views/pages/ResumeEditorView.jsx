@@ -18,7 +18,7 @@ export default function ResumeEditorView({ resume, onDone, go }) {
         <h2 className="card-title"><Icon name="spark" />Skills</h2>
         <div className="tbl">
           <table>
-            <thead><tr><th>Skill</th><th>Category</th><th>Evidence</th><th /></tr></thead>
+            <thead><tr><th>Skill</th><th>Category</th><th>Evidence</th><th><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>
               {skills.map((s, i) => (
                 <tr key={i}>

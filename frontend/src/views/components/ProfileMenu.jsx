@@ -35,7 +35,7 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
       {createPortal(
         <div className={`pp-layer no-print${c.open ? ' open' : ''}`} aria-hidden={!c.open} inert={!c.open}>
           <div className="pp-scrim" onClick={c.close} />
-          <aside ref={c.panel} className="pp" role="dialog" aria-modal="true" aria-label="Your profile">
+          <div ref={c.panel} className="pp" role="dialog" aria-modal="true" aria-label="Your profile">
             <button className="pp-close" aria-label="Close profile" onClick={c.close}><Icon name="x" size={20} /></button>
 
             <div className="pp-head">
@@ -75,7 +75,7 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
               <button className="danger-item" onClick={() => pick(onLogout)}><Icon name="logout" size={19} />Log out</button>
             </div>
 
-          </aside>
+          </div>
         </div>,
         document.body,
       )}

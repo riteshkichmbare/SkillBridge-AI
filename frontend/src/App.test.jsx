@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import ErrorBoundary, { CrashMessage } from './views/components/ErrorBoundary';
 import App from './App';
 import { resumeModel } from './models/resumeModel';
 import { roadmapModel } from './models/roadmapModel';
@@ -509,6 +510,30 @@ test('charts match and test scores over time in Your progress, oldest first', as
   expect(document.querySelector('.chart-tip').textContent).toBe('40%Junior Developer2026-12-01');
 });
 
+test('with one score so far, Your progress shows it and says how to see the change', async () => {
+  const history = [{ id: 1, title: 'Junior Developer', score: 40, date: '2026-12-01' }];
+  const interviews = [{ id: 7, title: 'Junior Developer', percent: 30, date: '2026-12-02' }];
+  renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history, interviews }) });
+  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  await screen.findByText('Your first match score. Update your resume and match again to see how it changes.');
+  screen.getByText('Your first test score. Take another test to see if it goes up.');
+  expect([...document.querySelectorAll('.imp-change')].map(e => e.textContent)).toEqual(['40%', '30%']);
+  click('Take another test');
+  expect(window.location.pathname).toBe('/interview');
+});
+
+test('Results asks for a second test before it can chart the scores', async () => {
+  renderApp({
+    ...loggedIn,
+    'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50 }]),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Results');
+  await screen.findByText('Your first test score is 50%. Finish another test to see a chart of how your score changes.');
+  expect(document.querySelector('.chart')).toBeNull();
+});
+
 test('practises the weak skills again from the score page, and saves the report as a PDF', async () => {
   const item = (n, chosen) => ({ skill: 'SQL', question: `Question ${n}?`, options: ['One', 'Two', 'Three', 'Four'], chosen, correct: 1, isCorrect: chosen === 1, explanation: `Because ${n}` });
   const report = { id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 0, total: 1, percent: 0, items: [item(1, 0)], strengths: [], weak: ['SQL'] };
@@ -531,6 +556,10 @@ test('practises the weak skills again from the score page, and saves the report 
   click('Save as PDF');
   expect(print).toHaveBeenCalled();
   expect(document.title).toBe(title);
+  // The saved PDF starts with whose report it is and when it was saved; the menu is left out.
+  const head = document.querySelector('.print-head');
+  expect(head.textContent).toContain(user.email);
+  expect(head.textContent).toMatch(/Saved on \d{1,2} \w+ \d{4}/);
 
   screen.getByText('A new 10-question test on SQL only.');
   click('Practise these again');
@@ -884,4 +913,60 @@ test('hides "Practise these again" on a past test with no weak skills', async ()
   fireEvent.click(await screen.findByRole('button', { name: 'View' }));
   await screen.findByRole('heading', { level: 1, name: 'Test result' });
   expect(screen.queryByRole('button', { name: 'Practise these again' })).toBeNull();
+});
+
+test('a page that crashes shows "Something went wrong" and the menu keeps working', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  // Broken data from the server makes the Dashboard crash.
+  renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: null }) });
+  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  await screen.findByRole('heading', { name: 'Something went wrong' });
+  screen.getByText(/This page stopped working. Your saved work is safe./);
+  screen.getByRole('button', { name: 'Try again' });
+  screen.getByRole('button', { name: 'Account' });
+  click('Go to Home');
+  await screen.findByRole('heading', HOME);
+  expect(screen.queryByRole('heading', { name: 'Something went wrong' })).toBeNull();
+  quiet.mockRestore();
+});
+
+test('the whole app shows a message instead of a blank screen when something outside the pages crashes', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  let broken = true;
+  const Part = () => { if (broken) throw new Error('Broken on purpose'); return <p>Working again</p>; };
+  render(
+    <ErrorBoundary fallback={({ error, reset }) => <CrashMessage error={error} text="It stopped."><button onClick={reset}>Try again</button></CrashMessage>}>
+      <Part />
+    </ErrorBoundary>,
+  );
+  screen.getByRole('heading', { name: 'Something went wrong' });
+  screen.getByText('Broken on purpose');
+  broken = false;
+  click('Try again');
+  screen.getByText('Working again');
+  quiet.mockRestore();
+});
+
+test('keyboard users can skip the menu, and start at the heading of each page they open', async () => {
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
+  await screen.findByRole('heading', HOME);
+  click('Resumes');
+  const heading = await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+  await waitFor(() => expect(document.activeElement).toBe(heading));
+  screen.getByRole('button', { name: 'Account' }).focus();
+  fireEvent.click(screen.getByRole('link', { name: 'Skip to main content' }));
+  expect(document.activeElement).toBe(heading);
+});
+
+test('quick jump tells screen readers which option is chosen', async () => {
+  renderApp(loggedIn);
+  await screen.findByRole('heading', HOME);
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const box = await screen.findByRole('combobox', { name: 'Search pages and actions' });
+  const options = within(document.getElementById('kbar-list')).getAllByRole('option');
+  expect(box.getAttribute('aria-activedescendant')).toBe(options[0].id);
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  expect(box.getAttribute('aria-activedescendant')).toBe(options[1].id);
+  expect(options[1].getAttribute('aria-selected')).toBe('true');
 });
