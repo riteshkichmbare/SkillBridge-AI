@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
 import { resumeModel } from './models/resumeModel';
@@ -442,6 +442,7 @@ test('the home page opens the right pages once logged in', async () => {
 test('jumps between pages with Ctrl+K', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
   await screen.findByRole('heading', HOME);
+  await act(async () => {}); // Let the page finish starting, so the shortcut is listening.
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
   fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }), { target: { value: 'resum' } });
   fireEvent.keyDown(screen.getByRole('dialog', { name: 'Quick jump' }), { key: 'Enter' });
@@ -570,4 +571,60 @@ test('searches for jobs from the home page, and opens Job match with the results
   await screen.findByRole('heading', { level: 1, name: 'Job match' });
   await screen.findByText('Junior Data Analyst');
   expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
+});
+
+test('every page has its own address, and Back and Forward work', async () => {
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
+  await screen.findByRole('heading', HOME);
+  const pages = { Dashboard: '/dashboard', Resumes: '/resumes', 'Job match': '/match', Roadmap: '/roadmap', Interview: '/interview', Results: '/results' };
+  for (const [button, path] of Object.entries(pages)) {
+    click(button);
+    expect(window.location.pathname).toBe(path);
+  }
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  act(() => window.history.back());
+  await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
+  act(() => window.history.forward());
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  click('SkillBridge AI home');
+  expect(window.location.pathname).toBe('/');
+});
+
+test('opens the page in the address', async () => {
+  window.history.replaceState(null, '', '/results');
+  renderApp({ ...loggedIn, 'GET /api/interviews': ok([]) });
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  cleanup();
+  window.history.replaceState(null, '', '/profile');
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
+  await screen.findByRole('heading', { level: 1, name: 'Settings' });
+  expect(window.location.pathname).toBe('/settings');
+});
+
+test('a visitor who opens a page logs in first, then sees that page', async () => {
+  window.history.replaceState(null, '', '/results');
+  renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user }), 'GET /api/interviews': ok([]) });
+  await screen.findByRole('heading', { level: 2, name: 'Log in' });
+  expect(window.location.pathname).toBe('/results');
+  type('Email', user.email);
+  type('Password', 'secret123');
+  click('Log in');
+  await screen.findByRole('heading', { level: 1, name: 'Results' });
+  expect(window.location.pathname).toBe('/results');
+});
+
+test('opens the login and signup forms from their addresses, and sends unknown addresses home', async () => {
+  window.history.replaceState(null, '', '/signup');
+  renderApp(loggedOut);
+  await screen.findByRole('heading', { level: 2, name: 'Create account' });
+  click('← Back to home');
+  await screen.findByRole('heading', HOME);
+  expect(window.location.pathname).toBe('/');
+  click('Log in');
+  expect(window.location.pathname).toBe('/login');
+  cleanup();
+  window.history.replaceState(null, '', '/no-such-page');
+  renderApp(loggedIn);
+  await screen.findByRole('heading', HOME);
+  expect(window.location.pathname).toBe('/');
 });

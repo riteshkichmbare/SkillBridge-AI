@@ -1,0 +1,47 @@
+// The address of every page, so a page can be opened, bookmarked or shared from the URL,
+// and the browser's Back and Forward buttons work.
+export const PATHS = {
+  home: '/',
+  dashboard: '/dashboard',
+  resumes: '/resumes',
+  match: '/match',
+  roadmap: '/roadmap',
+  interview: '/interview',
+  results: '/results',
+  settings: '/settings',
+};
+
+// Other addresses that open a page.
+const ALIASES = { '/profile': 'settings', '/home': 'home' };
+
+// Forms for visitors who are not logged in.
+export const AUTH_PATHS = { login: '/login', signup: '/signup' };
+
+/** The address of a page; a saved match has its own, like /match/9. */
+export function pathFor(page, id = null) {
+  const path = PATHS[page] || '/';
+  return page === 'match' && id ? `${path}/${id}` : path;
+}
+
+/**
+ * Reads an address. Returns { page, id } for a page, { auth: 'login' | 'signup' } for a visitor's form,
+ * or null when no page has that address.
+ */
+export function parsePath(pathname) {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const auth = Object.keys(AUTH_PATHS).find(mode => AUTH_PATHS[mode] === path);
+  if (auth) return { auth };
+  if (ALIASES[path]) return { page: ALIASES[path], id: null };
+  const matchPage = /^\/match\/(\d+)$/.exec(path);
+  if (matchPage) return { page: 'match', id: Number(matchPage[1]) };
+  const page = Object.keys(PATHS).find(key => PATHS[key] === path);
+  return page ? { page, id: null } : null;
+}
+
+/** Shows an address in the browser without reloading. `replace` changes the current history entry. */
+export function showPath(path, replace = false) {
+  const current = window.location.pathname + window.location.search;
+  if (current === path) return;
+  if (replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
+}

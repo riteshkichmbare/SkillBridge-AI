@@ -1,18 +1,60 @@
 import { useEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
 import { matchModel } from '../models/matchModel';
+import { AUTH_PATHS, parsePath, pathFor, showPath } from '../models/routes';
+
+// The page in the address the app was opened with. An unknown address opens the home page.
+function startFromAddress() {
+  const route = parsePath(window.location.pathname) || { page: 'home', id: null };
+  let authMode = null;
+  // A login error in the address (a broken email link, a failed Google login) opens the login form to show it.
+  if (new URLSearchParams(window.location.search).has('error')) authMode = 'login';
+  else if (route.auth) authMode = route.auth;
+  // A visitor who opens a page like /dashboard logs in first, then sees that page.
+  else if (route.page !== 'home') authMode = 'login';
+  return { page: route.page || 'home', id: route.id ?? null, authMode };
+}
+
+// The address that shows the current state.
+function addressFor({ user, authMode, page, openId }) {
+  if (user) return pathFor(page, openId);
+  if (!authMode) return '/';
+  return page !== 'home' ? pathFor(page, openId) : AUTH_PATHS[authMode];
+}
 
 // App-wide state: the signed-in user, the current page and the selected match.
+// The page is kept in step with the address, so every page has its own URL.
 export function useAppController(splashMs) {
+  const [start] = useState(startFromAddress);
   // undefined = still checking, null = logged out.
   const [user, setUser] = useState(undefined);
   const [splashDone, setSplashDone] = useState(false);
   // For visitors: null = the home page, or 'login' / 'signup' for that form.
-  // A login error in the address (a broken email link, a failed Google login) opens the login form to show it.
-  const [authMode, setAuthModeState] = useState(() => (new URLSearchParams(window.location.search).has('error') ? 'login' : null));
-  const [page, setPage] = useState('home');
-  const [openId, setOpenId] = useState(null);
+  const [authMode, setAuthModeState] = useState(start.authMode);
+  const [page, setPage] = useState(start.page);
+  const [openId, setOpenId] = useState(start.id);
   const [match, setMatch] = useState(null);
+
+  // The browser's Back and Forward buttons.
+  useEffect(() => {
+    const onPop = () => {
+      const route = parsePath(window.location.pathname) || { page: 'home', id: null };
+      setPage(route.page || 'home');
+      setOpenId(route.id ?? null);
+      setAuthModeState(route.auth || (route.page && route.page !== 'home' ? 'login' : null));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Correct the address when it does not show the current state: after logging in from /login,
+  // or for an unknown address. The password reset page keeps its own address, and a ?error=...
+  // stays until the login form has read it.
+  useEffect(() => {
+    if (user === undefined || window.location.pathname === '/reset-password') return;
+    const path = addressFor({ user, authMode, page, openId });
+    if (window.location.pathname !== path) window.history.replaceState(null, '', path + window.location.search);
+  }, [user, authMode, page, openId]);
 
   useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
 
@@ -30,14 +72,21 @@ export function useAppController(splashMs) {
     return () => clearTimeout(timer);
   }, [splashMs]);
 
+  // Opens the login or signup form for a visitor, or the home page with null.
   const setAuthMode = mode => {
     setAuthModeState(mode);
+    if (!mode) {
+      setPage('home');
+      setOpenId(null);
+    }
+    showPath(mode ? AUTH_PATHS[mode] : '/');
     window.scrollTo(0, 0);
   };
 
   const go = (nextPage, id = null) => {
     setOpenId(id);
     setPage(nextPage);
+    showPath(pathFor(nextPage, id));
   };
 
   // Forget the page and match too, so that the next user does not see them.
