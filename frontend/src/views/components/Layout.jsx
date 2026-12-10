@@ -1,45 +1,67 @@
 import { useState } from 'react';
+import CommandBar from './CommandBar';
+import Icon from './Icon';
 import Logo from './Logo';
+import ProfileMenu from './ProfileMenu';
+import Toaster from './Toaster';
 
 const NAV = [
-  ['home', 'Home'],
-  ['dashboard', 'Dashboard'],
-  ['resumes', 'Resumes'],
-  ['match', 'Job match'],
-  ['roadmap', 'Roadmap'],
-  ['interview', 'Interview'],
-  ['results', 'Results'],
-  ['settings', 'Profile'],
+  ['home', 'Home', 'home'],
+  ['dashboard', 'Dashboard', 'dashboard'],
+  ['resumes', 'Resumes', 'resume'],
+  ['match', 'Job match', 'target'],
+  ['roadmap', 'Roadmap', 'map'],
+  ['interview', 'Interview', 'chat'],
+  ['results', 'Results', 'trophy'],
 ];
 
-/* The top navigation bar of a logged-in user. On small screens the links fold into a menu. */
-export default function Layout({ page, go, onLogout, children }) {
+/* The top bar of a logged-in user: the app's name, the sections, quick jump and the profile menu. */
+export default function Layout({ page, go, onLogout, user, children }) {
   const [open, setOpen] = useState(false);
+  const [jump, setJump] = useState(false);
   const goTo = key => {
     setOpen(false);
     go(key);
     window.scrollTo(0, 0);
   };
 
+  const commands = [
+    ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
+    { label: 'Go to Settings', icon: 'user', hint: page === 'settings' ? 'You are here' : '', run: () => goTo('settings') },
+    { label: 'Log out', icon: 'logout', run: onLogout },
+  ];
+
   return (
     <div className="app">
       <header className="topnav">
-        <div className="topnav-in">
+        <div className="topbar">
           <button className="topnav-brand" aria-label="SkillBridge AI home" onClick={() => goTo('home')}>
-            <Logo /> <span>SkillBridge AI</span>
-          </button>
-          <button className="topnav-menu" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>
-            <span aria-hidden="true">{open ? '✕' : '☰'}</span> Menu
+            <Logo /> SkillBridge <span>AI</span>
           </button>
           <nav id="main-menu" aria-label="Main" className={open ? 'open' : ''}>
-            {NAV.map(([key, label]) => (
-              <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => goTo(key)}>{label}</button>
+            {NAV.map(([key, label, icon]) => (
+              <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => goTo(key)}>
+                <Icon name={icon} size={17} />{label}
+              </button>
             ))}
-            <button className="topnav-out" onClick={onLogout}>Log out</button>
           </nav>
+          <div className="mast-tools">
+            <button className="tool-btn" aria-label="Quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="search" size={18} /></button>
+            <ProfileMenu user={user} onSettings={() => goTo('settings')} onLogout={onLogout} />
+            <button className="topnav-menu" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>
+              Menu <Icon name={open ? 'x' : 'menu'} size={18} />
+            </button>
+          </div>
         </div>
       </header>
-      <main className={page === 'home' ? 'full' : ''}>{children}</main>
+      <main key={page} className={page === 'home' ? 'full' : 'page'}>{children}</main>
+      <footer className="colophon">
+        <span><b>SkillBridge AI</b> · Build Skills. Unlock Opportunities.</span>
+        <span>Press <kbd>Ctrl</kbd> <kbd>K</kbd> to jump anywhere</span>
+      </footer>
+      <button className="fab no-print" aria-label="Open quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="spark" size={22} /></button>
+      <CommandBar open={jump} setOpen={setJump} commands={commands} />
+      <Toaster />
     </div>
   );
 }

@@ -83,6 +83,26 @@ export function interviewsRouter() {
     res.status(201).json(toJson(interview))
   })
 
+  // A new test on the skills that the user got wrong in a finished test.
+  router.post('/interviews/:interviewId/retry', requireUser, limitStarts, async (req, res) => {
+    const old = await findOwnInterview(req)
+    if (old.status !== 'completed') throw new HttpError(409, 'Finish this test first.')
+    const { weak } = createReport(old.answers)
+    if (!weak.length) throw new HttpError(422, 'You got every skill right. There is nothing to practise again.')
+
+    const gaps = weak.map((skill, i) => ({ skill, status: 'weak', rank: i + 1 }))
+    const questions = await writeQuestions(old.job.title, pickSkills(gaps, []))
+    const interview = await db.interview.create({
+      data: {
+        userId: req.user.id,
+        jobId: old.jobId,
+        answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) },
+      },
+      include: details,
+    })
+    res.status(201).json(toJson(interview))
+  })
+
   // Every finished test, newest first, for the results page.
   router.get('/interviews', requireUser, async (req, res) => {
     const interviews = await db.interview.findMany({

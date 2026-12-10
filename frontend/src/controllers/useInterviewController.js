@@ -50,6 +50,12 @@ export function useInterviewController({ match }) {
     setReport(result);
   });
 
+  // "Practise these again" on the score page: show the new test straight away.
+  const retry = created => {
+    setReport(null);
+    show(created, 0);
+  };
+
   const close = () => {
     setReport(null);
     setInterview(null);
@@ -57,6 +63,6 @@ export function useInterviewController({ match }) {
 
   return {
     interview, question, idx, total, isLast, choice, report, busy, err,
-    start, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
+    start, retry, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
   };
 }

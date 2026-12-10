@@ -151,9 +151,37 @@ test('scores the test at the end and lists it in the results', async () => {
   expect(body.items[9]).toMatchObject({ chosen: null, isCorrect: false })
 
   expect(await db.interview.findUnique({ where: { id } })).toMatchObject({ status: 'completed', overallScore: 60 })
-  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', percent: 60 }])
+  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', percent: 60, date: body.date }])
   expect((await answer(id, asked[9].id, 0)).status).toBe(409)
   expect((await browser.get(`/api/interviews/${id}/report`)).body).toEqual(body)
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test('practises only the weak skills of a finished test again', async () => {
+  const { id, questions: asked } = (await start()).body
+  const retry = () => browser.post(`/api/interviews/${id}/retry`)
+  expect((await retry()).body.detail).toBe('Finish this test first.')
+  // Docker wrong every time, everything else right.
+  for (const q of asked) await answer(id, q.id, q.skill === 'Docker' ? wrong(q) : right(q))
+  await browser.get(`/api/interviews/${id}/report`)
+
+  const response = await retry()
+  expect(response.status).toBe(201)
+  expect(response.body).toMatchObject({ title: 'Web developer', status: 'in_progress' })
+  expect(new Set(response.body.questions.map(({ skill }) => skill))).toEqual(new Set(['Docker']))
+  expect(response.body.questions).toHaveLength(10)
+  const other = await logIn('ben@example.com')
+  expect((await other.post(`/api/interviews/${id}/retry`)).status).toBe(404)
+  expect(generate).toHaveBeenCalledTimes(2)
+})
+
+test('has nothing to practise again when every skill was right', async () => {
+  const { id, questions: asked } = (await start()).body
+  for (const q of asked) await answer(id, q.id, right(q))
+  await browser.get(`/api/interviews/${id}/report`)
+  const response = await browser.post(`/api/interviews/${id}/retry`)
+  expect(response.status).toBe(422)
+  expect(response.body.detail).toBe('You got every skill right. There is nothing to practise again.')
   expect(generate).toHaveBeenCalledTimes(1)
 })
 

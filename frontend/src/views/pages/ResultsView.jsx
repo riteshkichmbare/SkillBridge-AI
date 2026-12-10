@@ -1,6 +1,9 @@
 import { useResultsController } from '../../controllers/useResultsController';
+import ScoreChart from '../components/ScoreChart';
+import { progressModel } from '../../models/progressModel';
 import TestReport from '../components/TestReport';
-import { Err, Progress } from '../components/ui';
+import Icon from '../components/Icon';
+import { Empty, Err, Meter, PageHeader, Progress } from '../components/ui';
 
 /* Every finished interview test, newest first. */
 export default function ResultsView({ go }) {
@@ -9,8 +12,9 @@ export default function ResultsView({ go }) {
   if (c.open) {
     return (
       <>
-        <h1>Test result</h1>
-        <button className="btn ghost" onClick={c.close}>Back to all results</button>
+        <PageHeader icon="trophy" title="Test result">
+          <button className="btn ghost" onClick={c.close}><Icon name="back" size={18} />Back to all results</button>
+        </PageHeader>
         <TestReport key={c.open.id} report={c.open} go={go} />
       </>
     );
@@ -18,7 +22,14 @@ export default function ResultsView({ go }) {
 
   return (
     <>
-      <h1>Results</h1>
+      <PageHeader icon="trophy" title="Results" sub="Every practice test you finished, newest first." />
+      {c.results?.length > 1 && (
+        <div className="card">
+          <h2 className="card-title"><Icon name="trophy" />Test scores over time</h2>
+          <p className="lede-small">Your score {progressModel.describe(progressModel.change([...c.results].reverse().map(r => r.percent)))} over {c.results.length} tests.</p>
+          <ScoreChart name="Test score" points={[...c.results].reverse().map(r => ({ key: r.id, label: r.title, date: r.date, value: r.percent }))} />
+        </div>
+      )}
       <div className="card">
         {c.results?.length ? (
           <div className="tbl">
@@ -27,20 +38,26 @@ export default function ResultsView({ go }) {
               <tbody>
                 {c.results.map(r => (
                   <tr key={r.id}>
-                    <td>{r.date}</td>
-                    <td>{r.title}</td>
-                    <td><b>{r.percent}%</b> <span className="mute">({r.correct} of {r.total})</span></td>
-                    <td><button className="btn ghost" disabled={c.busy} onClick={() => c.view(r.id)}>View</button></td>
+                    <td className="mute nowrap">{r.date}</td>
+                    <td className="strong-text">{r.title}</td>
+                    <td>
+                      <div className="score-cell">
+                        <b className="num">{r.percent}%</b>
+                        <Meter percent={r.percent} label={`${r.percent} out of 100`} />
+                        <span className="mute small nowrap">{r.correct} of {r.total}</span>
+                      </div>
+                    </td>
+                    <td className="ta-right"><button className="btn ghost" disabled={c.busy} onClick={() => c.view(r.id)}>View</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : c.results && (
-          <>
+          <Empty icon="trophy" title="No results yet">
             <p>No finished tests yet.</p>
-            <button className="btn ghost" onClick={() => go('interview')}>Take a mock interview</button>
-          </>
+            <button className="btn" onClick={() => go('interview')}>Take a mock interview</button>
+          </Empty>
         )}
         <Err m={c.err} />
         <Progress on={c.busy} />

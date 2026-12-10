@@ -76,7 +76,13 @@ test('plans the most important gaps first, within the weekly hours', async () =>
   })
   const response = await create()
   expect(response.status).toBe(201)
-  expect(response.body).toMatchObject({ title: 'Web developer', note: null })
+  expect(response.body).toMatchObject({ title: 'Web developer', note: null, hours: expect.any(Number) })
+  expect(response.body.created).toBe(new Date().toISOString().slice(0, 10))
+  expect(response.body.target).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  // The dashboard reminds the user of this week's open tasks.
+  expect((await browser.get('/api/dashboard')).body.progress).toEqual({
+    percent: 0, next: 'Learn sql', week: 1, weeks: 2, due: 2, dueHours: 4,
+  })
   expect(plan(response.body)).toEqual([[1, 'SQL', 2], [1, 'SQL', 2], [2, 'Docker', 3]])
   expect(response.body.items[0]).toMatchObject({ task: 'Learn sql', done: false, resource: 'https://sqlbolt.com/' })
   expect(response.body.items[2].resource).toBeNull()

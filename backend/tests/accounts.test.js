@@ -176,6 +176,30 @@ test('remembers preferences after a refresh and a new login', async () => {
   expect((await save({ role: '', hours: 5 })).body).toEqual({ role: '', hours: 5 })
 })
 
+test('changes the name and photo, and removes the photo', async () => {
+  const browser = request.agent(app)
+  await signUp(browser, account.email, account.password)
+  const save = (body) => browser.put('/api/users/me/profile').send(body)
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+  const saved = await save({ name: ' Asha Verma ', image: photo })
+  expect(saved.status).toBe(200)
+  expect(saved.body.user).toEqual({ ...user, name: 'Asha Verma', image: photo })
+  expect((await browser.get('/api/auth/me')).body.user).toMatchObject({ name: 'Asha Verma', image: photo })
+
+  // Without an image the photo stays.
+  expect((await save({ name: 'Asha' })).body.user).toMatchObject({ name: 'Asha', image: photo })
+  expect((await save({ name: 'Asha', image: null })).body.user.image).toBeNull()
+
+  expect((await save({ name: '  ' })).body.detail).toBe('Enter your name.')
+  expect((await save({ name: 'x'.repeat(101) })).status).toBe(422)
+  for (const image of ['data:image/svg+xml;base64,PHN2Zz4=', 'https://example.com/a.png', 'data:image/png;base64,<script>']) {
+    expect([image, (await save({ name: 'Asha', image })).body.detail]).toEqual([image, 'Choose a PNG, JPEG or WebP photo.'])
+  }
+  expect((await save({ name: 'Asha', image: `data:image/png;base64,${'A'.repeat(90_000)}` })).status).toBe(422)
+  expect((await request(app).put('/api/users/me/profile').send({ name: 'Nobody' })).status).toBe(401)
+  expect((await browser.get('/api/auth/me')).body.user).toMatchObject({ name: 'Asha', image: null })
+})
+
 test('preferences cannot be set through Better Auth', async () => {
   const browser = request.agent(app)
   await signUp(browser, account.email, account.password)

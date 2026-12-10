@@ -81,6 +81,23 @@ const PreferencesBody = z.object(
   'Enter your preferences.',
 )
 
+// The browser shrinks photos to 256 pixels before sending them, so 90 KB is plenty (the server takes at most 100 KB of JSON).
+const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
+
+const ProfileBody = z.object(
+  {
+    name: z.string('Enter your name.').trim().min(1, 'Enter your name.').max(100, 'Use at most 100 characters for your name.'),
+    // Leave it out to keep the photo, or send null to remove it.
+    image: z
+      .string('Choose a PNG, JPEG or WebP photo.')
+      .max(90_000, 'That photo is too big. Choose a smaller one.')
+      .regex(PHOTO, 'Choose a PNG, JPEG or WebP photo.')
+      .nullable()
+      .optional(),
+  },
+  'Enter your name.',
+)
+
 export function accountsRouter() {
   const router = Router()
 
@@ -159,6 +176,16 @@ export function accountsRouter() {
       data: { targetRole: role || null, weeklyHours: hours },
     })
     res.json(userToJson(user).preferences)
+  })
+
+  // The name and photo shown in the app. The photo is stored as a data address, so no file is kept.
+  router.put('/users/me/profile', requireUser, async (req, res) => {
+    const { name, image } = validate(ProfileBody, req.body)
+    const user = await db.user.update({
+      where: { id: req.user.id },
+      data: image === undefined ? { name } : { name, image },
+    })
+    res.json({ user: userToJson(user) })
   })
 
   // Removes the user's files and everything in the database that belongs to them (S4).

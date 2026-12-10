@@ -1,6 +1,8 @@
 import { useSettingsController } from '../../controllers/useSettingsController';
+import ProfileCard from '../components/ProfileCard';
 import TwoFactorCard from '../components/TwoFactorCard';
-import { Err, Field } from '../components/ui';
+import Icon from '../components/Icon';
+import { Err, Field, PageHeader } from '../components/ui';
 
 /* Settings (S4, S5) */
 export default function SettingsView({ user, setUser, onOut }) {
@@ -9,9 +11,10 @@ export default function SettingsView({ user, setUser, onOut }) {
 
   return (
     <>
-      <h1>Profile</h1>
+      <PageHeader icon="user" title="Settings" sub="Your profile, goals, security and data." />
+      <ProfileCard user={user} setUser={setUser} />
       <div className="card">
-        <p>{user.email}</p>
+        <h2 className="card-title"><Icon name="target" />Your goal</h2>
         <Field label="Target role" value={prefs.role} onChange={e => setPref('role', e.target.value)} />
         <Field label="Weekly study hours" type="number" min="1" max="60" value={prefs.hours} onChange={e => setPref('hours', +e.target.value)} />
         <div className="row" style={{ marginTop: '.8rem' }}>
@@ -21,8 +24,8 @@ export default function SettingsView({ user, setUser, onOut }) {
         <Err m={err} />
       </div>
       <TwoFactorCard user={user} setUser={setUser} />
-      <div className="card">
-        <h2>Delete account</h2>
+      <div className="card danger-zone">
+        <h2 className="card-title"><Icon name="trash" />Delete account</h2>
         <p>This permanently removes your files and records.</p>
         {confirming ? (
           <div className="row">

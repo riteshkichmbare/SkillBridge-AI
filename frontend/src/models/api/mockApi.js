@@ -33,7 +33,8 @@ export const mockApi = {
   enableTwoFactor: async () => { await wait(300); return { totpURI: 'otpauth://totp/SkillBridge%20AI:demo?secret=JBSWY3DPEHPK3PXP&issuer=SkillBridge+AI', backupCodes: ['demo1-code1', 'demo2-code2'] }; },
   forgot: async () => wait(300), logout: async () => {}, deleteAccount: async () => { Object.assign(db, { resumes: [], matches: [], roadmaps: [], interviews: [] }); },
   savePrefs: async p => { await wait(150); return p; },
-  listResumes: async () => db.resumes,
+  saveProfile: async ({ name, image }) => { await wait(200); const u = Object.values(db.users)[0] || {}; Object.assign(u, { name }, image !== undefined && { image }); return { user: u }; },
+  listResumes: async () => [...db.resumes],
   uploadResume: async (file) => { await wait(900); const r = { id: ++db.id, filename: file.name, confirmed: false, parsed: { education: ['B.Tech Computer Science, 2026'], experience: ['Intern, Data team (Jun\u2013Aug 2025): built ETL scripts in Python'], projects: ['Portfolio site built with React'], skills: [
       { name: 'Python', category: 'languages', evidence: 'built ETL scripts in Python' }, { name: 'SQL', category: 'databases', evidence: null },
       { name: 'React', category: 'frameworks', evidence: 'Portfolio site built with React' }, { name: 'Git', category: 'tools', evidence: null }] } }; db.resumes.unshift(r); return r; },
@@ -45,15 +46,19 @@ export const mockApi = {
     const gaps = rank(s.details.filter(d => d.value < 1).map(d => ({ skill: d.skill, status: d.value ? 'weak' : 'missing', importance: d.importance, reason: d.value ? 'Listed, but no project shows it.' : 'Not found in the resume.' })));
     const m = { match_id: ++db.id, job_id, title, date: new Date().toISOString().slice(0, 10), score: s.score, details: s.details, gaps, strong: s.details.filter(d => d.value === 1).map(d => d.skill) }; db.matches.unshift(m); return m; },
   getMatch: async id => db.matches.find(m => m.match_id === id),
-  roadmap: async ({ match_id, hours, exclude = [] }) => { await wait(800); const m = db.matches.find(x => x.match_id === match_id); const gaps = m.gaps.filter(g => !exclude.includes(g.skill)); const per = Math.max(1, Math.floor(hours / 3));
+  roadmap: async ({ match_id, hours, target_date, exclude = [] }) => { await wait(800); const m = db.matches.find(x => x.match_id === match_id); const gaps = m.gaps.filter(g => !exclude.includes(g.skill)); const per = Math.max(1, Math.floor(hours / 3));
     const items = gaps.map((g, i) => ({ id: ++db.id, week: Math.floor(i / 2) + 1, topic: g.skill, hours: Math.min(hours, per * 2), task: `Build a small project that uses ${g.skill}`, resource: RES[g.skill] || null, done: false }));
-    const rm = { id: ++db.id, match_id, title: m.title, note: items.length > 8 ? 'Not everything fits before your target date; the highest-ranked gaps are covered first.' : '', items }; db.roadmaps.unshift(rm); return rm; },
-  getRoadmaps: async () => db.roadmaps,
+    const rm = { id: ++db.id, match_id, title: m.title, hours: +hours, created: new Date().toISOString().slice(0, 10), target: target_date, note: items.length > 8 ? 'Not everything fits before your target date; the highest-ranked gaps are covered first.' : '', items }; db.roadmaps.unshift(rm); return rm; },
+  getRoadmaps: async () => [...db.roadmaps],
   tick: async (rid, iid, done) => { db.roadmaps.find(r => r.id === rid).items.find(i => i.id === iid).done = done; },
   startInterview: async ({ match_id }) => { await wait(700); const m = db.matches.find(x => x.match_id === match_id); const t = [...m.gaps.map(g => g.skill).slice(0, 4), ...m.strong.slice(0, 1)];
     const qs = Array.from({ length: 10 }, (_, i) => { const s = t[i % t.length]; const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
       return { id: ++db.id, skill: s, text: `Which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
     const iv = { id: ++db.iv, title: m.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
+  retryInterview: async id => { await wait(700); const old = mockReport(db.interviews.find(i => i.id === id)); if (!old.weak.length) throw new Error('You got every skill right. There is nothing to practise again.');
+    const qs = Array.from({ length: 10 }, (_, i) => { const s = old.weak[i % old.weak.length]; const correct = (i * 3 + 2) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
+      return { id: ++db.id, skill: s, text: `Practice: which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
+    const iv = { id: ++db.iv, title: old.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
   getInterview: async id => mockPublic(db.interviews.find(i => i.id === id)),
   answer: async (id, qid, choice) => { await wait(200); db.interviews.find(i => i.id === id).questions.find(q => q.id === qid).chosen = choice; return { id: qid, chosen: choice }; },
   report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'completed'; return mockReport(iv); },
@@ -61,6 +66,7 @@ export const mockApi = {
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);
     return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title } : null,
-      progress: { percent: items.length ? Math.round(items.filter(i => i.done).length / items.length * 100) : 0, next: (items.find(i => !i.done) || {}).task || null },
-      interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent })), resumes: db.resumes.length }; },
+      progress: { percent: items.length ? Math.round(items.filter(i => i.done).length / items.length * 100) : 0, next: (items.find(i => !i.done) || {}).task || null,
+        week: items.length ? 1 : null, weeks: Math.max(0, ...items.map(i => i.week)), due: items.filter(i => !i.done && i.week <= 1).length, dueHours: items.filter(i => !i.done && i.week <= 1).reduce((a, i) => a + i.hours, 0) },
+      interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent, date: i.date })), resumes: db.resumes.length }; },
 };

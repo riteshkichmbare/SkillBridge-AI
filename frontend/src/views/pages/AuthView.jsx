@@ -1,5 +1,12 @@
 import { useAuthController } from '../../controllers/useAuthController';
+import Icon, { GitHubMark, GoogleMark } from '../components/Icon';
 import Logo from '../components/Logo';
+
+const PERKS = [
+  ['target', 'See your match score for any job'],
+  ['map', 'Get a week-by-week learning plan'],
+  ['chat', 'Practise with mock interview tests'],
+];
 import { Err, Field, PasswordField, Progress } from '../components/ui';
 
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification' };
@@ -12,11 +19,19 @@ export default function AuthView({ mode: initialMode, onIn, onBack }) {
   const social = (mode === 'login' || mode === 'signup') && (providers.google || providers.github);
 
   return (
+    <div className="auth-split">
+      <aside className="auth-brand" aria-hidden="true">
+        <div className="auth-brand-in">
+          <span className="auth-brand-name"><Logo /> SkillBridge AI</span>
+          <p className="auth-quote">Build skills.<br />Unlock opportunities.</p>
+          <ul>{PERKS.map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
+        </div>
+      </aside>
     <div className="auth">
-      <button type="button" className="link" onClick={onBack}>← Back to home</button>
+      <button type="button" className="link back-link" onClick={onBack}>← Back to home</button>
       <h1><Logo /></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
-      <form className="card" onSubmit={e => { e.preventDefault(); submit(); }}>
+      <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>
         {mode === 'code' ? (
           <>
@@ -44,16 +59,17 @@ export default function AuthView({ mode: initialMode, onIn, onBack }) {
         <Err m={err} />
         {msg && <p>{msg}</p>}
         <Progress on={busy} />
-        <div className="row" style={{ marginTop: '1rem' }}>
-          <button className="btn" disabled={busy}>{BUTTONS[mode]}</button>
-        </div>
+        <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
         {social && (
-          <div className="row" style={{ marginTop: '.8rem' }}>
-            {providers.google && <button type="button" className="btn ghost" disabled={busy} onClick={() => socialLogin('google')}>Continue with Google</button>}
-            {providers.github && <button type="button" className="btn ghost" disabled={busy} onClick={() => socialLogin('github')}>Continue with GitHub</button>}
-          </div>
+          <>
+            <p className="or"><span>or</span></p>
+            <div className="social">
+              {providers.google && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('google')}><GoogleMark />Continue with Google</button>}
+              {providers.github && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('github')}><GitHubMark />Continue with GitHub</button>}
+            </div>
+          </>
         )}
-        <p style={{ marginTop: '1rem' }}>
+        <p className="auth-links">
           {mode === 'login' && (
             <>
               <button type="button" className="link" onClick={() => setMode('signup')}>Create an account</button>
@@ -72,6 +88,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack }) {
           {mode !== 'login' && <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>}
         </p>
       </form>
+    </div>
     </div>
   );
 }

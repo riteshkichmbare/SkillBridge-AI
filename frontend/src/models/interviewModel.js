@@ -9,6 +9,8 @@ export const interviewModel = {
   // Asking for the report finishes the test.
   getReport: id => api.report(id),
   listResults: () => api.listResults(),
+  // A new test on the skills that were wrong in a finished one.
+  retry: id => api.retryInterview(id),
 
   // Where to go on after a page refresh: the first question without an answer.
   firstUnanswered: ({ questions }) => {

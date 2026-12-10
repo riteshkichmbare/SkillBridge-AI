@@ -21,5 +21,5 @@ export function useResumeEditorController({ resume, onDone, go }) {
     else onDone();
   });
 
-  return { skills: parsed.skills, updateSkill, removeSkill, addSkill, getLines, setLines, save, busy, err };
+  return { parsed, skills: parsed.skills, updateSkill, removeSkill, addSkill, getLines, setLines, save, busy, err };
 }

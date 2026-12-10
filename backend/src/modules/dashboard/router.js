@@ -18,12 +18,26 @@ function countSkills({ title, strong, gaps }) {
   return { title, strong: strong.length, weak: count('weak'), missing: count('missing') }
 }
 
-/** How much of the newest roadmap is done, and what comes next (S18). */
-function countProgress(items) {
+const WEEK = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * How much of the newest roadmap is done, and what comes next (S18).
+ * `week` is the roadmap's week today, and `due` counts the open tasks of this week and earlier ones,
+ * so the app can remind the user to keep going.
+ */
+function countProgress(roadmap, now = Date.now()) {
+  const items = roadmap?.items ?? []
   const done = items.filter(({ completed }) => completed).length
+  const weeks = Math.max(0, ...items.map(({ week }) => week))
+  const week = roadmap && weeks ? Math.min(weeks, Math.floor((now - roadmap.createdAt.getTime()) / WEEK) + 1) : null
+  const due = items.filter(({ completed, week: w }) => !completed && week !== null && w <= week)
   return {
     percent: items.length ? Math.round((done / items.length) * 100) : 0,
     next: items.find(({ completed }) => !completed)?.task ?? null,
+    week,
+    weeks,
+    due: due.length,
+    dueHours: due.reduce((sum, { estimatedHours }) => sum + estimatedHours, 0),
   }
 }
 
@@ -54,7 +68,12 @@ router.get('/dashboard', requireUser, async (req, res) => {
     resumes,
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
-    progress: countProgress(roadmap?.items ?? []),
-    interviews: interviews.map(({ id, job, overallScore }) => ({ id, title: job.title, percent: overallScore })),
+    progress: countProgress(roadmap),
+    interviews: interviews.map(({ id, job, overallScore, createdAt }) => ({
+      id,
+      title: job.title,
+      percent: overallScore,
+      date: createdAt.toISOString().slice(0, 10),
+    })),
   })
 })
