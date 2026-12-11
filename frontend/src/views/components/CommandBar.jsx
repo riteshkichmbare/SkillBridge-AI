@@ -37,7 +37,7 @@ export default function CommandBar({ open, setOpen, commands }) {
       <div className="kbar" role="dialog" aria-modal="true" aria-label="Quick jump" onKeyDown={onKey}>
         <div className="kbar-search">
           <Icon name="search" size={20} />
-          <input ref={input} value={query} onChange={e => { setQuery(e.target.value); setAt(0); }} placeholder="Where do you want to go?" aria-label="Search pages and actions" role="combobox" aria-expanded="true" aria-controls="kbar-list" aria-autocomplete="list" aria-activedescendant={shown.length ? `kbar-${at}` : undefined} />
+          <input ref={input} value={query} onChange={e => { setQuery(e.target.value); setAt(0); }} placeholder="Where do you want to go?" aria-label="Search pages" role="combobox" aria-expanded="true" aria-controls="kbar-list" aria-autocomplete="list" aria-activedescendant={shown.length ? `kbar-${at}` : undefined} />
         </div>
         <ul id="kbar-list" role="listbox">
           {shown.map((c, i) => (

@@ -46,6 +46,9 @@ export const auth = betterAuth({
   database: prismaAdapter(db, { provider: 'mysql' }),
   trustedOrigins,
   telemetry: { enabled: false },
+  // When a Google or GitHub login fails before Better Auth knows where to send the user (such as a
+  // return link opened twice), go to the app's login form, which explains it, not Better Auth's own page.
+  onAPIError: { errorURL: `${config.appUrl}/login` },
   advanced: {
     cookiePrefix: 'skillbridge',
     // Keep the database's own numbers as ids, like every other table.

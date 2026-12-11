@@ -172,6 +172,14 @@ test('explains a broken confirmation link', async () => {
   expect(window.location.search).toBe('');
 });
 
+test('explains a Google or GitHub login that took too long or was opened twice', async () => {
+  window.history.replaceState(null, '', '/login?error=state_mismatch');
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+  await screen.findByRole('heading', { level: 2, name: 'Log in' });
+  expect((await screen.findByRole('alert')).textContent).toMatch('That login took too long or was opened twice.');
+  expect(window.location.search).toBe('');
+});
+
 test('turns on 2FA with a QR code, backup codes and a code from the app', async () => {
   const totpURI = 'otpauth://totp/SkillBridge%20AI:asha%40example.com?secret=ABCDEFGH&issuer=SkillBridge+AI';
   const replies = {
@@ -456,7 +464,10 @@ test('jumps between pages with Ctrl+K', async () => {
   await screen.findByRole('heading', HOME);
   await act(async () => {}); // Let the page finish starting, so the shortcut is listening.
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }, { timeout: 3000 }), { target: { value: 'resum' } });
+  const search = await screen.findByRole('combobox', { name: 'Search pages' });
+  // Only the main sections: Profile, Settings and Log out are in the profile menu.
+  expect(screen.getAllByRole('option').map(o => o.textContent).join(' ')).not.toMatch(/Your profile|Settings|Log out/);
+  fireEvent.change(search, { target: { value: 'resum' } });
   fireEvent.keyDown(screen.getByRole('dialog', { name: 'Quick jump' }), { key: 'Enter' });
   await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -796,6 +807,24 @@ test('notification emails are turned on in Settings', async () => {
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
 });
 
+test('Settings says so when the email setting cannot load', async () => {
+  window.history.replaceState(null, '', '/settings');
+  renderApp({ ...loggedIn, 'GET /api/notifications': fail(404, 'Not found.') });
+  expect((await screen.findByRole('alert')).textContent).toMatch('Could not load this setting.');
+  expect(screen.getByRole('checkbox', { name: /Also send them by email/ }).disabled).toBe(true);
+});
+
+test('a Google photo is loaded without a referrer, and a broken one shows the first letter', async () => {
+  const me = { ...user, name: 'asha', image: 'https://lh3.googleusercontent.com/a/photo=s96-c' };
+  renderApp({ ...loggedIn, 'GET /api/auth/me': ok({ user: me }) });
+  const button = await screen.findByRole('button', { name: 'Account' });
+  const photo = button.querySelector('img');
+  expect(photo.getAttribute('referrerpolicy')).toBe('no-referrer');
+  fireEvent.error(photo);
+  expect(button.querySelector('img')).toBeNull();
+  expect(button.textContent).toBe('A');
+});
+
 test('a visitor who opens a page logs in first, then sees that page', async () => {
   window.history.replaceState(null, '', '/results');
   renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user }), 'GET /api/interviews': ok([]) });
@@ -949,8 +978,8 @@ test('quick jump tells screen readers which option is chosen', async () => {
   await screen.findByRole('heading', HOME);
   // Pressed again until the page is ready for it.
   const box = await waitFor(() => {
-    if (!screen.queryByRole('combobox', { name: 'Search pages and actions' })) fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    return screen.getByRole('combobox', { name: 'Search pages and actions' });
+    if (!screen.queryByRole('combobox', { name: 'Search pages' })) fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    return screen.getByRole('combobox', { name: 'Search pages' });
   });
   const options = within(document.getElementById('kbar-list')).getAllByRole('option');
   expect(box.getAttribute('aria-activedescendant')).toBe(options[0].id);

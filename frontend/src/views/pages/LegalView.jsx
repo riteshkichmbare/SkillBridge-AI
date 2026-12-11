@@ -3,8 +3,8 @@ import Icon from '../components/Icon';
 
 const UPDATED = '10 December 2026';
 
-// A support email, for example 'help@example.com'. While it is empty, no contact links are shown.
-export const SUPPORT_EMAIL = 'skillbridgeai@example.com';
+// The team's support email, shown in the footer and on the Terms and Privacy pages. Empty hides the contact links.
+export const SUPPORT_EMAIL = 'skillbridgeai821@gmail.com';
 export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : '';
 
 function Contact() {

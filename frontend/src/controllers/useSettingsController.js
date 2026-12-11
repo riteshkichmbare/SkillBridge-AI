@@ -14,7 +14,10 @@ export function useSettingsController({ onOut }) {
 
   useEffect(() => {
     let live = true;
-    notificationModel.load().then(({ byEmail: on }) => { if (live) setByEmail(on); }, () => {});
+    notificationModel.load().then(
+      ({ byEmail: on }) => { if (live) setByEmail(on); },
+      () => { if (live) email.setErr('Could not load this setting. Refresh the page to try again.'); },
+    );
     return () => { live = false; };
   }, []);
 
