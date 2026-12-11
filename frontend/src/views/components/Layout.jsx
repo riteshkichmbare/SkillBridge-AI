@@ -67,6 +67,7 @@ export default function Layout({ page, go, onLogout, user, children }) {
 
   const commands = [
     ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
+    { label: 'Go to Resume improver', icon: 'pen', hint: page === 'improve' ? 'You are here' : '', run: () => goTo('improve') },
     { label: 'Go to Your profile', icon: 'user', hint: page === 'profile' ? 'You are here' : '', run: () => goTo('profile') },
     { label: 'Go to Settings', icon: 'lock', hint: page === 'settings' ? 'You are here' : '', run: () => goTo('settings') },
     { label: 'Log out', icon: 'logout', run: onLogout },

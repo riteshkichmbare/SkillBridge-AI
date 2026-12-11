@@ -696,6 +696,43 @@ html:has(.home) { scroll-behavior: smooth }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } html:has(.home) { scroll-behavior: auto } }
 
 .print-head { display: none }
+.print-only { display: none }
+
+/* Resume improver */
+.imp-tabs { margin: 0 0 1.2rem }
+@media (max-width: 560px) { .seg-tabs.imp-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100% } .seg-tabs.imp-tabs button { padding: .65rem .4rem } }
+.imp-checks, .imp-tips, .imp-lines, .imp-suggestions { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .7rem }
+.imp-checks li { display: flex; align-items: flex-start; gap: .5rem }
+.imp-checks li.ok .icon { color: var(--ok) } .imp-checks li.no .icon { color: var(--bad) }
+.imp-checks .icon { flex: none; margin-top: .2rem }
+.imp-tips li { padding-left: 1.1rem; position: relative; line-height: 1.55 }
+.imp-tips li::before { content: ""; position: absolute; left: .2rem; top: .62rem; width: 5px; height: 5px; border-radius: 50%; background: var(--pri) }
+.imp-lines > li { padding: .8rem 1rem; border-radius: var(--r); background: var(--surf2) }
+.imp-lines p { margin: 0 }
+.imp-lines .imp-line { margin: .15rem 0 .35rem; font-weight: 600; overflow-wrap: anywhere }
+.imp-problems { margin: 0; padding-left: 1.1rem; color: var(--mute); font-size: .92rem; display: grid; gap: .2rem }
+.imp-lines + .btn { margin-top: 1rem }
+.ok-text { display: flex; align-items: center; gap: .4rem; color: var(--ok); font-weight: 600 }
+.imp-suggestions { margin-top: 1.2rem; gap: 1rem }
+.imp-suggestions > li { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surf) }
+.imp-suggestions > li.is-saved { border-color: var(--ok); background: var(--okbg) }
+.imp-suggestions > li.is-skipped { opacity: .6 }
+.imp-suggestions p { margin: 0 0 .4rem }
+.imp-suggestions textarea { width: 100%; resize: vertical; margin-bottom: .4rem }
+.imp-before { overflow-wrap: anywhere }
+.imp-fill { display: flex; align-items: center; gap: .4rem; margin: .3rem 0 .6rem; padding: .5rem .75rem; border-radius: var(--r); background: var(--warnbg); color: var(--warn); font-size: .92rem; font-weight: 600 }
+mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color: var(--warn); font-weight: 700 }
+.imp-resume { margin: 1rem 0; padding: 1.6rem 1.8rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surf); line-height: 1.6 }
+.imp-name { margin: 0 0 .4rem; font-size: 1.5rem; text-transform: capitalize }
+.imp-summary { margin: 0 0 .6rem }
+.imp-resume h3 { margin: 1.1rem 0 .4rem; padding-bottom: .25rem; border-bottom: 1px solid var(--line); font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--mute) }
+.imp-resume ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem }
+.imp-skills { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 }
+.imp-skills span { padding: .2rem .6rem; border-radius: 999px; background: var(--surf2); font-size: .9rem }
+.imp-skills span.for-job, .for-job-key { background: var(--pri-soft); color: var(--pri-deep); font-weight: 700 }
+.for-job-key { padding: 0 .35rem; border-radius: 4px }
+.imp-letter { width: 100%; resize: vertical; margin: .3rem 0 .8rem; font: inherit; line-height: 1.6 }
+.imp-letter-print { white-space: pre-wrap; line-height: 1.7 }
 
 /* A page that crashed */
 .crash { max-width: 560px; margin: 2rem auto; padding: 2.2rem 2rem; text-align: center }
@@ -714,6 +751,11 @@ html:has(.home) { scroll-behavior: smooth }
   .topnav, .colophon, .fab, .no-print, .action-bar, .toasts, .kbar-back, .profile-menu, .stepper, .link, .icon-btn, .hello, .site-foot, .scroll-progress, .pp-layer { display: none !important }
   .card, .score-hero, .q-review, .gap, .timeline li, .stat { break-inside: avoid; box-shadow: none !important }
   .page-head .row { display: none !important }
+  .print-only { display: block !important }
+  .imp-page .page-head, .imp-page > .lede-small { display: none !important }
+  .imp-page .card { border: 0; padding: 0 }
+  .imp-resume { border: 0; padding: 0 }
+  mark.ph { background: none; color: inherit; border-bottom: 1px dashed currentColor }
   .print-head { display: flex !important; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 1.2rem; padding: 0 0 .6rem; border-bottom: 2px solid var(--ink); font-size: .9rem; color: var(--ink) }
   .next-step { background: #fff !important; color: var(--ink) !important; border: 1px solid var(--line) }
   * { animation: none !important; transition: none !important }

@@ -4,6 +4,7 @@ import Splash from './views/components/Splash';
 import AuthView from './views/pages/AuthView';
 import DashboardView from './views/pages/DashboardView';
 import HomeView from './views/pages/HomeView';
+import ImproverView from './views/pages/ImproverView';
 import InterviewView from './views/pages/InterviewView';
 import LegalView from './views/pages/LegalView';
 import MatchView from './views/pages/MatchView';
@@ -36,6 +37,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'results' && <ResultsView go={go} />}
+      {page === 'improve' && <ImproverView match={match} go={go} user={user} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
       {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}

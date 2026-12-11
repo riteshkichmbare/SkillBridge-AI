@@ -164,6 +164,7 @@ function MatchResult({ c }) {
       <div className="action-bar">
         <button className="btn" onClick={c.buildRoadmap}><Icon name="map" size={18} />Build a roadmap</button>
         <button className="btn ghost" onClick={c.practiseInterview}><Icon name="chat" size={18} />Practise an interview</button>
+        <button className="btn ghost" onClick={c.improveResume}><Icon name="pen" size={18} />Improve my resume</button>
         <button className="btn ghost" onClick={c.reset}>New match</button>
         <PrintButton name={`Match report, ${result.title}`} />
       </div>

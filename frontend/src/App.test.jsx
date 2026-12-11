@@ -955,3 +955,111 @@ test('quick jump tells screen readers which option is chosen', async () => {
   expect(box.getAttribute('aria-activedescendant')).toBe(options[1].id);
   expect(options[1].getAttribute('aria-selected')).toBe('true');
 });
+
+// ---- Resume improver ----
+const cv = {
+  id: 9, filename: 'asha-cv.pdf', confirmed: true,
+  parsed: {
+    education: ['BCA, 2027'],
+    experience: ['Worked on website for college fest'],
+    projects: ['Built a React quiz app used by 200 students in 3 colleges'],
+    skills: [{ name: 'React', category: 'frameworks', evidence: 'Quiz app' }, { name: 'HTML', category: 'languages', evidence: null }],
+  },
+};
+const jobMatch = {
+  match_id: 3, resume_id: 9, job_id: 4, title: 'Web Developer', date: '2026-12-10', score: 50, gaps: [], strong: ['React'],
+  details: [
+    { skill: 'React', importance: 'required', value: 1 },
+    { skill: 'SQL', importance: 'required', value: 0 },
+    { skill: 'Git', importance: 'preferred', value: 0 },
+  ],
+};
+const withMatch = {
+  ...loggedIn,
+  'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: [{ id: 3, title: 'Web Developer', score: 50, date: '2026-12-10' }] }),
+  'GET /api/matches/3/gaps': ok(jobMatch),
+  'GET /api/resumes': ok([cv]),
+};
+
+test('the resume improver checks the resume like an ATS does', async () => {
+  window.history.replaceState(null, '', '/improve');
+  renderApp(withMatch);
+  await screen.findByRole('heading', { level: 1, name: 'Resume improver' });
+  await screen.findByText('Web Developer', { selector: 'b' });
+  screen.getByRole('tab', { name: 'ATS check', selected: true });
+  // Sections 20/20, keywords 2 of 5 weight = 16/40, lines: one weak with 3 problems (0), one strong (1) = 20/40.
+  expect(screen.getByRole('progressbar', { name: 'ATS score' }).getAttribute('aria-valuenow')).toBe('56');
+  screen.getByText('SQL (required), Git');
+  screen.getByText('“Worked on website for college fest”');
+  screen.getByText('Starts with a weak phrase. Start with an action verb, like Built, Designed or Led.');
+  screen.getByText('No number. Add a result, like how many users or how much time it saved.');
+  expect(screen.queryByText('“Built a React quiz app used by 200 students in 3 colleges”')).toBeNull();
+});
+
+test('better wording: the user fills in the [brackets], then saves the line to the resume', async () => {
+  window.history.replaceState(null, '', '/improve');
+  const sent = renderApp({
+    ...withMatch,
+    'POST /api/matches/3/rewrite': ok({ suggestions: [{ section: 'experience', index: 0, original: 'Worked on website for college fest', better: 'Built the college fest website for [number of] visitors', why: 'Starts with an action verb.' }] }),
+    'PUT /api/resumes/9': ok({ ...cv, parsed: { ...cv.parsed, experience: ['Built the college fest website for 800 visitors'] } }),
+  });
+  await screen.findByText('“Worked on website for college fest”');
+  click('Get better wording');
+  const box = await screen.findByLabelText('After (you can edit it)');
+  screen.getByRole('tab', { name: 'Better wording', selected: true });
+  screen.getByText('Fill in the parts in [brackets] with your real details, or remove them.');
+  click('Save to my resume');
+  await screen.findByText('Replace the parts in [brackets] with your real details, or remove them.');
+  fireEvent.change(box, { target: { value: 'Built the college fest website for 800 visitors' } });
+  click('Save to my resume');
+  await screen.findByText('Saved to your resume.');
+  expect(sent('PUT /api/resumes/9')).toEqual({
+    confirmed: true,
+    parsed: { ...cv.parsed, experience: ['Built the college fest website for 800 visitors'] },
+  });
+});
+
+test('a tailored resume puts the job skills first and can be copied', async () => {
+  window.history.replaceState(null, '', '/improve');
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  renderApp({
+    ...withMatch,
+    'POST /api/matches/3/tailor': ok({
+      summary: 'Web developer who built a React quiz app for [number of] colleges.',
+      skills: [{ name: 'React', forJob: true }, { name: 'HTML', forJob: false }],
+      experience: ['Built the college fest website'], projects: ['Built a React quiz app'], education: ['BCA, 2027'],
+    }),
+  });
+  fireEvent.click(await screen.findByRole('tab', { name: 'Tailored resume' }));
+  click('Write a tailored version');
+  await screen.findByRole('heading', { level: 2, name: 'asha' });
+  expect(screen.getByText('React', { selector: '.imp-skills span' }).className).toBe('for-job');
+  expect(screen.getByText('HTML', { selector: '.imp-skills span' }).className).toBe('');
+  expect(screen.getByText('[number of]').tagName).toBe('MARK');
+  click('Copy as text');
+  await screen.findByRole('button', { name: 'Copied' });
+  expect(writeText).toHaveBeenCalledWith('asha\n\nWeb developer who built a React quiz app for [number of] colleges.\n\nSKILLS\nReact, HTML\n\nEXPERIENCE\n- Built the college fest website\n\nPROJECTS\n- Built a React quiz app\n\nEDUCATION\n- BCA, 2027');
+});
+
+test('the cover letter is signed with the name in the browser, and can be edited', async () => {
+  window.history.replaceState(null, '', '/improve');
+  renderApp({
+    ...withMatch,
+    'POST /api/matches/3/cover-letter': ok({ letter: 'Dear Hiring Manager,\n\nI would like to apply.\n\nYours sincerely,\n[Your name]' }),
+  });
+  fireEvent.click(await screen.findByRole('tab', { name: 'Cover letter' }));
+  click('Write a cover letter');
+  const box = await screen.findByLabelText('Your cover letter (you can edit it)');
+  expect(box.value).toBe('Dear Hiring Manager,\n\nI would like to apply.\n\nYours sincerely,\nasha');
+  fireEvent.change(box, { target: { value: 'Dear Hiring Manager,\n\nHello.' } });
+  expect(box.value).toBe('Dear Hiring Manager,\n\nHello.');
+});
+
+test('the resume improver asks for a job match first', async () => {
+  window.history.replaceState(null, '', '/improve');
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]) });
+  await screen.findByRole('heading', { name: 'Choose a job first' });
+  click('Match my resume with a job');
+  expect(window.location.pathname).toBe('/match');
+});

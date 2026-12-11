@@ -64,6 +64,11 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     go('interview');
   };
 
+  const improveResume = () => {
+    setMatch(result);
+    go('improve');
+  };
+
   const reset = () => {
     setResult(null);
     setJob(null);
@@ -78,6 +83,6 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     gaps: result ? result.gaps.filter(g => !known.includes(g.skill)) : [],
     canCalculate: !busy && !!job?.skills.some(s => s.name.trim()),
     extractJob, pickJob, updateSkill, removeSkill, addSkill, calculate,
-    markKnown, buildRoadmap, practiseInterview, reset,
+    markKnown, buildRoadmap, practiseInterview, improveResume, reset,
   };
 }

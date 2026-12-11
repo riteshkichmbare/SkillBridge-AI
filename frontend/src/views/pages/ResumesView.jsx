@@ -28,7 +28,9 @@ export default function ResumesView({ go }) {
 
   return (
     <>
-      <PageHeader icon="resume" title="Resumes" sub="Upload your resume, then check the skills the AI found." />
+      <PageHeader icon="resume" title="Resumes" sub="Upload your resume, then check the skills the AI found.">
+        <button className="btn ghost" onClick={() => go('improve')}><Icon name="pen" size={18} />Resume improver</button>
+      </PageHeader>
       <div className="card">
         <h2 className="card-title"><Icon name="upload" />Upload a resume</h2>
         <label className="inline consent">

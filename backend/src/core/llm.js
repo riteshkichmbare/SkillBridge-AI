@@ -68,6 +68,7 @@ export const TASKS = {
   job: 'gpt-20b',
   roadmap: 'qwen',
   interview: 'gemini',
+  improve: 'cloudflare',
 }
 
 export function modelsFor(task, available = models) {

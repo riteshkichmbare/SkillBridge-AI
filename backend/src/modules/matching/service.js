@@ -6,8 +6,9 @@ import { HttpError } from '../../core/errors.js'
 export const Id = z.coerce.number().int().positive().max(2 ** 31 - 1)
 
 /** A saved match. It contains the agreed gap format (gaps/schemas.js) and what the page shows. */
-export const matchToJson = ({ id, jobId, job, score, skillDetails, gaps, createdAt }) => ({
+export const matchToJson = ({ id, resumeId, jobId, job, score, skillDetails, gaps, createdAt }) => ({
   match_id: id,
+  resume_id: resumeId,
   job_id: jobId,
   title: job.title,
   date: createdAt.toISOString().slice(0, 10),
