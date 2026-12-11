@@ -196,3 +196,58 @@ test('counts whole weeks until the target date', () => {
   expect(weeksUntil('2026-12-21', now)).toBe(1)
   expect(weeksUntil('2026-12-22', now)).toBe(2)
 })
+
+// ---- Skill Quest, the learning game ----
+
+const pair = (i) => ({ term: `Term ${i}`, meaning: `What thing number ${i} means.` })
+const quiz = (i) => ({ question: `Question ${i}?`, options: [`Right ${i}`, `Wrong A${i}`, `Wrong B${i}`, `Wrong C${i}`], answer: 1, explanation: `Because ${i}.` })
+const GAME = { pairs: [1, 2, 3, 4, 5, 6, 7].map(pair), questions: [1, 2, 3, 4, 5, 6, 7].map(quiz) }
+
+test('makes a learning game about the topic of the user\'s own task, and reuses it', async () => {
+  const { clearGames } = await import('../src/modules/roadmaps/game.js')
+  clearGames()
+  const { body: roadmap } = await create()
+  const item = roadmap.items.find(({ topic }) => topic === 'SQL')
+  generate.mockReset().mockResolvedValue(GAME)
+
+  const { status, body } = await browser.post(`/api/roadmaps/${roadmap.id}/items/${item.id}/game`)
+  expect(status).toBe(200)
+  expect(body.topic).toBe('SQL')
+  expect(body.pairs).toEqual([1, 2, 3, 4, 5, 6].map(pair))
+  expect(body.questions).toHaveLength(6)
+  for (const [i, q] of body.questions.entries()) {
+    expect(q.question).toBe(`Question ${i + 1}?`)
+    // The correct option is shuffled, and `answer` still points at it.
+    expect(q.options[q.answer]).toBe(`Right ${i + 1}`)
+    expect(q.explanation).toBe(`Because ${i + 1}.`)
+  }
+  expect(generate).toHaveBeenCalledWith('game', expect.any(String), JSON.stringify({ topic: 'SQL' }), expect.anything())
+
+  // The same topic again: no new AI call.
+  await browser.post(`/api/roadmaps/${roadmap.id}/items/${item.id}/game`)
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test('refuses an AI reply with too few usable terms', async () => {
+  const { clearGames } = await import('../src/modules/roadmaps/game.js')
+  clearGames()
+  const { body: roadmap } = await create()
+  // The real generate() checks the reply with this format: give it a bad reply and see it refused.
+  generate.mockReset().mockImplementation(async (task, instructions, data, schema) => {
+    const bad = { ...GAME, pairs: [...GAME.pairs.slice(0, 5), { term: 'Loop', meaning: 'A loop repeats code.' }] }
+    expect(schema.safeParse(bad).success).toBe(false)
+    expect(schema.safeParse(GAME).success).toBe(true)
+    return GAME
+  })
+  expect((await browser.post(`/api/roadmaps/${roadmap.id}/items/${roadmap.items[0].id}/game`)).status).toBe(200)
+})
+
+test('only plays games about the user\'s own tasks', async () => {
+  const { body: roadmap } = await create()
+  const other = await logIn('ravi@example.com')
+  generate.mockReset().mockResolvedValue(GAME)
+  expect((await other.post(`/api/roadmaps/${roadmap.id}/items/${roadmap.items[0].id}/game`)).status).toBe(404)
+  expect((await browser.post(`/api/roadmaps/${roadmap.id}/items/999999/game`)).status).toBe(404)
+  expect((await request(app).post(`/api/roadmaps/${roadmap.id}/items/${roadmap.items[0].id}/game`)).status).toBe(401)
+  expect(generate).not.toHaveBeenCalled()
+})

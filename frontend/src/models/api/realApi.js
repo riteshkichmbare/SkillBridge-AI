@@ -31,6 +31,8 @@ export const realApi = {
   listApplications: () => http('GET', '/applications'), addApplication: b => http('POST', '/applications', b),
   updateApplication: (id, b) => http('PUT', `/applications/${id}`, b), deleteApplication: id => http('DELETE', `/applications/${id}`),
   applicationAd: id => http('GET', `/applications/${id}/description`),
+  videos: (rid, iid) => http('GET', `/roadmaps/${rid}/items/${iid}/videos`),
+  game: (rid, iid) => http('POST', `/roadmaps/${rid}/items/${iid}/game`),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
   notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

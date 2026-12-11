@@ -19,6 +19,20 @@ export const roadmapModel = {
 
   setItemDone: (roadmapId, itemId, done) => api.tick(roadmapId, itemId, done),
 
+  /**
+   * Something to read for a task: the checked learning link for its topic, or else a search for
+   * beginner tutorials, so every task has one. `checked` says which it is.
+   */
+  readingLink: ({ topic, resource }) => (resource
+    ? { url: resource, checked: true }
+    : { url: `https://www.google.com/search?${new URLSearchParams({ q: `${topic} tutorial for beginners` })}`, checked: false }),
+
+  /** Video lectures for a task, with thumbnails: { videos, search }. `videos` is empty without a YouTube key. */
+  loadVideos: (roadmapId, itemId) => api.videos(roadmapId, itemId),
+
+  /** Video lectures for a topic: a YouTube search for full beginner courses, so every topic has fresh results. */
+  videoLink: topic => `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${topic} full course for beginners` })}`,
+
   addTopics: topics => api.addTopics({ roadmap_id: null, topics }),
 
   percentDone({ items }) {

@@ -8,7 +8,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * A panel that slides in from the right, over the page. Escape or the backdrop closes it,
  * Tab stays inside it, and focus goes back to where it was when it closes.
  */
-export default function Drawer({ title, onClose, children, footer }) {
+export default function Drawer({ title, onClose, children, footer, wide = false }) {
   const panel = useRef(null);
   const heading = useId();
 
@@ -39,7 +39,7 @@ export default function Drawer({ title, onClose, children, footer }) {
   return createPortal(
     <div className="dr-layer no-print">
       <div className="dr-scrim" onClick={onClose} />
-      <div ref={panel} className="dr" role="dialog" aria-modal="true" aria-labelledby={heading}>
+      <div ref={panel} className={`dr${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={heading}>
         <div className="dr-head">
           <h2 id={heading}>{title}</h2>
           <button type="button" className="icon-btn dr-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>

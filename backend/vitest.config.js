@@ -16,6 +16,7 @@ export default defineConfig({
       CLOUDFLARE_API_TOKEN: '',
       OPENROUTER_API_KEY: '',
       HIMALAYAS_API_KEY: '',
+      YOUTUBE_API_KEY: '',
       BETTER_AUTH_SECRET: 'tests-only-secret-0123456789abcdef0123456789',
       APP_URL: 'http://localhost:5173',
       GOOGLE_CLIENT_ID: '',

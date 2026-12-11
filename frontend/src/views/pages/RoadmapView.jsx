@@ -3,6 +3,8 @@ import { useRoadmapController } from '../../controllers/useRoadmapController';
 import { roadmapModel } from '../../models/roadmapModel';
 import Icon from '../components/Icon';
 import PrintButton from '../components/PrintButton';
+import SkillQuest from '../components/SkillQuest';
+import { useVideoLectures } from '../components/VideoLectures';
 import { DateField, Empty, Err, Field, PageHeader, Progress, ProgressBar } from '../components/ui';
 
 /* Roadmap (S6–S10) */
@@ -87,7 +89,41 @@ function Reminder({ roadmap }) {
   );
 }
 
+/** Always shown: the checked link for the topic, or a search for beginner tutorials. */
+function ReadingLink({ item }) {
+  const { url, checked } = roadmapModel.readingLink(item);
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="res-link" aria-label={checked ? `Learning resource on ${item.topic}` : `Reading: ${item.topic} tutorials (opens a web search)`}>
+      <Icon name="book" size={14} />{checked ? 'Learning resource' : 'Read tutorials'}
+    </a>
+  );
+}
+
+/** One task: its checkbox, something to read, video lectures and the game. */
+function Task({ roadmapId, item, onToggle, onPlay }) {
+  const videos = useVideoLectures(roadmapId, item);
+  return (
+    <div className="task-wrap">
+      <label className={`task ${item.done ? 'done' : ''}`}>
+        <input type="checkbox" checked={item.done} onChange={() => onToggle(item)} />
+        <span className="grow">
+          <b>{item.topic}</b> <span className="tag">{item.hours} h</span>
+          <span className="task-text">{item.task}</span>
+          <span className="task-links no-print">
+            <ReadingLink item={item} />
+            {videos.button}
+            <button type="button" className="res-link play" aria-label={`Play to learn: ${item.topic}`} onClick={e => { e.preventDefault(); onPlay(item); }}><Icon name="play" size={14} />Play to learn</button>
+          </span>
+        </span>
+      </label>
+      {videos.row}
+    </div>
+  );
+}
+
 function RoadmapCard({ roadmap, onToggle }) {
+  // The task whose Skill Quest game is open.
+  const [playing, setPlaying] = useState(null);
   const left = roadmap.weeks.flatMap(w => w.items).filter(i => !i.done).reduce((sum, i) => sum + i.hours, 0);
   return (
     <div className="card roadmap">
@@ -110,20 +146,12 @@ function RoadmapCard({ roadmap, onToggle }) {
             <li key={week} className={done ? 'done' : ''}>
               <span className="tl-dot" aria-hidden="true">{done ? <Icon name="check" size={14} /> : week}</span>
               <h3>Week {week}</h3>
-              {items.map(item => (
-                <label className={`task ${item.done ? 'done' : ''}`} key={item.id}>
-                  <input type="checkbox" checked={item.done} onChange={() => onToggle(item)} />
-                  <span className="grow">
-                    <b>{item.topic}</b> <span className="tag">{item.hours} h</span>
-                    <span className="task-text">{item.task}</span>
-                    {item.resource && <a href={item.resource} target="_blank" rel="noreferrer" className="res-link"><Icon name="book" size={14} />Learning resource</a>}
-                  </span>
-                </label>
-              ))}
+              {items.map(item => <Task key={item.id} roadmapId={roadmap.id} item={item} onToggle={onToggle} onPlay={setPlaying} />)}
             </li>
           );
         })}
       </ol>
+      {playing && <SkillQuest roadmapId={roadmap.id} item={playing} onClose={() => setPlaying(null)} />}
     </div>
   );
 }

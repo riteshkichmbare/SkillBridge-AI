@@ -39,7 +39,7 @@ export function pickSkills(gaps, strong) {
   return Array.from({ length: QUESTION_COUNT }, (_, i) => order[i % order.length])
 }
 
-const isUsable = ({ question, options, answer, explanation }) =>
+export const isUsable = ({ question, options, answer, explanation }) =>
   question.trim() !== '' &&
   explanation.trim() !== '' &&
   options.length === OPTION_COUNT &&
@@ -50,7 +50,7 @@ const isUsable = ({ question, options, answer, explanation }) =>
   answer <= OPTION_COUNT
 
 /** Puts the options in a random order, because models often put the correct one first. */
-function shuffle(options, correct) {
+export function shuffle(options, correct) {
   const order = options.map((text, i) => ({ text, correct: i === correct }))
   for (let i = order.length - 1; i > 0; i--) {
     const j = randomInt(i + 1)

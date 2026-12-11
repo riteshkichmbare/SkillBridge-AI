@@ -7,8 +7,10 @@ import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { Gap } from '../gaps/schemas.js'
 import { skillKey } from '../skills/standard.js'
+import { gameFor } from './game.js'
 import { planRoadmap, schedule } from './plan.js'
 import { loadResources } from './resources.js'
+import { videosFor } from './videos.js'
 
 const MAX_DAYS = 366
 const PRACTICE_HOURS = 2
@@ -175,6 +177,45 @@ export function roadmapsRouter() {
       include: withItems,
     })
     res.json(toJson(updated, await loadResources()))
+  })
+
+  // A new game uses AI tokens, so players are limited. A topic played before comes from memory.
+  const limitGames = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    keyGenerator: (req) => String(req.user.id),
+    message: { detail: 'Too many games. Please try again in 15 minutes.' },
+  })
+
+  // YouTube searches have a small daily limit shared by everyone.
+  const limitVideos = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    keyGenerator: (req) => String(req.user.id),
+    message: { detail: 'Too many video searches. Please try again in 15 minutes.' },
+  })
+
+  /** The topic of one of the user's own tasks, so these routes cannot be used for anything else. */
+  async function findOwnTopic(req) {
+    const item = await db.roadmapItem.findFirst({
+      where: {
+        id: toId(req.params.itemId),
+        roadmap: { id: toId(req.params.roadmapId), userId: req.user.id },
+      },
+      select: { topic: true },
+    })
+    if (!item) throw new HttpError(404, 'Task not found.')
+    return item.topic
+  }
+
+  // Skill Quest, the learning game about the task's topic.
+  router.post('/roadmaps/:roadmapId/items/:itemId/game', requireUser, limitGames, async (req, res) => {
+    res.json(await gameFor(await findOwnTopic(req)))
+  })
+
+  // Video lectures about the task's topic, with thumbnails.
+  router.get('/roadmaps/:roadmapId/items/:itemId/videos', requireUser, limitVideos, async (req, res) => {
+    res.json(await videosFor(await findOwnTopic(req)))
   })
 
   router.patch('/roadmaps/:roadmapId/items/:itemId', requireUser, async (req, res) => {

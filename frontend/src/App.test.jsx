@@ -825,6 +825,127 @@ test('a Google photo is loaded without a referrer, and a broken one shows the fi
   expect(button.textContent).toBe('A');
 });
 
+const sqlRoadmap = { id: 9, title: 'Data Analyst', note: '', hours: 6, created: '2026-12-01', target: '2027-02-01', items: [{ id: 4, week: 1, topic: 'SQL joins', hours: 2, task: 'Practise joins', resource: null, done: false }] };
+const sqlGame = {
+  topic: 'SQL joins',
+  pairs: [['JOIN', 'Combines rows from two tables.'], ['INNER JOIN', 'Keeps only rows that match in both tables.']].map(([term, meaning]) => ({ term, meaning })),
+  questions: [
+    { question: 'Which join keeps every row of the left table?', options: ['LEFT JOIN', 'INNER JOIN', 'CROSS JOIN', 'SELF JOIN'], answer: 0, explanation: 'A LEFT JOIN keeps all left rows.' },
+    { question: 'What does ON do in a join?', options: ['Sorts rows', 'Says how rows match', 'Deletes rows', 'Names a table'], answer: 1, explanation: 'ON gives the matching rule.' },
+  ],
+};
+
+test('each roadmap task links to something to read, video lectures and a game', async () => {
+  window.history.replaceState(null, '', '/roadmap');
+  const checked = { ...sqlRoadmap.items[0], id: 5, topic: 'Python', resource: 'https://docs.python.org/3/tutorial/' };
+  renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([{ ...sqlRoadmap, items: [...sqlRoadmap.items, checked] }]) });
+  // A topic without a checked link gets a search for beginner tutorials; one with a link gets that link.
+  const search = await screen.findByRole('link', { name: 'Reading: SQL joins tutorials (opens a web search)' });
+  expect(search.getAttribute('href')).toBe('https://www.google.com/search?q=SQL+joins+tutorial+for+beginners');
+  expect(screen.getByRole('link', { name: 'Learning resource on Python' }).getAttribute('href')).toBe('https://docs.python.org/3/tutorial/');
+  expect(screen.queryByRole('link', { name: /Reading: Python/ })).toBeNull();
+  screen.getByRole('button', { name: 'Play to learn: Python' });
+});
+
+test('video lectures open as cards with thumbnails, loaded once', async () => {
+  window.history.replaceState(null, '', '/roadmap');
+  const video = { id: 'abcdefghijk', title: 'SQL joins full course', channel: 'Learn Hub', duration: '1:02:03', thumbnail: 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg', url: 'https://www.youtube.com/watch?v=abcdefghijk' };
+  const search = 'https://www.youtube.com/results?search_query=SQL+joins+full+course+for+beginners';
+  renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([sqlRoadmap]), 'GET /api/roadmaps/9/items/4/videos': ok({ videos: [video], search }) });
+  const button = await screen.findByRole('button', { name: 'Video lectures on SQL joins' });
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  // Opening the videos does not tick the task.
+  expect(screen.getByRole('checkbox').checked).toBe(false);
+  const card = await screen.findByRole('link', { name: 'SQL joins full course, by Learn Hub, 1:02:03 long (opens YouTube)' });
+  expect(card.getAttribute('href')).toBe(video.url);
+  expect(card.querySelector('img').getAttribute('src')).toBe(video.thumbnail);
+  expect(card.textContent).toContain('1:02:03');
+  expect(screen.getByRole('link', { name: /More SQL joins courses on YouTube/ }).getAttribute('href')).toBe(search);
+
+  // Closing and opening again does not ask the server again.
+  fireEvent.click(button);
+  expect(screen.queryByRole('region', { name: 'Video lectures on SQL joins' })).toBeNull();
+  fireEvent.click(button);
+  await screen.findByRole('link', { name: /SQL joins full course/ });
+  expect(fetch.mock.calls.filter(([url]) => url.endsWith('/videos'))).toHaveLength(1);
+});
+
+test('without YouTube videos, video lectures offer a search instead', async () => {
+  window.history.replaceState(null, '', '/roadmap');
+  renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([sqlRoadmap]), 'GET /api/roadmaps/9/items/4/videos': fail(503, 'Busy.') });
+  fireEvent.click(await screen.findByRole('button', { name: 'Video lectures on SQL joins' }));
+  const link = await screen.findByRole('link', { name: /Search YouTube for SQL joins courses/ });
+  expect(link.getAttribute('href')).toBe('https://www.youtube.com/results?search_query=SQL+joins+full+course+for+beginners');
+});
+
+test('Skill Quest teaches a topic in two rounds and keeps the best score', async () => {
+  localStorage.clear();
+  window.history.replaceState(null, '', '/roadmap');
+  renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([sqlRoadmap]), 'POST /api/roadmaps/9/items/4/game': ok(sqlGame) });
+  fireEvent.click(await screen.findByRole('button', { name: 'Play to learn: SQL joins' }));
+  const panel = await screen.findByRole('dialog', { name: 'Skill Quest: SQL joins' });
+  // Choosing the button did not tick the task.
+  expect(screen.getByRole('checkbox').checked).toBe(false);
+
+  // Round 1: a wrong pair costs points (never below 0), right pairs score.
+  fireEvent.click(await within(panel).findByRole('button', { name: 'JOIN' }));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Keeps only rows that match in both tables.' }));
+  expect(panel.textContent).toContain('0 points');
+  fireEvent.click(within(panel).getByRole('button', { name: 'JOIN' }));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Combines rows from two tables.' }));
+  fireEvent.click(within(panel).getByRole('button', { name: 'INNER JOIN' }));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Keeps only rows that match in both tables.' }));
+  expect(panel.textContent).toContain('All 2 terms matched!');
+  expect(panel.textContent).toContain('20 points');
+
+  // Round 2: answer both questions right, whichever order they come in. The explanation teaches why.
+  fireEvent.click(within(panel).getByRole('button', { name: 'Start quick fire' }));
+  for (let i = 0; i < 2; i++) {
+    const asked = sqlGame.questions.find(q => panel.textContent.includes(q.question));
+    fireEvent.click(within(panel).getByRole('button', { name: new RegExp(asked.options[asked.answer]) }));
+    expect(panel.textContent).toContain(asked.explanation);
+    fireEvent.click(within(panel).getByRole('button', { name: i === 0 ? 'Next question' : 'See my score' }));
+  }
+  // 20 + 20 + (20 + 5 for two in a row) = 65 of 65: three stars.
+  expect(within(panel).getByLabelText('3 of 3 stars')).toBeTruthy();
+  expect(panel.textContent).toContain('65 points');
+  expect(panel.textContent).toContain('New best score for SQL joins!');
+
+  // Playing again reshuffles the same game, without asking the AI again.
+  fireEvent.click(within(panel).getByRole('button', { name: 'Play again' }));
+  expect(panel.textContent).toContain('0 of 2 matched');
+  fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('Skill Quest costs a life when the time runs out', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    window.history.replaceState(null, '', '/roadmap');
+    renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([sqlRoadmap]), 'POST /api/roadmaps/9/items/4/game': ok({ ...sqlGame, pairs: sqlGame.pairs.slice(0, 1) }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Play to learn: SQL joins' }));
+    const panel = await screen.findByRole('dialog', { name: 'Skill Quest: SQL joins' });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'JOIN' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Combines rows from two tables.' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Start quick fire' }));
+    expect(within(panel).getByLabelText('3 of 3 lives left')).toBeTruthy();
+    for (let i = 0; i < 21; i++) await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(panel.textContent).toContain('Time is up.');
+    expect(within(panel).getByLabelText('2 of 3 lives left')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('Skill Quest says so when the game cannot be made', async () => {
+  window.history.replaceState(null, '', '/roadmap');
+  renderApp({ ...loggedIn, 'GET /api/roadmaps': ok([sqlRoadmap]), 'POST /api/roadmaps/9/items/4/game': fail(503, 'The AI is busy or not available. Please try again in a minute.') });
+  fireEvent.click(await screen.findByRole('button', { name: 'Play to learn: SQL joins' }));
+  expect((await within(await screen.findByRole('dialog')).findByRole('alert')).textContent).toMatch('The AI is busy');
+});
+
 test('a visitor who opens a page logs in first, then sees that page', async () => {
   window.history.replaceState(null, '', '/results');
   renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user }), 'GET /api/interviews': ok([]) });

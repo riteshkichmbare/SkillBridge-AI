@@ -69,6 +69,7 @@ export const TASKS = {
   roadmap: 'qwen',
   interview: 'gemini',
   improve: 'cloudflare',
+  game: 'openrouter',
 }
 
 export function modelsFor(task, available = models) {
