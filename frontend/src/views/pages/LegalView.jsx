@@ -102,7 +102,7 @@ const slug = text => text.toLowerCase().replace(/[^a-z]+/g, '-');
 /** The Terms and Conditions or the Privacy Policy, with a contents list. */
 export default function LegalView({ doc, onBack, onSwitch }) {
   const { title, intro, sections } = DOCS[doc];
-  useEffect(() => { window.scrollTo(0, 0); }, [doc]);
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [doc]);
 
   // The link to the other document inside the text.
   const onClick = e => {

@@ -447,17 +447,38 @@ test('the home page opens the right pages once logged in', async () => {
   click('Open my dashboard');
   await screen.findByText('Start here');
   click('SkillBridge AI home');
+  const resumeStep = screen.getByRole('button', { name: /Upload and improve your resume/ });
+  expect(resumeStep.getAttribute('aria-current')).toBeNull();
+  fireEvent.click(resumeStep);
+  expect(resumeStep.getAttribute('aria-current')).toBe('step');
+  expect(screen.getByText('01 · Done')).toBeTruthy();
   click('Open Resumes →');
   await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   click('Home');
   click('Find a job match');
   await screen.findByRole('heading', { level: 1, name: 'Job match' });
   click('Home');
+  fireEvent.click(screen.getByRole('button', { name: /Practise and prove it/ }));
   click('Open Results →');
   await screen.findByRole('heading', { level: 1, name: 'Results' });
   click('Home');
   click('Take a mock interview');
   await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
+});
+
+test('every page opens at the top, not where the last page was scrolled to', async () => {
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
+  await screen.findByText('Welcome back, asha');
+  const toTop = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    fireEvent.click(screen.getByRole('button', { name: /Upload and improve your resume/ }));
+    toTop.mockClear();
+    click('Open Resumes →');
+    await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+    expect(toTop).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+  } finally {
+    toTop.mockRestore();
+  }
 });
 
 test('jumps between pages with Ctrl+K', async () => {

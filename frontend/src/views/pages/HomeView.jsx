@@ -1,20 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useScrollReveal } from '../../controllers/useScrollReveal';
 import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import HeroArt from '../components/HeroArt';
+import HowItWorks from '../components/HowItWorks';
 import Icon from '../components/Icon';
 import { PlaceList } from '../components/JobSearch';
 import Logo from '../components/Logo';
 import ScrollProgress from '../components/ScrollProgress';
 import SiteFooter from '../components/SiteFooter';
-
-// [title, text, the page it opens once logged in, the button text, icon]
-const STEPS = [
-  ['Upload and improve your resume', 'Add a PDF or Word file and get a strength score out of 100. The resume improver checks it like an ATS, rewrites weak lines, and writes a tailored resume and cover letter.', 'resumes', 'Open Resumes', 'resume'],
-  ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score, exactly how it was worked out, and which skills are missing.', 'match', 'Open Job match', 'target'],
-  ['Learn on your roadmap', 'A week-by-week plan that fits your hours. Every task has something to read, video lectures, and a quick game that teaches the topic as you play.', 'roadmap', 'Open Roadmap', 'map'],
-  ['Practise and prove it', 'Take practice tests, earn a Verified badge for each skill you pass, and share your badges on a public profile. The bell reminds you to keep going.', 'results', 'Open Results', 'trophy'],
-];
 
 // The quick starts under the headline: [label, icon, page once logged in].
 const STARTS = [
@@ -108,6 +102,8 @@ const AUDIENCE = [
 export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
   // Inside the logged-in layout, which already has the page's <main>.
   const Body = user ? 'div' : 'main';
+  const root = useRef(null);
+  useScrollReveal(root);
   const open = page => (user ? go(page) : onSignup());
   const searchFor = (role, beginner = true, place = '') => {
     if (!user) return onSignup();
@@ -116,7 +112,7 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
   };
 
   return (
-    <div className="home">
+    <div className="home" ref={root}>
       <ScrollProgress />
       {!user && (
         <a className="skip-link" href="#top" onClick={e => { e.preventDefault(); const h = document.querySelector('#top h1'); h?.setAttribute('tabindex', '-1'); h?.focus(); }}>
@@ -232,22 +228,7 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
           </aside>
         </section>
 
-        <section className="home-wrap home-section" id="how">
-          <SectionHead eyebrow="How it works" title="How it works" sub="From resume to ready, in four steps." />
-          <ol className="home-steps">
-            {STEPS.map(([title, text, page, action, icon], i) => (
-              <li key={title} className="tile">
-                <div className="tile-top">
-                  <span className="icon-tile blue"><Icon name={icon} size={20} /></span>
-                  <span className="step-num" aria-hidden="true">0{i + 1}</span>
-                </div>
-                <h3>{title}</h3>
-                <p className="mute">{text}</p>
-                {user && <button className="home-go" onClick={() => go(page)}>{action} →</button>}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <HowItWorks user={user} go={go} />
 
         <StartingPoints open={open} />
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
 import { matchModel } from '../models/matchModel';
 import { AUTH_PATHS, LEGAL_PAGES, PATHS, parsePath, pathFor, showPath } from '../models/routes';
@@ -86,7 +86,6 @@ export function useAppController(splashMs) {
       setOpenId(null);
     }
     showPath(mode ? AUTH_PATHS[mode] : '/');
-    window.scrollTo(0, 0);
   };
 
   // Shows a visitor the Terms or the Privacy Policy, or with null takes them back to where they were.
@@ -94,8 +93,11 @@ export function useAppController(splashMs) {
     setLegalState(doc);
     if (!doc && LEGAL_PAGES.includes(page)) setPage('home');
     showPath(doc ? PATHS[doc] : authMode ? AUTH_PATHS[authMode] : '/');
-    window.scrollTo(0, 0);
   };
+
+  // Every new page starts at the top, the header, never where the last page was scrolled to.
+  // It runs once the new page is on screen, and jumps (no smooth scrolling), so it is never cut short.
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [page, openId, authMode, legal]);
 
   const go = (nextPage, id = null) => {
     setOpenId(id);

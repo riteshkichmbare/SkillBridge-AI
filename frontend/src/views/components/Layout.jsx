@@ -45,7 +45,6 @@ export default function Layout({ page, go, onLogout, user, children }) {
   const goTo = key => {
     setOpen(false);
     go(key);
-    window.scrollTo(0, 0);
   };
   // From the footer: open a page, or a section of the home page.
   const openFromFooter = (key, section) => {
