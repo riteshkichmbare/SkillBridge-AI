@@ -4,6 +4,8 @@ const PROGRESS_KEY = 'iv';
 
 export const interviewModel = {
   start: matchId => api.startInterview({ match_id: matchId }),
+  // 10 questions on one skill. 80% or more earns its badge.
+  startSkill: skill => api.startSkillTest(skill),
   get: id => api.getInterview(id),
   choose: (id, questionId, choice) => api.answer(id, questionId, choice),
   // Asking for the report finishes the test.

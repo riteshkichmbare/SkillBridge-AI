@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useInterviewController } from '../../controllers/useInterviewController';
 import Icon from '../components/Icon';
+import { VerifiedSkills } from '../components/SkillBadges';
 import TestReport from '../components/TestReport';
 import { Empty, Err, PageHeader, Progress } from '../components/ui';
 
@@ -52,6 +53,11 @@ export default function InterviewView({ match, go }) {
         <Err m={c.err} />
         <Progress on={c.busy} />
       </div>
+      <section className="card iv-verify" aria-labelledby="iv-verify-title">
+        <h2 className="card-title" id="iv-verify-title"><Icon name="badge" />Verify one skill</h2>
+        <p className="lede-small">A short test on a single skill. Pass it and the skill gets a badge on your profile.</p>
+        <VerifiedSkills compact onStarted={c.begin} headingLevel={3} />
+      </section>
     </>
   );
 }
@@ -76,7 +82,9 @@ function InterviewQuestion({ c }) {
     <>
       <div className="iv-head">
         <h1>Question {c.idx + 1} of {c.total}</h1>
-        <span className="tag">{question.skill}</span>
+        {c.interview.skill
+          ? <span className="tag tag-badge"><Icon name="badge" size={14} />{c.interview.skill} skill test · {c.interview.pass_mark}% to pass</span>
+          : <span className="tag">{question.skill}</span>}
       </div>
       <div className="dots" aria-hidden="true">
         {Array.from({ length: c.total }, (_, i) => <i key={i} className={i < c.idx ? 'done' : i === c.idx ? 'now' : ''} />)}

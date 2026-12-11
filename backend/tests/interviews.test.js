@@ -151,7 +151,7 @@ test('scores the test at the end and lists it in the results', async () => {
   expect(body.items[9]).toMatchObject({ chosen: null, isCorrect: false })
 
   expect(await db.interview.findUnique({ where: { id } })).toMatchObject({ status: 'completed', overallScore: 60 })
-  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', percent: 60, date: body.date }])
+  expect((await browser.get('/api/dashboard')).body.interviews).toEqual([{ id, title: 'Web developer', skill: null, percent: 60, date: body.date }])
   expect((await answer(id, asked[9].id, 0)).status).toBe(409)
   expect((await browser.get(`/api/interviews/${id}/report`)).body).toEqual(body)
   expect(generate).toHaveBeenCalledTimes(1)

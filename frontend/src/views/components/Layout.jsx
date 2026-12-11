@@ -15,6 +15,7 @@ const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['resumes', 'Resumes', 'resume'],
   ['match', 'Job match', 'target'],
+  ['applications', 'Applications', 'compass'],
   ['roadmap', 'Roadmap', 'map'],
   ['interview', 'Interview', 'chat'],
   ['results', 'Results', 'trophy'],
@@ -65,8 +66,11 @@ export default function Layout({ page, go, onLogout, user, children }) {
     else goTo(link);
   };
 
-  // Quick jump lists the main sections only. Profile, Settings and Log out are in the profile menu.
-  const commands = NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) }));
+  // Quick jump lists the pages only. Profile, Settings and Log out are in the profile menu.
+  const commands = [
+    ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
+    { label: 'Go to Resume improver', icon: 'pen', hint: page === 'improve' ? 'You are here' : '', run: () => goTo('improve') },
+  ];
 
   return (
     <div className="app">

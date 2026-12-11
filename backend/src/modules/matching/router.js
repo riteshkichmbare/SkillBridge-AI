@@ -5,12 +5,13 @@ import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { verifiedSkills } from '../badges/service.js'
 import { rankGaps } from '../gaps/rank.js'
 import { findOrCreateSkillIds } from '../skills/service.js'
 import { MAX_JOB_SKILLS, parseJob } from './extract.js'
 import { calculateMatch } from './score.js'
 import { searchJobs } from './search.js'
-import { matchToJson } from './service.js'
+import { findOwnMatch, matchToJson } from './service.js'
 
 const JobBody = z.object(
   {
@@ -153,6 +154,7 @@ export function matchingRouter() {
     const { score, details } = calculateMatch(
       listSkills(job),
       resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence })),
+      await verifiedSkills(userId),
     )
     const match = await db.matchResult.create({
       data: {
@@ -164,6 +166,29 @@ export function matchingRouter() {
       },
       include: { job: true },
     })
+    res.status(201).json(matchToJson(match))
+  })
+
+  // Scores the same resume and job again, with the skills verified since. The old score stays in the
+  // history, so the progress chart shows the change.
+  router.post('/matches/:matchId/recheck', requireUser, async (req, res) => {
+    const userId = req.user.id
+    const old = await findOwnMatch(userId, req.params.matchId)
+    const [job, resume] = await Promise.all([
+      db.job.findUniqueOrThrow({ where: { id: old.jobId }, include: withSkills }),
+      db.resume.findUniqueOrThrow({ where: { id: old.resumeId }, include: { skills: { include: { skill: true } } } }),
+    ])
+    const { score, details } = calculateMatch(
+      listSkills(job),
+      resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence })),
+      await verifiedSkills(userId),
+    )
+    const match = await db.matchResult.create({
+      data: { resumeId: resume.id, jobId: job.id, score, skillDetails: details, gaps: rankGaps(details) },
+      include: { job: true },
+    })
+    // Cards on the Applications board follow the newest score.
+    await db.application.updateMany({ where: { userId, matchId: old.id }, data: { matchId: match.id } })
     res.status(201).json(matchToJson(match))
   })
 

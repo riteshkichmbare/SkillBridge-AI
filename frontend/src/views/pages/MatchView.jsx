@@ -2,6 +2,7 @@ import { useMatchController } from '../../controllers/useMatchController';
 import { useJobSearchController } from '../../controllers/useJobSearchController';
 import JobSearch from '../components/JobSearch';
 import Icon from '../components/Icon';
+import { VerifiedTag } from '../components/SkillBadges';
 import PrintButton from '../components/PrintButton';
 import { Chip, CountUp, Empty, Err, Meter, PageHeader, Progress, tone, VERDICTS } from '../components/ui';
 
@@ -25,7 +26,7 @@ export default function MatchView({ go, openId, setMatch, prefs }) {
   const search = useJobSearchController({ prefs });
   const c = useMatchController({ go, openId, setMatch, role: search.role });
 
-  if (c.result) return <MatchResult c={c} />;
+  if (c.result) return <MatchResult c={c} go={go} />;
 
   if (!c.resumes.length && !c.busy) {
     return (
@@ -98,7 +99,9 @@ function JobSkills({ c }) {
   );
 }
 
-function MatchResult({ c }) {
+const listNames = names => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+
+function MatchResult({ c, go }) {
   const { result, gaps, known } = c;
   const t = tone(result.score);
   return (
@@ -121,16 +124,31 @@ function MatchResult({ c }) {
           <p className="mute small">This is guidance based on skills and evidence only.</p>
         </div>
       </div>
+      {c.rechecked && (
+        <p className="recheck-done" role="status">
+          <Icon name="trend" size={18} /><span>Score updated with your badges: {c.rechecked.from}% → <b>{c.rechecked.to}%</b>. The old score stays in your history.</span>
+        </p>
+      )}
+      {!!c.newBadges.length && (
+        <div className="recheck no-print">
+          <span className="recheck-icon" aria-hidden="true"><Icon name="badge" size={22} /></span>
+          <div className="grow">
+            <p className="strong-text">You verified {listNames(c.newBadges)} after this match</p>
+            <p className="mute small">Check the match again to count {c.newBadges.length === 1 ? 'it' : 'them'} as proven.</p>
+          </div>
+          <button className="btn" disabled={c.busy} onClick={c.recheck}><Icon name="retry" size={18} />Check again</button>
+        </div>
+      )}
       <div className="card">
         <h2 className="card-title"><Icon name="dashboard" />How the score was calculated</h2>
-        <p className="mute small">Required skills count double. A skill shown in a project or job counts 1, a skill that is only listed counts 0.5.</p>
+        <p className="mute small">Required skills count double. A skill shown in a project or job, or verified with a test, counts 1. A skill that is only listed counts 0.5.</p>
         <div className="tbl">
           <table>
             <thead><tr><th>Skill</th><th>Weight</th><th>Match</th><th>Evidence</th></tr></thead>
             <tbody>
               {result.details.map(d => (
                 <tr key={d.skill}>
-                  <td><b>{d.skill}</b> <span className="mute">({d.importance})</span></td>
+                  <td><b>{d.skill}</b> <span className="mute">({d.importance})</span>{d.verified && <> <VerifiedTag percent={d.verified} /></>}</td>
                   <td>{d.weight}</td>
                   <td><span className={`pill ${d.value === 1 ? 'good' : d.value ? 'warn' : 'bad'}`}>{d.value}</span></td>
                   <td className="mute">{d.evidence}</td>
@@ -151,7 +169,14 @@ function MatchResult({ c }) {
                 <div className="row gap-head"><b>{g.skill}</b><Chip s={g.status} /><span className="mute small">{g.importance}</span></div>
                 <p className="mute small">{g.reason}</p>
               </div>
-              <button className="link" onClick={() => c.markKnown(g.skill)}>I already know this</button>
+              <div className="gap-acts">
+                {!c.badges.some(b => b.skill.toLowerCase() === g.skill.toLowerCase()) && (
+                  <button className="btn ghost small-btn" disabled={c.busy} onClick={() => c.verify(g.skill)}>
+                    <Icon name="badge" size={16} />Verify{' '}<span className="sr-only">{g.skill}</span>{' '}with a test
+                  </button>
+                )}
+                <button className="link" onClick={() => c.markKnown(g.skill)}>I already know this</button>
+              </div>
             </li>
           ))}
         </ul>
@@ -164,9 +189,15 @@ function MatchResult({ c }) {
       <div className="action-bar">
         <button className="btn" onClick={c.buildRoadmap}><Icon name="map" size={18} />Build a roadmap</button>
         <button className="btn ghost" onClick={c.practiseInterview}><Icon name="chat" size={18} />Practise an interview</button>
+        <button className="btn ghost" onClick={c.improveResume}><Icon name="pen" size={18} />Improve my resume</button>
+        {c.tracked
+          ? <button className="btn ghost" onClick={() => go('applications')}><Icon name="check" size={18} />On your board</button>
+          : <button className="btn ghost" onClick={c.track}><Icon name="compass" size={18} />Track this job</button>}
         <button className="btn ghost" onClick={c.reset}>New match</button>
         <PrintButton name={`Match report, ${result.title}`} />
       </div>
+      <Err m={c.err} />
+      <Progress on={c.busy} />
     </>
   );
 }

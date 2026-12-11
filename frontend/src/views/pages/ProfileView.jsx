@@ -4,6 +4,7 @@ import { displayName } from '../../models/authModel';
 import { PROFILE_SECTIONS, profileModel } from '../../models/profileModel';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import { VerifiedSkills } from '../components/SkillBadges';
 import { Err, Field, Progress, ProgressBar } from '../components/ui';
 
 const longDate = iso => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -54,6 +55,11 @@ function Details({ profile, user, go }) {
 
   return (
     <div className="pf-grid">
+      <section className="card pf-card pf-wide pf-badges" aria-labelledby="pf-badges-title">
+        <h2 className="card-title" id="pf-badges-title"><Icon name="badge" />Verified skills</h2>
+        <VerifiedSkills onStarted={() => go('interview')} headingLevel={3} />
+      </section>
+
       {PROFILE_SECTIONS.map(section => (
         <section key={section.title} className={`card pf-card${section.fields.length === 1 ? ' pf-wide' : ''}`}>
           <h2 className="card-title"><Icon name={section.icon} />{section.title}</h2>

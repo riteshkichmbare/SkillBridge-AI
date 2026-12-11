@@ -1,6 +1,7 @@
 import { useTestReportController } from '../../controllers/useTestReportController';
 import Icon from './Icon';
 import PrintButton from './PrintButton';
+import { BadgeResult } from './SkillBadges';
 import { CountUp, Err, Meter, Progress, tone, VERDICTS } from './ui';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -23,13 +24,18 @@ function bySkill(items) {
 export default function TestReport({ report, go, onRetry }) {
   const c = useTestReportController(report, { onRetry, go });
   const t = tone(report.percent);
+  // A failed skill test is taken again whole; a job test practises its weak skills only.
+  const canRetry = report.skill ? !report.passed : !!report.weak.length;
   return (
     <>
+      {report.skill && <BadgeResult report={report} go={go} />}
       <div className="card score-hero">
         <div className="score-main">
           <p className="mute">{report.title} · {report.date}</p>
           <div className="score"><CountUp value={report.percent} suffix="%" /></div>
-          <span className={`verdict ${t}`}><Icon name={t === 'good' ? 'trophy' : t === 'warn' ? 'spark' : 'book'} size={16} />{VERDICTS[t]}</span>
+          {report.skill
+            ? <span className={`verdict ${report.passed ? 'good' : 'warn'}`}><Icon name={report.passed ? 'badge' : 'spark'} size={16} />{report.passed ? 'Passed' : `Below ${report.pass_mark}%`}</span>
+            : <span className={`verdict ${t}`}><Icon name={t === 'good' ? 'trophy' : t === 'warn' ? 'spark' : 'book'} size={16} />{VERDICTS[t]}</span>}
         </div>
         <div className="score-side">
           <p className="score-line"><b>{report.correct} of {report.total}</b> answers correct</p>
@@ -42,15 +48,19 @@ export default function TestReport({ report, go, onRetry }) {
               </li>
             ))}
           </ul>
-          <p className="chips-line"><span className="mute">Strengths:</span> {report.strengths.join(', ') || 'none yet'}</p>
-          <p className="chips-line"><span className="mute">Weak topics:</span> {report.weak.join(', ') || 'none'}</p>
+          {!report.skill && (
+            <>
+              <p className="chips-line"><span className="mute">Strengths:</span> {report.strengths.join(', ') || 'none yet'}</p>
+              <p className="chips-line"><span className="mute">Weak topics:</span> {report.weak.join(', ') || 'none'}</p>
+            </>
+          )}
           <div className="row report-actions no-print">
-            {!!report.weak.length && (
-              <button className="btn" disabled={c.busy} onClick={c.retry}><Icon name="retry" size={18} />Practise these again</button>
+            {canRetry && (
+              <button className="btn" disabled={c.busy} onClick={c.retry}><Icon name="retry" size={18} />{report.skill ? 'Take the test again' : 'Practise these again'}</button>
             )}
             <PrintButton name={`Test result, ${report.title}, ${report.date}`} />
           </div>
-          {!!report.weak.length && <p className="mute small no-print">A new 10-question test on {report.weak.join(', ')} only.</p>}
+          {canRetry && <p className="mute small no-print">A new 10-question test on {report.skill || report.weak.join(', ')}{report.skill ? '' : ' only'}.</p>}
           {c.busy && <p className="mute small no-print">Writing your questions…</p>}
           <Err m={c.err} />
         </div>

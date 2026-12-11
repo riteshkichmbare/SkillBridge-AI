@@ -41,12 +41,12 @@ export default function ResultsView({ go }) {
         {c.results?.length ? (
           <div className="tbl">
             <table>
-              <thead><tr><th>Date</th><th>Job</th><th>Score</th><th><span className="sr-only">Open</span></th></tr></thead>
+              <thead><tr><th>Date</th><th>Test</th><th>Score</th><th><span className="sr-only">Open</span></th></tr></thead>
               <tbody>
                 {c.results.map(r => (
                   <tr key={r.id}>
                     <td className="mute nowrap">{r.date}</td>
-                    <td className="strong-text">{r.title}</td>
+                    <td className="strong-text">{r.skill ? <span className="res-skill"><Icon name="badge" size={16} />{r.title}</span> : r.title}</td>
                     <td>
                       <div className="score-cell">
                         <b className="num">{r.percent}%</b>

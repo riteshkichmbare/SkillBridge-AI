@@ -10,6 +10,8 @@ export const PATHS = {
   results: '/results',
   settings: '/settings',
   profile: '/profile',
+  improve: '/improve',
+  applications: '/applications',
   terms: '/terms',
   privacy: '/privacy',
 };

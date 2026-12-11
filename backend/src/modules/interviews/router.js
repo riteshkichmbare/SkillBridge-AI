@@ -6,11 +6,18 @@ import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { findOwnMatch, Id, matchToJson } from '../matching/service.js'
+import { awardBadge, badgeToJson, PASS_MARK } from '../badges/service.js'
 import { notify } from '../notifications/service.js'
-import { OPTION_COUNT, pickSkills, writeQuestions } from './questions.js'
-import { createReport, scoreTest } from './scoring.js'
+import { findStandard } from '../skills/standard.js'
+import { OPTION_COUNT, QUESTION_COUNT, pickSkills, writeQuestions } from './questions.js'
+import { createReport, scoreTest, testTitle } from './scoring.js'
 
 const StartBody = z.object({ match_id: z.int32('Run a job match first.') }, 'Run a job match first.')
+
+const SkillBody = z.object(
+  { skill: z.string('Choose a skill.').trim().min(1, 'Choose a skill.').max(100, 'Choose a skill from the list.') },
+  'Choose a skill.',
+)
 
 const AnswerBody = z.object(
   {
@@ -26,9 +33,11 @@ const AnswerBody = z.object(
 const details = { job: true, answers: { orderBy: { position: 'asc' } } }
 
 // Without the correct options and explanations: those are only shown once the test is finished.
-const toJson = ({ id, job, status, answers }) => ({
+const toJson = ({ id, job, skill, status, answers }) => ({
   id,
-  title: job.title,
+  title: testTitle({ job, skill }),
+  skill,
+  ...(skill && { pass_mark: PASS_MARK }),
   status,
   questions: answers.map(({ id, skill, question, options, chosenOption }) => ({
     id,
@@ -49,6 +58,31 @@ async function findOwnInterview(req) {
     (await db.interview.findFirst({ where: { id: id.data, userId: req.user.id }, include: details }))
   if (!interview) throw new HttpError(404, 'Interview not found.')
   return interview
+}
+
+/**
+ * The standard name of a skill that can be tested: a common skill (skills/standard.js) or one already
+ * found in a resume or a job. Anything else is refused, so the AI only ever gets real skill names.
+ */
+async function findTestableSkill(name) {
+  const standard = findStandard(name)
+  if (standard) return standard.name
+  // MySQL ignores upper and lower case here.
+  const known = await db.skill.findUnique({ where: { name } })
+  if (!known) throw new HttpError(422, 'Choose a skill from the list.')
+  return known.name
+}
+
+/** Writes a test of 10 questions on one skill and saves it. */
+async function createSkillTest(userId, skill) {
+  const questions = await writeQuestions(
+    `${skill} skill test`,
+    Array.from({ length: QUESTION_COUNT }, () => ({ skill, status: 'verify' })),
+  )
+  return db.interview.create({
+    data: { userId, skill, answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) } },
+    include: details,
+  })
 }
 
 const limitPerUser = (limit, detail) =>
@@ -84,10 +118,17 @@ export function interviewsRouter() {
     res.status(201).json(toJson(interview))
   })
 
-  // A new test on the skills that the user got wrong in a finished test.
+  // A test on one skill. Passing it with 80% or more earns the skill's badge.
+  router.post('/interviews/skill', requireUser, limitStarts, async (req, res) => {
+    const { skill } = validate(SkillBody, req.body)
+    res.status(201).json(toJson(await createSkillTest(req.user.id, await findTestableSkill(skill))))
+  })
+
+  // A new test on the skills that the user got wrong in a finished test, or a skill test taken again.
   router.post('/interviews/:interviewId/retry', requireUser, limitStarts, async (req, res) => {
     const old = await findOwnInterview(req)
     if (old.status !== 'completed') throw new HttpError(409, 'Finish this test first.')
+    if (old.skill) return res.status(201).json(toJson(await createSkillTest(req.user.id, old.skill)))
     const { weak } = createReport(old.answers)
     if (!weak.length) throw new HttpError(422, 'You got every skill right. There is nothing to practise again.')
 
@@ -112,9 +153,10 @@ export function interviewsRouter() {
       orderBy: { id: 'desc' },
     })
     res.json(
-      interviews.map(({ id, job, createdAt, answers }) => ({
+      interviews.map(({ id, job, skill, createdAt, answers }) => ({
         id,
-        title: job.title,
+        title: testTitle({ job, skill }),
+        skill,
         date: date(createdAt),
         ...scoreTest(answers),
       })),
@@ -140,23 +182,42 @@ export function interviewsRouter() {
 
   // Asking for the report finishes the test. Questions without an answer count as wrong.
   router.get('/interviews/:interviewId/report', requireUser, async (req, res) => {
-    const { id, job, createdAt, status, answers } = await findOwnInterview(req)
+    const interview = await findOwnInterview(req)
+    const { id, skill, createdAt, status, answers } = interview
+    const title = testTitle(interview)
     const report = createReport(answers)
+    let change = { earned: false, improved: false }
     if (status !== 'completed') {
       await db.interview.update({
         where: { id },
         data: { status: 'completed', overallScore: report.percent },
       })
-      // The report is shown either way, so a failed notification only goes in the terminal.
-      await notify(req.user.id, {
-        kind: 'result',
-        key: String(id),
-        title: 'Your test result is ready',
-        body: `You scored ${report.percent}% on the ${job.title} test. See which skills to practise next.`,
-        link: 'results',
-      }).catch((error) => console.error(`Could not save the result notification. (${error.message})`))
+      change = await awardBadge(req.user.id, interview, report.percent)
+      // A new badge sends its own notification.
+      if (!change.earned && !change.improved) {
+        // The report is shown either way, so a failed notification only goes in the terminal.
+        await notify(req.user.id, {
+          kind: 'result',
+          key: String(id),
+          title: 'Your test result is ready',
+          body: `You scored ${report.percent}% on the ${skill ? title : `${title} test`}. See which skills to practise next.`,
+          link: 'results',
+        }).catch((error) => console.error(`Could not save the result notification. (${error.message})`))
+      }
     }
-    res.json({ id, title: job.title, date: date(createdAt), ...report })
+    const badge = skill && (await db.skillBadge.findUnique({ where: { userId_skill: { userId: req.user.id, skill } } }))
+    res.json({
+      id,
+      title,
+      skill,
+      date: date(createdAt),
+      ...report,
+      ...(skill && {
+        pass_mark: PASS_MARK,
+        passed: report.percent >= PASS_MARK,
+        badge: badge ? { ...badgeToJson(badge), earned_now: change.earned, improved_now: change.improved } : null,
+      }),
+    })
   })
 
   return router
