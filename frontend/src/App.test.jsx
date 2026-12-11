@@ -811,6 +811,17 @@ test('Settings says so when the email setting cannot load', async () => {
   expect(screen.getByRole('checkbox', { name: /Also send them by email/ }).disabled).toBe(true);
 });
 
+test('a Google photo is loaded without a referrer, and a broken one shows the first letter', async () => {
+  const me = { ...user, name: 'asha', image: 'https://lh3.googleusercontent.com/a/photo=s96-c' };
+  renderApp({ ...loggedIn, 'GET /api/auth/me': ok({ user: me }) });
+  const button = await screen.findByRole('button', { name: 'Account' });
+  const photo = button.querySelector('img');
+  expect(photo.getAttribute('referrerpolicy')).toBe('no-referrer');
+  fireEvent.error(photo);
+  expect(button.querySelector('img')).toBeNull();
+  expect(button.textContent).toBe('A');
+});
+
 test('a visitor who opens a page logs in first, then sees that page', async () => {
   window.history.replaceState(null, '', '/results');
   renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user }), 'GET /api/interviews': ok([]) });
