@@ -10,10 +10,10 @@ import SiteFooter from '../components/SiteFooter';
 
 // [title, text, the page it opens once logged in, the button text, icon]
 const STEPS = [
-  ['Upload your resume', 'Add a PDF or Word file. Get a strength score out of 100, check the skills it found, and fix anything that is wrong.', 'resumes', 'Open Resumes', 'resume'],
-  ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score and exactly how it was worked out.', 'match', 'Open Job match', 'target'],
-  ['Follow your roadmap', 'Get a week-by-week plan for your missing skills that fits the hours you have, with free learning links.', 'roadmap', 'Open Roadmap', 'map'],
-  ['Practise and track', 'Take multiple-choice tests on your weak skills, and see every result on your Results page.', 'results', 'Open Results', 'trophy'],
+  ['Upload and improve your resume', 'Add a PDF or Word file and get a strength score out of 100. The resume improver checks it like an ATS, rewrites weak lines, and writes a tailored resume and cover letter.', 'resumes', 'Open Resumes', 'resume'],
+  ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score, exactly how it was worked out, and which skills are missing.', 'match', 'Open Job match', 'target'],
+  ['Learn on your roadmap', 'A week-by-week plan that fits your hours. Every task has something to read, video lectures, and a quick game that teaches the topic as you play.', 'roadmap', 'Open Roadmap', 'map'],
+  ['Practise and prove it', 'Take practice tests, earn a Verified badge for each skill you pass, and share your badges on a public profile. The bell reminds you to keep going.', 'results', 'Open Results', 'trophy'],
 ];
 
 // The quick starts under the headline: [label, icon, page once logged in].
@@ -70,6 +70,8 @@ const FAQ = [
 
 const FAQ_MORE = [
   ['How do the practice tests work?', 'Each test has ten multiple-choice questions on the skills from one of your job matches. You get a score straight away, the skills you got wrong, and a button to practise only those again.'],
+  ['What is in a roadmap task?', 'Something to read, a row of full video courses on the topic, and Skill Quest: a short game where you match key terms, then answer quick questions that explain each answer.'],
+  ['What is a Verified skill badge?', 'Take a ten-question test on one skill. Score 80% or more and the skill is Verified: it shows on your profile and counts as proven in new job matches.'],
   ['Are my results saved?', 'Yes. Every match and test is saved on your Results page, with a chart of your scores over time, so you can see yourself improve.'],
 ];
 
