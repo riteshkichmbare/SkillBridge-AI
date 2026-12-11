@@ -65,12 +65,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
     else goTo(link);
   };
 
-  const commands = [
-    ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
-    { label: 'Go to Your profile', icon: 'user', hint: page === 'profile' ? 'You are here' : '', run: () => goTo('profile') },
-    { label: 'Go to Settings', icon: 'lock', hint: page === 'settings' ? 'You are here' : '', run: () => goTo('settings') },
-    { label: 'Log out', icon: 'logout', run: onLogout },
-  ];
+  // Quick jump lists the main sections only. Profile, Settings and Log out are in the profile menu.
+  const commands = NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) }));
 
   return (
     <div className="app">

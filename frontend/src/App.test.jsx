@@ -464,7 +464,10 @@ test('jumps between pages with Ctrl+K', async () => {
   await screen.findByRole('heading', HOME);
   await act(async () => {}); // Let the page finish starting, so the shortcut is listening.
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }), { target: { value: 'resum' } });
+  const search = await screen.findByRole('combobox', { name: 'Search pages' });
+  // Only the main sections: Profile, Settings and Log out are in the profile menu.
+  expect(screen.getAllByRole('option').map(o => o.textContent).join(' ')).not.toMatch(/Your profile|Settings|Log out/);
+  fireEvent.change(search, { target: { value: 'resum' } });
   fireEvent.keyDown(screen.getByRole('dialog', { name: 'Quick jump' }), { key: 'Enter' });
   await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -974,7 +977,7 @@ test('quick jump tells screen readers which option is chosen', async () => {
   renderApp(loggedIn);
   await screen.findByRole('heading', HOME);
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-  const box = await screen.findByRole('combobox', { name: 'Search pages and actions' });
+  const box = await screen.findByRole('combobox', { name: 'Search pages' });
   const options = within(document.getElementById('kbar-list')).getAllByRole('option');
   expect(box.getAttribute('aria-activedescendant')).toBe(options[0].id);
   fireEvent.keyDown(box, { key: 'ArrowDown' });
