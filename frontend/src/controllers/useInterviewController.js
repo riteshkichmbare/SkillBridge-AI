@@ -50,6 +50,12 @@ export function useInterviewController({ match }) {
     setReport(result);
   });
 
+  // A skill test started on this page.
+  const begin = created => {
+    setReport(null);
+    show(created, 0);
+  };
+
   // "Practise these again" on the score page: show the new test straight away.
   const retry = created => {
     setReport(null);
@@ -63,6 +69,6 @@ export function useInterviewController({ match }) {
 
   return {
     interview, question, idx, total, isLast, choice, report, busy, err,
-    start, retry, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
+    start, begin, retry, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
   };
 }

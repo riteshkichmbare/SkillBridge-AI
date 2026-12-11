@@ -25,7 +25,12 @@ export const realApi = {
   startInterview: b => http('POST', '/interviews', b), getInterview: id => http('GET', `/interviews/${id}`),
   answer: (id, qid, choice) => http('POST', `/interviews/${id}/answers`, { question_id: qid, choice }), report: id => http('GET', `/interviews/${id}/report`),
   listResults: () => http('GET', '/interviews'), retryInterview: id => http('POST', `/interviews/${id}/retry`),
+  startSkillTest: skill => http('POST', '/interviews/skill', { skill }), listBadges: () => http('GET', '/badges'),
+  recheckMatch: id => http('POST', `/matches/${id}/recheck`),
   addTopics: b => http('POST', '/roadmaps/topics', b), dashboard: () => http('GET', '/dashboard'),
+  listApplications: () => http('GET', '/applications'), addApplication: b => http('POST', '/applications', b),
+  updateApplication: (id, b) => http('PUT', `/applications/${id}`, b), deleteApplication: id => http('DELETE', `/applications/${id}`),
+  applicationAd: id => http('GET', `/applications/${id}/description`),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
   notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

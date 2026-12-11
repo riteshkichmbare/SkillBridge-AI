@@ -7,6 +7,7 @@ import { Router } from 'express'
 import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { matchToJson } from '../matching/service.js'
+import { testTitle } from '../interviews/scoring.js'
 
 const HISTORY_LENGTH = 20
 
@@ -69,9 +70,10 @@ router.get('/dashboard', requireUser, async (req, res) => {
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
     progress: countProgress(roadmap),
-    interviews: interviews.map(({ id, job, overallScore, createdAt }) => ({
+    interviews: interviews.map(({ id, job, skill, overallScore, createdAt }) => ({
       id,
-      title: job.title,
+      title: testTitle({ job, skill }),
+      skill,
       percent: overallScore,
       date: createdAt.toISOString().slice(0, 10),
     })),

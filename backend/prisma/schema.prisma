@@ -35,6 +35,8 @@ model User {
   interviews    Interview[]
   profile       Profile?
   notifications Notification[]
+  applications  Application[]
+  badges        SkillBadge[]
 
   @@map("users")
 }
@@ -224,8 +226,9 @@ model MatchResult {
   gaps         Json
   createdAt    DateTime @default(now()) @map("created_at")
 
-  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume       Resume        @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job          Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applications Application[]
 
   @@index([resumeId])
   @@index([jobId])
@@ -288,7 +291,10 @@ model RoadmapItem {
 model Interview {
   id           Int      @id @default(autoincrement())
   userId       Int      @map("user_id")
-  jobId        Int      @map("job_id")
+  /// The job a job test is about. Empty for a skill test.
+  jobId        Int?     @map("job_id")
+  /// The one skill a skill test is about. Passing it earns a badge. Empty for a job test.
+  skill        String?  @db.VarChar(100)
   /// "in_progress" or "completed".
   status       String   @default("in_progress") @db.VarChar(20)
   /// Percent of correct answers, set when the test is finished.
@@ -296,8 +302,9 @@ model Interview {
   createdAt    DateTime @default(now()) @map("created_at")
 
   user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  job     Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job     Job?              @relation(fields: [jobId], references: [id], onDelete: Cascade)
   answers InterviewAnswer[]
+  badges  SkillBadge[]
 
   @@index([userId])
   @@index([jobId])
@@ -327,6 +334,26 @@ model InterviewAnswer {
   @@map("interview_answers")
 }
 
+/// A skill the user proved by passing a skill test with 80% or more. Keeps the best score.
+/// A verified skill counts as proven in new job matches.
+model SkillBadge {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  skill       String   @db.VarChar(100)
+  /// The best score on a test of this skill, 80 to 100.
+  percent     Int
+  /// The test that gave the best score.
+  interviewId Int      @map("interview_id")
+  earnedAt    DateTime @default(now()) @map("earned_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skill])
+  @@index([interviewId])
+  @@map("skill_badges")
+}
+
 // ---- notifications ----
 
 /// A message in the bell menu, like "Your test result is ready". Any module can send one (notifications/service.js).
@@ -349,4 +376,36 @@ model Notification {
   @@unique([userId, dedupeKey])
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+// ---- job applications ----
+
+/// A job the user is tracking, from saved to offer. Shown as a card on the Applications board.
+model Application {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  title       String    @db.VarChar(200)
+  company     String?   @db.VarChar(200)
+  location    String?   @db.VarChar(100)
+  /// The job's own page. One card per link, so a job is not saved twice.
+  url         String?   @db.VarChar(500)
+  /// The job ad from the search, so the card can be matched with a resume later.
+  description String?   @db.Text
+  /// "saved", "applied", "interview", "offer" or "rejected".
+  status      String    @default("saved") @db.VarChar(20)
+  /// The last day to apply, or of the next step.
+  deadline    DateTime? @db.Date
+  notes       String?   @db.Text
+  /// The job match for this job, for its score and roadmap. Kept when the match is deleted, without it.
+  matchId     Int?      @map("match_id")
+  appliedAt   DateTime? @map("applied_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match MatchResult? @relation(fields: [matchId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, url])
+  @@index([matchId])
+  @@map("applications")
 }

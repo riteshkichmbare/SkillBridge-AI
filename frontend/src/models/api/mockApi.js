@@ -1,9 +1,13 @@
 // In-memory mock backend (same shapes as the agreed API).
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], iv: 0, id: 100, byEmail: false,
+const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], apps: [], badges: [], iv: 0, id: 100, byEmail: false,
   // A sample, so the bell has something to show in mock mode.
   notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
 const unread = () => db.notes.filter(n => !n.read).length;
+const mockApp = ({ description, match_id, ...a }) => {
+  const m = db.matches.find(x => x.match_id === match_id);
+  return { ...a, has_description: !!description, match: m ? { id: m.match_id, score: m.score, title: m.title, date: m.date } : null };
+};
 const SKILLS = { Python: 'languages', SQL: 'databases', React: 'frameworks', Docker: 'tools', Git: 'tools', FastAPI: 'frameworks', PostgreSQL: 'databases', AWS: 'tools', 'Node.js': 'frameworks', TypeScript: 'languages' };
 const RES = { Python: 'https://docs.python.org/3/tutorial/', SQL: 'https://sqlbolt.com', Docker: 'https://docs.docker.com/get-started/', React: 'https://react.dev/learn' };
 const rank = g => g.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === 'required' ? -1 : 1) || (a.status === b.status ? 0 : a.status === 'missing' ? -1 : 1)).map((g, i) => ({ ...g, rank: i + 1 }));
@@ -14,14 +18,24 @@ function mockReport(iv) {
   const items = iv.questions.map(q => ({ skill: q.skill, question: q.text, options: q.options, chosen: q.chosen, correct: q.correct, isCorrect: q.chosen === q.correct, explanation: q.explanation }));
   const correct = items.filter(i => i.isCorrect).length; const skills = [...new Set(items.map(i => i.skill))];
   const strong = s => { const mine = items.filter(i => i.skill === s); return mine.filter(i => i.isCorrect).length > mine.length / 2; };
-  return { id: iv.id, title: iv.title, date: iv.date, correct, total: items.length, percent: Math.round(correct / items.length * 100), items, strengths: skills.filter(strong), weak: skills.filter(s => !strong(s)) };
+  return { id: iv.id, title: iv.title, skill: iv.skill || null, date: iv.date, correct, total: items.length, percent: Math.round(correct / items.length * 100), items, strengths: skills.filter(strong), weak: skills.filter(s => !strong(s)) };
 }
+// Skill tests: 10 questions on one skill. 80% or more earns its badge.
+const PASS = 80;
+function mockSkillTest(skill) {
+  const qs = Array.from({ length: 10 }, (_, i) => { const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${skill}`); options.splice(correct, 0, `The right answer about ${skill}`);
+    return { id: ++db.id, skill, text: `${skill} question ${i + 1}: which statement is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${skill} correctly.` }; });
+  const iv = { id: ++db.iv, title: `${skill} skill test`, skill, pass_mark: PASS, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv);
+}
+const badgeOf = skill => db.badges.find(b => b.skill.toLowerCase() === skill.toLowerCase());
 
 function score(resume, skills) {
   const details = skills.map(s => {
     const r = resume.parsed.skills.find(x => x.name.toLowerCase() === s.name.toLowerCase());
+    const b = badgeOf(s.name); const base = { skill: s.name, importance: s.importance, weight: s.importance === 'required' ? 2 : 1 };
+    if (b) return { ...base, value: r ? 1 : 0.5, verified: b.percent, evidence: r ? r.evidence || `Verified with a test (${b.percent}%)` : `Verified with a test (${b.percent}%), but not on the resume yet` };
     const value = !r ? 0 : r.evidence ? 1 : 0.5;
-    return { skill: s.name, importance: s.importance, weight: s.importance === 'required' ? 2 : 1, value, evidence: r ? r.evidence || 'Only listed' : 'Not found in the resume' };
+    return { ...base, value, evidence: r ? r.evidence || 'Only listed' : 'Not found in the resume' };
   });
   const tw = details.reduce((a, d) => a + d.weight, 0);
   return { details, score: tw ? Math.round(details.reduce((a, d) => a + d.weight * d.value, 0) / tw * 100) : 0 };
@@ -55,8 +69,16 @@ export const mockApi = {
   searchJobs: async q => { await wait(500); return [{ url: 'https://himalayas.app/', title: `Junior ${q}`, company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'Sample job. We need someone who knows Python, SQL and React. Docker and AWS are a plus. You will work with a small team.' }]; },
   addJob: async ({ text }) => { await wait(700); const found = Object.keys(SKILLS).filter(s => text.toLowerCase().includes(s.toLowerCase())); return { id: ++db.id, title: text.split('\n')[0].slice(0, 60), skills: found.map((name, i) => ({ name, importance: i < 3 ? 'required' : 'preferred' })) }; },
   match: async ({ resume_id, job_id, title, job_skills }) => { await wait(600); const r = db.resumes.find(x => x.id === resume_id); const s = score(r, job_skills);
-    const gaps = rank(s.details.filter(d => d.value < 1).map(d => ({ skill: d.skill, status: d.value ? 'weak' : 'missing', importance: d.importance, reason: d.value ? 'Listed, but no project shows it.' : 'Not found in the resume.' })));
-    const m = { match_id: ++db.id, resume_id, job_id, title, date: new Date().toISOString().slice(0, 10), score: s.score, details: s.details, gaps, strong: s.details.filter(d => d.value === 1).map(d => d.skill) }; db.matches.unshift(m); return m; },
+    const gaps = rank(s.details.filter(d => d.value < 1).map(d => ({ skill: d.skill, status: d.value ? 'weak' : 'missing', importance: d.importance, reason: d.verified ? 'You passed the test, but it is not on your resume yet. Add it with a project that uses it.' : d.value ? 'Listed, but no project shows it.' : 'Not found in the resume.' })));
+    const m = { match_id: ++db.id, resume_id, job_id, title, job_skills, date: new Date().toISOString().slice(0, 10), score: s.score, details: s.details, gaps, strong: s.details.filter(d => d.value === 1).map(d => d.skill) }; db.matches.unshift(m); return m; },
+  recheckMatch: async id => { const old = db.matches.find(m => m.match_id === id); const skills = old.job_skills || old.details.map(d => ({ name: d.skill, importance: d.importance }));
+    const m = await mockApi.match({ resume_id: old.resume_id, job_id: old.job_id, title: old.title, job_skills: skills }); db.apps.filter(a => a.match_id === id).forEach(a => { a.match_id = m.match_id; }); return m; },
+  startSkillTest: async skill => { await wait(700); return mockSkillTest(skill.trim()); },
+  listBadges: async () => { const m = db.matches[0]; const r = db.resumes.find(x => x.confirmed) || db.resumes[0];
+    const names = [...(m ? m.details.filter(d => d.value < 1).map(d => d.skill) : []), ...(m ? m.details.map(d => d.skill) : []), ...(r ? r.parsed.skills.map(x => x.name) : [])];
+    const fromJob = new Set((m?.details || []).map(d => d.skill.toLowerCase())); const seen = new Set(db.badges.map(b => b.skill.toLowerCase()));
+    const suggestions = names.filter(n => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).map(skill => ({ skill, from: fromJob.has(skill.toLowerCase()) ? 'job' : 'resume' }));
+    return { pass_mark: PASS, badges: [...db.badges].sort((a, b) => a.skill.localeCompare(b.skill)), suggestions }; },
   getMatch: async id => db.matches.find(m => m.match_id === id),
   // Sample answers in place of the AI, with [placeholders] where a real number is needed.
   rewriteLines: async id => { await wait(700); const m = db.matches.find(x => x.match_id === id); const r = db.resumes.find(x => x.id === m.resume_id);
@@ -76,19 +98,34 @@ export const mockApi = {
     const qs = Array.from({ length: 10 }, (_, i) => { const s = t[i % t.length]; const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
       return { id: ++db.id, skill: s, text: `Which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
     const iv = { id: ++db.iv, title: m.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
-  retryInterview: async id => { await wait(700); const old = mockReport(db.interviews.find(i => i.id === id)); if (!old.weak.length) throw new Error('You got every skill right. There is nothing to practise again.');
+  retryInterview: async id => { await wait(700); const was = db.interviews.find(i => i.id === id); if (was.skill) return mockSkillTest(was.skill); const old = mockReport(was); if (!old.weak.length) throw new Error('You got every skill right. There is nothing to practise again.');
     const qs = Array.from({ length: 10 }, (_, i) => { const s = old.weak[i % old.weak.length]; const correct = (i * 3 + 2) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
       return { id: ++db.id, skill: s, text: `Practice: which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
     const iv = { id: ++db.iv, title: old.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
   getInterview: async id => mockPublic(db.interviews.find(i => i.id === id)),
   answer: async (id, qid, choice) => { await wait(200); db.interviews.find(i => i.id === id).questions.find(q => q.id === qid).chosen = choice; return { id: qid, chosen: choice }; },
-  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); iv.status = 'completed'; const r = mockReport(iv);
+  report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); const first = iv.status !== 'completed'; iv.status = 'completed'; const r = mockReport(iv);
+    if (iv.skill) { let change = {}; const old = badgeOf(iv.skill);
+      if (first && r.percent >= PASS && (!old || old.percent < r.percent)) {
+        const b = { skill: iv.skill, percent: r.percent, interview_id: id, date: iv.date }; db.badges = [...db.badges.filter(x => x !== old), b]; change = old ? { improved_now: true } : { earned_now: true };
+        db.notes.unshift({ id: ++db.id, key: `badge:${id}`, kind: 'badge', title: old ? `New best on ${iv.skill}: ${r.percent}%` : `You earned the ${iv.skill} badge`, body: `You scored ${r.percent}% on the ${iv.skill} test, so ${iv.skill} is verified.`, link: 'profile', read: false, date: new Date().toISOString() });
+      }
+      const b = badgeOf(iv.skill); return { ...r, pass_mark: PASS, passed: r.percent >= PASS, badge: b ? { ...b, earned_now: false, improved_now: false, ...change } : null }; }
     if (!db.notes.some(n => n.key === `result:${id}`)) db.notes.unshift({ id: ++db.id, key: `result:${id}`, kind: 'result', title: 'Your test result is ready', body: `You scored ${r.percent}% on the ${iv.title} test. See which skills to practise next.`, link: 'results', read: false, date: new Date().toISOString() });
     return r; },
+  // Applications board: the same shapes as the real API.
+  listApplications: async () => db.apps.map(mockApp),
+  addApplication: async b => { await wait(200); const same = db.apps.find(a => (b.url && a.url === b.url) || (b.match_id && a.match_id === b.match_id)); if (same) return mockApp(same);
+    const a = { id: ++db.id, title: b.title, company: b.company || null, location: b.location || null, url: b.url || null, description: b.description || null, status: b.status || 'saved', deadline: b.deadline || null, notes: b.notes || null, match_id: b.match_id || null, applied_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    db.apps.unshift(a); return mockApp(a); },
+  updateApplication: async (id, b) => { const a = db.apps.find(x => x.id === id); Object.entries(b).forEach(([k, v]) => { a[k] = typeof v === 'string' && !v.trim() ? null : v; });
+    if (b.status && !['saved', 'rejected'].includes(b.status) && !a.applied_at) a.applied_at = new Date().toISOString(); a.updated_at = new Date().toISOString(); return mockApp(a); },
+  deleteApplication: async id => { db.apps = db.apps.filter(a => a.id !== id); },
+  applicationAd: async id => { const a = db.apps.find(x => x.id === id); return { title: a.title, company: a.company, description: a.description }; },
   notifications: async () => ({ items: db.notes.map(({ key, ...n }) => ({ ...n })), unread: unread(), byEmail: db.byEmail }),
   readNotifications: async ids => { db.notes.forEach(n => { if (!ids || ids.includes(n.id)) n.read = true; }); return { unread: unread() }; },
   notificationSettings: async on => { await wait(150); db.byEmail = on; return { byEmail: on }; },
-  listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, date, correct, total, percent } = mockReport(i); return { id, title, date, correct, total, percent }; }),
+  listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, skill, date, correct, total, percent } = mockReport(i); return { id, title, skill, date, correct, total, percent }; }),
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);
     return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title } : null,

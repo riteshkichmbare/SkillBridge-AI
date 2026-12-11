@@ -11,6 +11,7 @@ export const PATHS = {
   settings: '/settings',
   profile: '/profile',
   improve: '/improve',
+  applications: '/applications',
   terms: '/terms',
   privacy: '/privacy',
 };

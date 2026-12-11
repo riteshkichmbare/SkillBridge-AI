@@ -1,5 +1,8 @@
 /** Turns the chosen options into a score and a report with plain arithmetic (S14). */
 
+/** A job test is named after its job, a skill test after its skill. */
+export const testTitle = ({ skill, job }) => (skill ? `${skill} skill test` : job.title)
+
 const isCorrect = (row) => row.chosenOption === row.correctOption
 
 /** A question without an answer counts as wrong. */

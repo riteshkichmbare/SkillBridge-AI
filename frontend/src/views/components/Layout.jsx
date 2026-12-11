@@ -15,6 +15,7 @@ const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['resumes', 'Resumes', 'resume'],
   ['match', 'Job match', 'target'],
+  ['applications', 'Applications', 'compass'],
   ['roadmap', 'Roadmap', 'map'],
   ['interview', 'Interview', 'chat'],
   ['results', 'Results', 'trophy'],

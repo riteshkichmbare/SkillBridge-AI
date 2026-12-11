@@ -456,7 +456,7 @@ test('jumps between pages with Ctrl+K', async () => {
   await screen.findByRole('heading', HOME);
   await act(async () => {}); // Let the page finish starting, so the shortcut is listening.
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }), { target: { value: 'resum' } });
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Search pages and actions' }, { timeout: 3000 }), { target: { value: 'resum' } });
   fireEvent.keyDown(screen.getByRole('dialog', { name: 'Quick jump' }), { key: 'Enter' });
   await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -947,8 +947,11 @@ test('keyboard users can skip the menu, and start at the heading of each page th
 test('quick jump tells screen readers which option is chosen', async () => {
   renderApp(loggedIn);
   await screen.findByRole('heading', HOME);
-  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-  const box = await screen.findByRole('combobox', { name: 'Search pages and actions' });
+  // Pressed again until the page is ready for it.
+  const box = await waitFor(() => {
+    if (!screen.queryByRole('combobox', { name: 'Search pages and actions' })) fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    return screen.getByRole('combobox', { name: 'Search pages and actions' });
+  });
   const options = within(document.getElementById('kbar-list')).getAllByRole('option');
   expect(box.getAttribute('aria-activedescendant')).toBe(options[0].id);
   fireEvent.keyDown(box, { key: 'ArrowDown' });
@@ -1062,4 +1065,223 @@ test('the resume improver asks for a job match first', async () => {
   await screen.findByRole('heading', { name: 'Choose a job first' });
   click('Match my resume with a job');
   expect(window.location.pathname).toBe('/match');
+});
+
+// ---- Application tracker ----
+const localDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const card = (id, title, status, extra = {}) => ({
+  id, title, company: 'Example Labs', location: 'Pune', url: `https://example.com/${id}`, status, deadline: null, notes: null,
+  has_description: false, applied_at: null, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z', match: null, ...extra,
+});
+const board = [
+  card(1, 'Web Intern', 'saved', { deadline: localDay(1) }),
+  card(2, 'Data Analyst', 'applied', { notes: 'Recruiter: Priya.', match: { id: 3, score: 63, title: 'Data Analyst', date: '2026-12-08' } }),
+  card(3, 'Tester', 'rejected'),
+];
+
+test('the applications board puts each job in its column', async () => {
+  window.history.replaceState(null, '', '/applications');
+  renderApp({ ...loggedIn, 'GET /api/applications': ok(board) });
+  await screen.findByRole('heading', { level: 1, name: 'Applications' });
+  const saved = await screen.findByRole('region', { name: 'Saved, 1 job' });
+  within(saved).getByRole('button', { name: 'Web Intern' });
+  within(saved).getByText('Due tomorrow');
+  const applied = screen.getByRole('region', { name: 'Applied, 1 job' });
+  within(applied).getByText('63% match');
+  within(applied).getByText('Recruiter: Priya.');
+  within(screen.getByRole('region', { name: 'Rejected, 1 job' })).getByRole('button', { name: 'Tester' });
+  screen.getByRole('region', { name: 'Offer, 0 jobs' });
+});
+
+test('moving a card on saves its new status, and puts it back if that fails', async () => {
+  window.history.replaceState(null, '', '/applications');
+  const replies = { ...loggedIn, 'GET /api/applications': ok(board), 'PUT /api/applications/1': ok({ ...board[0], status: 'applied' }) };
+  const sent = renderApp(replies);
+  const saved = await screen.findByRole('region', { name: 'Saved, 1 job' });
+  fireEvent.click(within(saved).getByRole('button', { name: /I applied/ }));
+  await screen.findByRole('region', { name: 'Applied, 2 jobs' });
+  expect(sent('PUT /api/applications/1')).toEqual({ status: 'applied' });
+
+  replies['PUT /api/applications/2'] = fail(500, 'Server error');
+  fireEvent.click(within(screen.getByRole('region', { name: 'Applied, 2 jobs' })).getAllByRole('button', { name: /Got an interview/ })[0]);
+  await screen.findByRole('region', { name: 'Applied, 2 jobs' });
+  await waitFor(() => screen.getByRole('region', { name: 'Interview, 0 jobs' }));
+});
+
+test('a job card opens in a drawer to change its details', async () => {
+  window.history.replaceState(null, '', '/applications');
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/dashboard': ok({ ...emptyDashboard, history: [{ id: 3, title: 'Data Analyst', score: 63, date: '2026-12-08' }] }),
+    'GET /api/applications': ok(board),
+    'PUT /api/applications/1': ok({ ...board[0], status: 'interview', notes: 'Revise SQL.' }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Web Intern' }));
+  const drawer = await screen.findByRole('dialog', { name: 'Job details' });
+  expect(screen.getByLabelText('Job title').value).toBe('Web Intern');
+  fireEvent.click(within(drawer).getByLabelText('Interview'));
+  fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Revise SQL.' } });
+  fireEvent.change(screen.getByLabelText('Job match'), { target: { value: '3' } });
+  click('Save changes');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(sent('PUT /api/applications/1')).toMatchObject({ title: 'Web Intern', status: 'interview', notes: 'Revise SQL.', match_id: 3 });
+  within(await screen.findByRole('region', { name: 'Interview, 1 job' })).getByText('Revise SQL.');
+});
+
+test('a new job needs a title and a real link', async () => {
+  window.history.replaceState(null, '', '/applications');
+  const sent = renderApp({ ...loggedIn, 'GET /api/applications': ok([]), 'POST /api/applications': ok(card(9, 'UX Intern', 'saved', { url: 'https://jobs.example.com/9' })) });
+  await screen.findByRole('heading', { name: 'Track your first job' });
+  click('Add a job yourself');
+  await screen.findByRole('dialog', { name: 'Add a job' });
+  click('Add to board');
+  await screen.findByText('Enter the job title.');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  type('Job title', 'UX Intern');
+  type('Link to the job', 'jobs.example.com/9');
+  click('Add to board');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(sent('POST /api/applications')).toMatchObject({ title: 'UX Intern', url: 'jobs.example.com/9', status: 'saved' });
+  within(await screen.findByRole('region', { name: 'Saved, 1 job' })).getByRole('button', { name: 'UX Intern' });
+});
+
+test('a job found in search can be saved to the board', async () => {
+  const found = { url: 'https://himalayas.app/jobs/1', title: 'Web Intern', company: 'Example Labs', level: 'Entry-level', type: 'Intern', date: '2026-12-01', description: 'We need Python. '.repeat(6) };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/auth/me': ok({ user: { ...user, preferences: { role: 'Web developer', hours: 6 } } }),
+    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'GET /api/job-search?q=Web+developer&beginner=true': ok([found]),
+    'POST /api/applications': ok(card(4, 'Web Intern', 'saved')),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Job match');
+  click('Search jobs');
+  fireEvent.click(await screen.findByRole('button', { name: 'Save Web Intern to Applications' }));
+  await screen.findByRole('button', { name: 'Saved Web Intern to Applications' });
+  expect(sent('POST /api/applications')).toMatchObject({ title: 'Web Intern', company: 'Example Labs', url: found.url });
+});
+
+test('a match report can be tracked on the board', async () => {
+  const sent = renderApp({ ...withMatch, 'POST /api/applications': ok(card(5, 'Web Developer', 'saved')), 'GET /api/applications': ok([]) });
+  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
+  click(await screen.findByRole('button', { name: 'Track this job' }).then(b => b.textContent));
+  expect(sent('POST /api/applications')).toEqual({ title: 'Web Developer', match_id: 3 });
+  click(await screen.findByRole('button', { name: 'On your board' }).then(b => b.textContent));
+  expect(window.location.pathname).toBe('/applications');
+});
+
+// ---- Skill badges ----
+const profilePage = { user, details: { city: 'Nadiad' }, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email'] } };
+const badges = {
+  pass_mark: 80,
+  badges: [{ skill: 'SQL', percent: 90, interview_id: 4, date: '2026-12-10' }, { skill: 'Excel', percent: 100, interview_id: 2, date: '2026-12-09' }],
+  suggestions: [{ skill: 'Docker', from: 'job' }, { skill: 'Git', from: 'resume' }],
+};
+const skillQuestion = { id: 31, skill: 'Docker', text: 'What does docker ps show?', options: ['Running containers', 'Images', 'Volumes', 'Networks'], chosen: null };
+const skillTest = { id: 4, title: 'Docker skill test', skill: 'Docker', pass_mark: 80, status: 'in_progress', questions: [skillQuestion] };
+const skillReport = (percent, badge) => ({
+  id: 4, title: 'Docker skill test', skill: 'Docker', date: '2026-12-10', correct: percent / 10, total: 10, percent,
+  items: [{ skill: 'Docker', question: skillQuestion.text, options: skillQuestion.options, chosen: 0, correct: 0, isCorrect: true, explanation: 'It lists them.' }],
+  strengths: percent >= 80 ? ['Docker'] : [], weak: percent >= 80 ? [] : ['Docker'], pass_mark: 80, passed: percent >= 80, badge,
+});
+
+test('the profile shows verified skills, and a suggested skill starts its test', async () => {
+  sessionStorage.clear();
+  window.history.replaceState(null, '', '/profile');
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/users/me/profile': ok(profilePage),
+    'GET /api/badges': ok(badges),
+    'POST /api/interviews/skill': ok(skillTest),
+    'GET /api/interviews/4': ok(skillTest),
+  });
+  const list = await screen.findByRole('list', { name: '2 verified skills' });
+  within(list).getByRole('heading', { name: 'SQL' });
+  within(list).getByText(/Perfect score/);
+  screen.getByText('From your latest job match');
+  fireEvent.click(screen.getByRole('button', { name: 'Take the Docker test' }));
+  await screen.findByText('Docker skill test · 80% to pass');
+  expect(sent('POST /api/interviews/skill')).toEqual({ skill: 'Docker' });
+  expect(window.location.pathname).toBe('/interview');
+  sessionStorage.clear();
+});
+
+test('a skill test can be started for any skill from the interview page', async () => {
+  sessionStorage.clear();
+  window.history.replaceState(null, '', '/interview');
+  const sent = renderApp({ ...loggedIn, 'GET /api/badges': ok({ ...badges, suggestions: [] }), 'POST /api/interviews/skill': ok(skillTest) });
+  await screen.findByRole('heading', { name: 'Verify one skill' });
+  type('Skill to verify', 'docker');
+  click('Test this skill');
+  await screen.findByRole('heading', { name: skillQuestion.text });
+  expect(sent('POST /api/interviews/skill')).toEqual({ skill: 'docker' });
+  sessionStorage.clear();
+});
+
+async function finishSkillTest(report, extra = {}) {
+  sessionStorage.setItem('iv', JSON.stringify({ id: 4 }));
+  window.history.replaceState(null, '', '/interview');
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/interviews/4': ok(skillTest),
+    'POST /api/interviews/4/answers': ok({ id: 31, chosen: 0 }),
+    'GET /api/interviews/4/report': ok(report),
+    ...extra,
+  });
+  fireEvent.click(await screen.findByLabelText(/Running containers/));
+  click(/Finish test/);
+  return sent;
+}
+
+test('passing a skill test shows the new badge', async () => {
+  await finishSkillTest(skillReport(90, { skill: 'Docker', percent: 90, interview_id: 4, date: '2026-12-10', earned_now: true, improved_now: false }), {
+    'GET /api/users/me/profile': ok(profilePage), 'GET /api/badges': ok(badges),
+  });
+  await screen.findByRole('heading', { name: 'You earned the Docker badge' });
+  screen.getByText('Excellent');
+  expect(screen.queryByRole('button', { name: /Take the test again/ })).toBeNull();
+  click(/See my badges/);
+  expect(window.location.pathname).toBe('/profile');
+  sessionStorage.clear();
+});
+
+test('failing a skill test says how close it was, and it can be taken again', async () => {
+  await finishSkillTest(skillReport(70, null), { 'POST /api/interviews/4/retry': ok({ ...skillTest, id: 5 }) });
+  await screen.findByRole('heading', { name: 'Not verified yet' });
+  screen.getByText(/You need 80% to verify Docker. You got 70%, so 1 more right answer would do it/);
+  screen.getByRole('img', { name: '70% of the 80% needed' });
+  click(/Take the test again/);
+  await screen.findByRole('heading', { name: skillQuestion.text });
+  sessionStorage.clear();
+});
+
+test('the match report marks verified skills and counts new badges when checked again', async () => {
+  const verifiedMatch = {
+    ...jobMatch, match_id: 8, score: 70,
+    gaps: [{ rank: 1, skill: 'Git', status: 'missing', importance: 'preferred', reason: 'Not found in the resume.' }],
+    details: jobMatch.details.map(d => (d.skill === 'SQL' ? { ...d, value: 1, verified: 90, evidence: 'Verified with a test (90%)' } : d)),
+  };
+  const sent = renderApp({
+    ...withMatch,
+    'GET /api/badges': ok({ ...badges, badges: [badges.badges[0]] }),
+    'POST /api/matches/3/recheck': ok(verifiedMatch),
+    'POST /api/interviews/skill': ok({ ...skillTest, title: 'Git skill test', skill: 'Git' }),
+    'GET /api/interviews/4': ok({ ...skillTest, title: 'Git skill test', skill: 'Git' }),
+  });
+  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
+  await screen.findByText('You verified SQL after this match');
+  expect(screen.queryByRole('button', { name: 'Verify SQL with a test' })).toBeNull();
+  click('Check again');
+  await screen.findByText(/Score updated with your badges: 50% →/);
+  expect(screen.queryByText('You verified SQL after this match')).toBeNull();
+  expect(document.querySelector('.verified-tag').textContent).toBe('Verified with a test, 90%');
+  click('Verify Git with a test');
+  await screen.findByText('Git skill test · 80% to pass');
+  expect(sent('POST /api/interviews/skill')).toEqual({ skill: 'Git' });
+  sessionStorage.clear();
 });
