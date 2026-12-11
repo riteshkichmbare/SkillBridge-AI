@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { applicationModel } from '../models/applicationModel';
 import { badgeModel } from '../models/badgeModel';
 import { jobSearchModel } from '../models/jobSearchModel';
 import { matchModel } from '../models/matchModel';
@@ -30,9 +29,6 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
       if (confirmed[0]) setResumeId(confirmed[0].id);
       if (openId) showResult(await matchModel.get(openId));
     });
-    // A saved job opened from the Applications board.
-    const saved = jobSearchModel.takePick();
-    if (saved) pickJob(saved);
   }, []);
 
   const extract = (jobText, knownTitle) => {
@@ -58,8 +54,6 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
   const calculate = () => run(async () => {
     const match = await matchModel.calculate(resumeId, job);
     showResult(match);
-    // A job matched from its card on the Applications board: the card now shows this score.
-    await applicationModel.linkMatch(match).catch(() => {});
   });
 
   const markKnown = skill => setKnown([...known, skill]);
@@ -97,13 +91,6 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     go('interview');
   };
 
-  // Puts this job on the Applications board, or finds it there.
-  const [tracked, setTracked] = useState(false);
-  const track = () => run(async () => {
-    await applicationModel.trackMatch(result);
-    setTracked(true);
-  });
-
   const improveResume = () => {
     setMatch(result);
     go('improve');
@@ -115,7 +102,6 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     setText('');
     setKnown([]);
     setPicked(null);
-    setTracked(false);
     setRechecked(null);
     setErr('');
   };
@@ -125,7 +111,7 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     gaps: result ? result.gaps.filter(g => !known.includes(g.skill)) : [],
     canCalculate: !busy && !!job?.skills.some(s => s.name.trim()),
     extractJob, pickJob, updateSkill, removeSkill, addSkill, calculate,
-    markKnown, buildRoadmap, practiseInterview, improveResume, track, tracked, reset,
+    markKnown, buildRoadmap, practiseInterview, improveResume, reset,
     badges, newBadges: badgeModel.newSince(result, badges), verify, recheck, rechecked,
   };
 }

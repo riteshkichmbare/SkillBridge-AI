@@ -187,8 +187,6 @@ export function matchingRouter() {
       data: { resumeId: resume.id, jobId: job.id, score, skillDetails: details, gaps: rankGaps(details) },
       include: { job: true },
     })
-    // Cards on the Applications board follow the newest score.
-    await db.application.updateMany({ where: { userId, matchId: old.id }, data: { matchId: match.id } })
     res.status(201).json(matchToJson(match))
   })
 

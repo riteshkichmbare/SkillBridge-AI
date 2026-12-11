@@ -1,13 +1,9 @@
 // In-memory mock backend (same shapes as the agreed API).
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], apps: [], badges: [], iv: 0, id: 100, byEmail: false,
+const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], iv: 0, id: 100, byEmail: false,
   // A sample, so the bell has something to show in mock mode.
   notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
 const unread = () => db.notes.filter(n => !n.read).length;
-const mockApp = ({ description, match_id, ...a }) => {
-  const m = db.matches.find(x => x.match_id === match_id);
-  return { ...a, has_description: !!description, match: m ? { id: m.match_id, score: m.score, title: m.title, date: m.date } : null };
-};
 const SKILLS = { Python: 'languages', SQL: 'databases', React: 'frameworks', Docker: 'tools', Git: 'tools', FastAPI: 'frameworks', PostgreSQL: 'databases', AWS: 'tools', 'Node.js': 'frameworks', TypeScript: 'languages' };
 const RES = { Python: 'https://docs.python.org/3/tutorial/', SQL: 'https://sqlbolt.com', Docker: 'https://docs.docker.com/get-started/', React: 'https://react.dev/learn' };
 const rank = g => g.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === 'required' ? -1 : 1) || (a.status === b.status ? 0 : a.status === 'missing' ? -1 : 1)).map((g, i) => ({ ...g, rank: i + 1 }));
@@ -26,6 +22,20 @@ function mockSkillTest(skill) {
   const qs = Array.from({ length: 10 }, (_, i) => { const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${skill}`); options.splice(correct, 0, `The right answer about ${skill}`);
     return { id: ++db.id, skill, text: `${skill} question ${i + 1}: which statement is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${skill} correctly.` }; });
   const iv = { id: ++db.iv, title: `${skill} skill test`, skill, pass_mark: PASS, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv);
+}
+const mockPublicSettings = () => db.public || { enabled: false, slug: 'demo-student', show: ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests'] };
+function mockPublicPage(all = false) {
+  const show = new Set(all ? ['photo', 'about', 'goal', 'education', 'city', 'links', 'badges', 'roadmaps', 'tests'] : mockPublicSettings().show); const page = { name: 'Demo Student', member_since: '2026', show: [...show] };
+  if (show.has('photo')) page.photo = null;
+  if (show.has('about')) page.about = 'BCA student who enjoys turning data into clear answers.';
+  if (show.has('goal')) page.goal = 'Data Analyst';
+  if (show.has('city')) page.city = 'Nadiad';
+  if (show.has('education')) page.education = { college: 'DDU', course: 'BCA', graduation_year: 2027 };
+  if (show.has('links')) page.links = [{ kind: 'linkedin', url: 'https://www.linkedin.com/in/demo' }, { kind: 'github', url: 'https://github.com/demo' }];
+  if (show.has('badges')) page.badges = [...db.badges].sort((a, b) => b.percent - a.percent);
+  if (show.has('roadmaps')) page.roadmaps = db.roadmaps.filter(r => r.items.length && r.items.every(i => i.done)).map(r => ({ id: r.id, title: r.title, topics: [...new Set(r.items.map(i => i.topic))].slice(0, 8), tasks: r.items.length, hours: r.items.reduce((a, i) => a + i.hours, 0), weeks: Math.max(...r.items.map(i => i.week)), finished: r.created }));
+  if (show.has('tests')) { const best = new Map(); db.interviews.filter(i => i.status === 'completed' && !i.skill).forEach(i => { const r = mockReport(i); if (!best.has(i.title) || best.get(i.title).percent < r.percent) best.set(i.title, { title: i.title, percent: r.percent, date: i.date }); }); page.tests = [...best.values()].sort((a, b) => b.percent - a.percent).slice(0, 5); }
+  return page;
 }
 const badgeOf = skill => db.badges.find(b => b.skill.toLowerCase() === skill.toLowerCase());
 
@@ -71,8 +81,19 @@ export const mockApi = {
   match: async ({ resume_id, job_id, title, job_skills }) => { await wait(600); const r = db.resumes.find(x => x.id === resume_id); const s = score(r, job_skills);
     const gaps = rank(s.details.filter(d => d.value < 1).map(d => ({ skill: d.skill, status: d.value ? 'weak' : 'missing', importance: d.importance, reason: d.verified ? 'You passed the test, but it is not on your resume yet. Add it with a project that uses it.' : d.value ? 'Listed, but no project shows it.' : 'Not found in the resume.' })));
     const m = { match_id: ++db.id, resume_id, job_id, title, job_skills, date: new Date().toISOString().slice(0, 10), score: s.score, details: s.details, gaps, strong: s.details.filter(d => d.value === 1).map(d => d.skill) }; db.matches.unshift(m); return m; },
+  // Public profile: off by default, like the real API.
+  getPublicSettings: async () => ({ ...mockPublicSettings(), preview: mockPublicPage(true) }),
+  savePublicSettings: async b => { await wait(300); const slug = b.slug.trim().toLowerCase(); if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug) || slug.includes('--')) throw new Error('Use only letters, numbers and single hyphens, like shreya-darji.');
+    db.public = { enabled: b.enabled, slug, show: b.show }; return { ...db.public, preview: mockPublicPage(true) }; },
+  publicProfile: async slug => { await wait(300);
+    // Opening /u/... reloads the page and empties the mock, so the demo link shows a sample.
+    if (!db.public && slug === 'demo-student') return { ...mockPublicPage(true), photo: null, show: ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests'],
+      badges: [{ skill: 'Excel', percent: 100, interview_id: 1, date: '2026-12-09' }, { skill: 'SQL', percent: 90, interview_id: 2, date: '2026-12-10' }, { skill: 'Python', percent: 80, interview_id: 3, date: '2026-12-11' }],
+      roadmaps: [{ id: 1, title: 'Junior Data Analyst', topics: ['SQL', 'Excel', 'Power BI', 'Statistics'], tasks: 8, hours: 24, weeks: 4, finished: '2026-12-08' }],
+      tests: [{ title: 'Junior Data Analyst', percent: 90, date: '2026-12-10' }, { title: 'Business Analyst Trainee', percent: 70, date: '2026-12-04' }] };
+    if (!db.public?.enabled || db.public.slug !== slug.toLowerCase()) throw new Error('This profile is private or does not exist.'); return mockPublicPage(); },
   recheckMatch: async id => { const old = db.matches.find(m => m.match_id === id); const skills = old.job_skills || old.details.map(d => ({ name: d.skill, importance: d.importance }));
-    const m = await mockApi.match({ resume_id: old.resume_id, job_id: old.job_id, title: old.title, job_skills: skills }); db.apps.filter(a => a.match_id === id).forEach(a => { a.match_id = m.match_id; }); return m; },
+    const m = await mockApi.match({ resume_id: old.resume_id, job_id: old.job_id, title: old.title, job_skills: skills }); return m; },
   startSkillTest: async skill => { await wait(700); return mockSkillTest(skill.trim()); },
   listBadges: async () => { const m = db.matches[0]; const r = db.resumes.find(x => x.confirmed) || db.resumes[0];
     const names = [...(m ? m.details.filter(d => d.value < 1).map(d => d.skill) : []), ...(m ? m.details.map(d => d.skill) : []), ...(r ? r.parsed.skills.map(x => x.name) : [])];
@@ -113,15 +134,6 @@ export const mockApi = {
       const b = badgeOf(iv.skill); return { ...r, pass_mark: PASS, passed: r.percent >= PASS, badge: b ? { ...b, earned_now: false, improved_now: false, ...change } : null }; }
     if (!db.notes.some(n => n.key === `result:${id}`)) db.notes.unshift({ id: ++db.id, key: `result:${id}`, kind: 'result', title: 'Your test result is ready', body: `You scored ${r.percent}% on the ${iv.title} test. See which skills to practise next.`, link: 'results', read: false, date: new Date().toISOString() });
     return r; },
-  // Applications board: the same shapes as the real API.
-  listApplications: async () => db.apps.map(mockApp),
-  addApplication: async b => { await wait(200); const same = db.apps.find(a => (b.url && a.url === b.url) || (b.match_id && a.match_id === b.match_id)); if (same) return mockApp(same);
-    const a = { id: ++db.id, title: b.title, company: b.company || null, location: b.location || null, url: b.url || null, description: b.description || null, status: b.status || 'saved', deadline: b.deadline || null, notes: b.notes || null, match_id: b.match_id || null, applied_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-    db.apps.unshift(a); return mockApp(a); },
-  updateApplication: async (id, b) => { const a = db.apps.find(x => x.id === id); Object.entries(b).forEach(([k, v]) => { a[k] = typeof v === 'string' && !v.trim() ? null : v; });
-    if (b.status && !['saved', 'rejected'].includes(b.status) && !a.applied_at) a.applied_at = new Date().toISOString(); a.updated_at = new Date().toISOString(); return mockApp(a); },
-  deleteApplication: async id => { db.apps = db.apps.filter(a => a.id !== id); },
-  applicationAd: async id => { const a = db.apps.find(x => x.id === id); return { title: a.title, company: a.company, description: a.description }; },
   notifications: async () => ({ items: db.notes.map(({ key, ...n }) => ({ ...n })), unread: unread(), byEmail: db.byEmail }),
   readNotifications: async ids => { db.notes.forEach(n => { if (!ids || ids.includes(n.id)) n.read = true; }); return { unread: unread() }; },
   notificationSettings: async on => { await wait(150); db.byEmail = on; return { byEmail: on }; },

@@ -10,7 +10,7 @@ export const notificationModel = {
   setByEmail: on => api.notificationSettings(on),
 
   /** The icon for each kind of notification. */
-  icon: kind => ({ jobs: 'target', study: 'book', result: 'trophy', deadline: 'calendar', badge: 'badge' })[kind] || 'bell',
+  icon: kind => ({ jobs: 'target', study: 'book', result: 'trophy', badge: 'badge' })[kind] || 'bell',
 
   /** "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago", or the date. */
   timeAgo(iso, now = Date.now()) {

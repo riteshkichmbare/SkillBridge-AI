@@ -35,7 +35,6 @@ model User {
   interviews    Interview[]
   profile       Profile?
   notifications Notification[]
-  applications  Application[]
   badges        SkillBadge[]
 
   @@map("users")
@@ -56,6 +55,12 @@ model Profile {
   linkedin       String?  @db.VarChar(300)
   github         String?  @db.VarChar(300)
   portfolio      String?  @db.VarChar(300)
+  /// The public page at /u/<publicSlug>. Off until the user turns it on.
+  publicOn       Boolean  @default(false) @map("public_on")
+  /// Lower case letters, numbers and hyphens, like "shreya-darji".
+  publicSlug     String?  @unique @map("public_slug") @db.VarChar(30)
+  /// The parts of the profile the public page shows, like ["badges", "roadmaps"]. The name is always shown.
+  publicShow     Json?    @map("public_show")
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -228,7 +233,6 @@ model MatchResult {
 
   resume       Resume        @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   job          Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  applications Application[]
 
   @@index([resumeId])
   @@index([jobId])
@@ -378,34 +382,3 @@ model Notification {
   @@map("notifications")
 }
 
-// ---- job applications ----
-
-/// A job the user is tracking, from saved to offer. Shown as a card on the Applications board.
-model Application {
-  id          Int       @id @default(autoincrement())
-  userId      Int       @map("user_id")
-  title       String    @db.VarChar(200)
-  company     String?   @db.VarChar(200)
-  location    String?   @db.VarChar(100)
-  /// The job's own page. One card per link, so a job is not saved twice.
-  url         String?   @db.VarChar(500)
-  /// The job ad from the search, so the card can be matched with a resume later.
-  description String?   @db.Text
-  /// "saved", "applied", "interview", "offer" or "rejected".
-  status      String    @default("saved") @db.VarChar(20)
-  /// The last day to apply, or of the next step.
-  deadline    DateTime? @db.Date
-  notes       String?   @db.Text
-  /// The job match for this job, for its score and roadmap. Kept when the match is deleted, without it.
-  matchId     Int?      @map("match_id")
-  appliedAt   DateTime? @map("applied_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
-
-  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  match MatchResult? @relation(fields: [matchId], references: [id], onDelete: SetNull)
-
-  @@unique([userId, url])
-  @@index([matchId])
-  @@map("applications")
-}

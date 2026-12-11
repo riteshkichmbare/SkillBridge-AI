@@ -190,9 +190,6 @@ function MatchResult({ c, go }) {
         <button className="btn" onClick={c.buildRoadmap}><Icon name="map" size={18} />Build a roadmap</button>
         <button className="btn ghost" onClick={c.practiseInterview}><Icon name="chat" size={18} />Practise an interview</button>
         <button className="btn ghost" onClick={c.improveResume}><Icon name="pen" size={18} />Improve my resume</button>
-        {c.tracked
-          ? <button className="btn ghost" onClick={() => go('applications')}><Icon name="check" size={18} />On your board</button>
-          : <button className="btn ghost" onClick={c.track}><Icon name="compass" size={18} />Track this job</button>}
         <button className="btn ghost" onClick={c.reset}>New match</button>
         <PrintButton name={`Match report, ${result.title}`} />
       </div>

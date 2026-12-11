@@ -7,7 +7,7 @@ import { db } from '../../core/db.js'
 import { sendEmailLater } from '../../core/email.js'
 
 /** The pages a notification can open. They have the same address in the frontend (models/routes.js). */
-export const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications']
+export const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile']
 
 /**
  * Saves a notification and emails it if the user turned that on.

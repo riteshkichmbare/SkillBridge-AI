@@ -75,6 +75,20 @@ test('explains when the job site is busy, and tries again next time', async () =
   expect((await search({ q: 'python' })).body).toHaveLength(1)
 })
 
+test('tries once more when the connection drops', async () => {
+  const dropped = () => Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } })
+  const fetch = vi.fn().mockRejectedValueOnce(dropped()).mockImplementation(reply(listing))
+  vi.stubGlobal('fetch', fetch)
+  expect((await search({ q: 'golang' })).body).toHaveLength(1)
+  expect(fetch).toHaveBeenCalledTimes(2)
+
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(dropped())))
+  expect((await search({ q: 'rust' })).status).toBe(503)
+  expect(warn).toHaveBeenCalledWith('Job search failed.', 'TypeError: fetch failed (ECONNRESET)')
+  warn.mockRestore()
+})
+
 test('sends the key if there is one', async () => {
   const fetch = reply(listing)
   vi.stubGlobal('fetch', fetch)

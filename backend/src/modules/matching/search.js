@@ -11,6 +11,7 @@ import { HttpError } from '../../core/errors.js'
 
 const ADDRESS = 'https://himalayas.app/jobs/api/search'
 const TIMEOUT_MS = 15_000
+const RETRY_AFTER_MS = 1_000
 const CACHE_MS = 60 * 60 * 1000
 const CACHE_SIZE = 200
 // Leaves room for the title within the limit for a job description.
@@ -48,20 +49,35 @@ async function askHimalayas(query, beginner) {
   address.searchParams.set('q', query)
   address.searchParams.set('country', 'IN')
   if (beginner) address.searchParams.set('seniority', 'Entry-level')
+  const headers = config.himalayasApiKey ? { Authorization: `Bearer ${config.himalayasApiKey}` } : {}
   try {
-    const response = await fetch(address, {
-      headers: config.himalayasApiKey ? { Authorization: `Bearer ${config.himalayasApiKey}` } : {},
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
+    let response
+    try {
+      response = await fetch(address, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    } catch (error) {
+      // fetch throws a TypeError when the connection drops or the name does not resolve. Such
+      // blips are often gone a second later, so try once more.
+      if (error.name !== 'TypeError') throw error
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS))
+      response = await fetch(address, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
     if (response.status === 401) console.warn('HIMALAYAS_API_KEY in .env is not accepted.')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const { jobs } = z.object({ jobs: z.array(z.unknown()) }).parse(await response.json())
     // Skip a listing that we cannot read, instead of showing none.
     return jobs.map((job) => Listing.safeParse(job).data).filter(Boolean)
   } catch (error) {
-    console.warn('Job search failed.', error.name === 'Error' ? error.message : error.name)
+    console.warn('Job search failed.', describe(error))
     throw new HttpError(503, 'The job search is busy. Try again in a minute, or use LinkedIn or Naukri.')
   }
+}
+
+/** Names the cause of a failed search for the log, such as "TypeError: fetch failed (ENOTFOUND)". */
+function describe(error) {
+  if (error.name === 'Error') return error.message
+  if (error.name === 'ZodError') return 'ZodError: the reply was not in the expected shape'
+  const cause = error.cause?.code ?? error.cause?.name
+  return `${error.name}: ${error.message}${cause ? ` (${cause})` : ''}`
 }
 
 // Searches are limited, and without a key the limit is shared with everyone. Keep results for an hour.

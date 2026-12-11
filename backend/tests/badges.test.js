@@ -162,7 +162,6 @@ async function createMatch(userId) {
 
 test('checking a match again counts new badges and keeps the old score', async () => {
   const old = await createMatch(browser.userId)
-  const card = await db.application.create({ data: { userId: browser.userId, title: 'Data analyst', matchId: old.id } })
 
   // The skills worth verifying come from the newest match first.
   expect((await browser.get('/api/badges')).body.suggestions).toEqual([
@@ -178,7 +177,6 @@ test('checking a match again counts new badges and keeps the old score', async (
   expect(response.body).toMatchObject({ title: 'Data analyst', score: 50, strong: ['SQL'] })
   expect(response.body.match_id).not.toBe(old.id)
   expect((await db.matchResult.findUnique({ where: { id: old.id } })).score).toBe(25)
-  expect((await db.application.findUnique({ where: { id: card.id } })).matchId).toBe(response.body.match_id)
 
   const other = await logIn('ravi@example.com')
   expect((await other.post(`/api/matches/${old.id}/recheck`)).status).toBe(404)
