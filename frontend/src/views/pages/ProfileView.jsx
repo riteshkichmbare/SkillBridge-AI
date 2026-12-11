@@ -4,6 +4,7 @@ import { displayName } from '../../models/authModel';
 import { PROFILE_SECTIONS, profileModel } from '../../models/profileModel';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import PublicSettings from '../components/PublicSettings';
 import { VerifiedSkills } from '../components/SkillBadges';
 import { Err, Field, Progress, ProgressBar } from '../components/ui';
 
@@ -59,6 +60,8 @@ function Details({ profile, user, go }) {
         <h2 className="card-title" id="pf-badges-title"><Icon name="badge" />Verified skills</h2>
         <VerifiedSkills onStarted={() => go('interview')} headingLevel={3} />
       </section>
+
+      <PublicSettings />
 
       {PROFILE_SECTIONS.map(section => (
         <section key={section.title} className={`card pf-card${section.fields.length === 1 ? ' pf-wide' : ''}`}>

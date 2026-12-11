@@ -93,48 +93,11 @@ export async function findNewJobs(now = new Date()) {
   return sent
 }
 
-const when = (days) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
-
-/**
- * "Apply soon": a tracked job's deadline is today or in the next 2 days. One message per job and date,
- * so changing the date sends a new one. Jobs with an offer or a rejection are left alone.
- */
-export async function remindDeadlines(now = new Date()) {
-  const today = new Date(`${day(now)}T00:00:00Z`)
-  const list = await db.application.findMany({
-    where: {
-      status: { in: ['saved', 'applied', 'interview'] },
-      deadline: { gte: today, lte: new Date(today.getTime() + 2 * DAY) },
-    },
-    select: { id: true, userId: true, title: true, company: true, status: true, deadline: true },
-  })
-  let sent = 0
-  for (const { id, userId, title, company, status, deadline } of list) {
-    const days = Math.round((deadline - today) / DAY)
-    const job = company ? `${title} at ${company}` : title
-    const date = deadline.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    const done = await notify(userId, {
-      kind: 'deadline',
-      key: `${id}:${day(deadline)}`,
-      // Cut to fit the notification's columns: a job title can be long.
-      title: (status === 'saved' ? `Apply ${when(days)}: ${title}` : `Coming up ${when(days)}: ${title}`).slice(0, 200),
-      body: (status === 'saved'
-        ? `The last day to apply for ${job} is ${date}. Your card is on the Applications board.`
-        : `You set ${date} as the date for ${job}. Check your notes on the Applications board.`
-      ).slice(0, 500),
-      link: 'applications',
-    })
-    if (done) sent++
-  }
-  return sent
-}
-
 /** Runs every check. One failing does not stop the others. */
 export async function runChecks(now = new Date()) {
   const checks = [
     ['study reminders', () => remindToStudy(now)],
     ['new jobs', () => findNewJobs(now)],
-    ['deadlines', () => remindDeadlines(now)],
     [
       'old notifications',
       () => db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - KEEP_DAYS * DAY) } } }),

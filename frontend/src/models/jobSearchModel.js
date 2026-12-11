@@ -2,19 +2,11 @@ import { api } from './api';
 
 // A search started on the home page, for the Job match page to run when it opens.
 let pending = null;
-// A saved job opened from the Applications board, for the Job match page to match straight away.
-let pick = null;
 
 const slug = text => text.trim().toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || [];
 
 export const jobSearchModel = {
   setPending: (role, beginner = true, place = '') => { pending = { role: role.trim(), beginner, place: place.trim() }; },
-  setPick: job => { pick = job; },
-  takePick() {
-    const taken = pick;
-    pick = null;
-    return taken;
-  },
   takePending() {
     const taken = pending;
     pending = null;

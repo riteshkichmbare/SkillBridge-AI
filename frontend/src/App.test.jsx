@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import ErrorBoundary, { CrashMessage } from './views/components/ErrorBoundary';
 import App from './App';
+import PublicProfileView from './views/pages/PublicProfileView';
 import { resumeModel } from './models/resumeModel';
 import { roadmapModel } from './models/roadmapModel';
 
@@ -1217,112 +1218,6 @@ test('the resume improver asks for a job match first', async () => {
   expect(window.location.pathname).toBe('/match');
 });
 
-// ---- Application tracker ----
-const localDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const card = (id, title, status, extra = {}) => ({
-  id, title, company: 'Example Labs', location: 'Pune', url: `https://example.com/${id}`, status, deadline: null, notes: null,
-  has_description: false, applied_at: null, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z', match: null, ...extra,
-});
-const board = [
-  card(1, 'Web Intern', 'saved', { deadline: localDay(1) }),
-  card(2, 'Data Analyst', 'applied', { notes: 'Recruiter: Priya.', match: { id: 3, score: 63, title: 'Data Analyst', date: '2026-12-08' } }),
-  card(3, 'Tester', 'rejected'),
-];
-
-test('the applications board puts each job in its column', async () => {
-  window.history.replaceState(null, '', '/applications');
-  renderApp({ ...loggedIn, 'GET /api/applications': ok(board) });
-  await screen.findByRole('heading', { level: 1, name: 'Applications' });
-  const saved = await screen.findByRole('region', { name: 'Saved, 1 job' });
-  within(saved).getByRole('button', { name: 'Web Intern' });
-  within(saved).getByText('Due tomorrow');
-  const applied = screen.getByRole('region', { name: 'Applied, 1 job' });
-  within(applied).getByText('63% match');
-  within(applied).getByText('Recruiter: Priya.');
-  within(screen.getByRole('region', { name: 'Rejected, 1 job' })).getByRole('button', { name: 'Tester' });
-  screen.getByRole('region', { name: 'Offer, 0 jobs' });
-});
-
-test('moving a card on saves its new status, and puts it back if that fails', async () => {
-  window.history.replaceState(null, '', '/applications');
-  const replies = { ...loggedIn, 'GET /api/applications': ok(board), 'PUT /api/applications/1': ok({ ...board[0], status: 'applied' }) };
-  const sent = renderApp(replies);
-  const saved = await screen.findByRole('region', { name: 'Saved, 1 job' });
-  fireEvent.click(within(saved).getByRole('button', { name: /I applied/ }));
-  await screen.findByRole('region', { name: 'Applied, 2 jobs' });
-  expect(sent('PUT /api/applications/1')).toEqual({ status: 'applied' });
-
-  replies['PUT /api/applications/2'] = fail(500, 'Server error');
-  fireEvent.click(within(screen.getByRole('region', { name: 'Applied, 2 jobs' })).getAllByRole('button', { name: /Got an interview/ })[0]);
-  await screen.findByRole('region', { name: 'Applied, 2 jobs' });
-  await waitFor(() => screen.getByRole('region', { name: 'Interview, 0 jobs' }));
-});
-
-test('a job card opens in a drawer to change its details', async () => {
-  window.history.replaceState(null, '', '/applications');
-  const sent = renderApp({
-    ...loggedIn,
-    'GET /api/dashboard': ok({ ...emptyDashboard, history: [{ id: 3, title: 'Data Analyst', score: 63, date: '2026-12-08' }] }),
-    'GET /api/applications': ok(board),
-    'PUT /api/applications/1': ok({ ...board[0], status: 'interview', notes: 'Revise SQL.' }),
-  });
-  fireEvent.click(await screen.findByRole('button', { name: 'Web Intern' }));
-  const drawer = await screen.findByRole('dialog', { name: 'Job details' });
-  expect(screen.getByLabelText('Job title').value).toBe('Web Intern');
-  fireEvent.click(within(drawer).getByLabelText('Interview'));
-  fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Revise SQL.' } });
-  fireEvent.change(screen.getByLabelText('Job match'), { target: { value: '3' } });
-  click('Save changes');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(sent('PUT /api/applications/1')).toMatchObject({ title: 'Web Intern', status: 'interview', notes: 'Revise SQL.', match_id: 3 });
-  within(await screen.findByRole('region', { name: 'Interview, 1 job' })).getByText('Revise SQL.');
-});
-
-test('a new job needs a title and a real link', async () => {
-  window.history.replaceState(null, '', '/applications');
-  const sent = renderApp({ ...loggedIn, 'GET /api/applications': ok([]), 'POST /api/applications': ok(card(9, 'UX Intern', 'saved', { url: 'https://jobs.example.com/9' })) });
-  await screen.findByRole('heading', { name: 'Track your first job' });
-  click('Add a job yourself');
-  await screen.findByRole('dialog', { name: 'Add a job' });
-  click('Add to board');
-  await screen.findByText('Enter the job title.');
-  expect(screen.getByRole('dialog')).toBeTruthy();
-  type('Job title', 'UX Intern');
-  type('Link to the job', 'jobs.example.com/9');
-  click('Add to board');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(sent('POST /api/applications')).toMatchObject({ title: 'UX Intern', url: 'jobs.example.com/9', status: 'saved' });
-  within(await screen.findByRole('region', { name: 'Saved, 1 job' })).getByRole('button', { name: 'UX Intern' });
-});
-
-test('a job found in search can be saved to the board', async () => {
-  const found = { url: 'https://himalayas.app/jobs/1', title: 'Web Intern', company: 'Example Labs', level: 'Entry-level', type: 'Intern', date: '2026-12-01', description: 'We need Python. '.repeat(6) };
-  const sent = renderApp({
-    ...loggedIn,
-    'GET /api/auth/me': ok({ user: { ...user, preferences: { role: 'Web developer', hours: 6 } } }),
-    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
-    'GET /api/job-search?q=Web+developer&beginner=true': ok([found]),
-    'POST /api/applications': ok(card(4, 'Web Intern', 'saved')),
-  });
-  await screen.findByRole('heading', HOME);
-  click('Job match');
-  click('Search jobs');
-  fireEvent.click(await screen.findByRole('button', { name: 'Save Web Intern to Applications' }));
-  await screen.findByRole('button', { name: 'Saved Web Intern to Applications' });
-  expect(sent('POST /api/applications')).toMatchObject({ title: 'Web Intern', company: 'Example Labs', url: found.url });
-});
-
-test('a match report can be tracked on the board', async () => {
-  const sent = renderApp({ ...withMatch, 'POST /api/applications': ok(card(5, 'Web Developer', 'saved')), 'GET /api/applications': ok([]) });
-  await screen.findByRole('heading', HOME);
-  click('Dashboard');
-  fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
-  click(await screen.findByRole('button', { name: 'Track this job' }).then(b => b.textContent));
-  expect(sent('POST /api/applications')).toEqual({ title: 'Web Developer', match_id: 3 });
-  click(await screen.findByRole('button', { name: 'On your board' }).then(b => b.textContent));
-  expect(window.location.pathname).toBe('/applications');
-});
-
 // ---- Skill badges ----
 const profilePage = { user, details: { city: 'Nadiad' }, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email'] } };
 const badges = {
@@ -1434,4 +1329,86 @@ test('the match report marks verified skills and counts new badges when checked 
   await screen.findByText('Git skill test · 80% to pass');
   expect(sent('POST /api/interviews/skill')).toEqual({ skill: 'Git' });
   sessionStorage.clear();
+});
+
+// ---- Public profile ----
+const publicPreview = {
+  name: 'Asha Verma', member_since: '2026', show: [], photo: null, about: 'BCA student.', goal: 'Data Analyst', city: 'Nadiad',
+  education: { college: 'DDU', course: 'BCA', graduation_year: 2027 }, links: [{ kind: 'linkedin', url: 'https://linkedin.com/in/asha' }],
+  badges: [{ skill: 'SQL', percent: 90, interview_id: 4, date: '2026-12-10' }],
+  roadmaps: [{ id: 2, title: 'Data analyst', topics: ['SQL', 'Excel'], tasks: 4, hours: 12, weeks: 2, finished: '2026-12-09' }],
+  tests: [{ title: 'Data analyst', percent: 80, date: '2026-12-08' }],
+};
+const publicSettings = { enabled: false, slug: 'asha-verma', show: ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests'], preview: publicPreview };
+
+test('the public page is off by default, and the switch makes it public with the chosen parts', async () => {
+  window.history.replaceState(null, '', '/profile');
+  const replies = {
+    ...loggedIn,
+    'GET /api/users/me/profile': ok(profilePage),
+    'GET /api/badges': ok({ ...badges, badges: [] }),
+    'GET /api/users/me/public': ok(publicSettings),
+    'PUT /api/users/me/public': ok({ ...publicSettings, enabled: true }),
+  };
+  const sent = renderApp(replies);
+  const toggle = await screen.findByRole('switch', { name: /Make my page public/ });
+  expect(toggle.checked).toBe(false);
+  screen.getByText('Private');
+  expect(screen.queryByRole('link', { name: /View my page/ })).toBeNull();
+  // Each part says what it would add.
+  within(screen.getByText('Verified skills', { selector: '.pub-part b' }).closest('label')).getByText('1 skill');
+  within(screen.getByText('Best test scores', { selector: '.pub-part b' }).closest('label')).getByText('Best 80%');
+  expect(screen.getByLabelText(/Photo/).checked).toBe(false);
+
+  fireEvent.click(toggle);
+  await screen.findByText('Your page is public. Anyone with the link can see it.');
+  expect(sent('PUT /api/users/me/public')).toEqual({ enabled: true, slug: 'asha-verma', show: publicSettings.show });
+  screen.getByText('Public');
+  expect(screen.getByRole('link', { name: /View my page/ }).getAttribute('href')).toBe(`${window.location.origin}/u/asha-verma`);
+  expect(screen.getByRole('link', { name: /Share on LinkedIn/ }).getAttribute('href'))
+    .toBe(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`${window.location.origin}/u/asha-verma`)}`);
+
+  // A bad link is caught while typing; spaces become hyphens.
+  const slug = screen.getByLabelText('Your link');
+  fireEvent.change(slug, { target: { value: 'a' } });
+  screen.getByText('Use 3 to 30 characters for your link.');
+  expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(true);
+  fireEvent.change(slug, { target: { value: 'Asha V' } });
+  expect(slug.value).toBe('asha-v');
+
+  replies['PUT /api/users/me/public'] = ok({ ...publicSettings, enabled: true, slug: 'asha-v', show: ['badges', 'photo'] });
+  fireEvent.click(screen.getByLabelText(/Photo/));
+  ['About me', 'Career goal', 'Education', 'Links', 'Finished roadmaps', 'Best test scores'].forEach(label => fireEvent.click(screen.getByText(label, { selector: '.pub-part b' })));
+  click('Save changes');
+  await screen.findByText('Saved.');
+  expect(JSON.parse(fetch.mock.calls.at(-1)[1].body)).toEqual({ enabled: true, slug: 'asha-v', show: ['badges', 'photo'] });
+});
+
+function renderPublic(slug, reply) {
+  vi.stubGlobal('fetch', vi.fn(async url => (url === `/api/public/${slug}` ? reply() : Response.json({ detail: 'Not found.' }, { status: 404 }))));
+  render(<PublicProfileView slug={slug} />);
+}
+
+test('anyone can open a public page and sees only what was shared', async () => {
+  renderPublic('asha-verma', ok({ ...publicPreview, show: ['goal', 'education', 'links', 'badges', 'roadmaps', 'tests'], about: undefined, city: undefined }));
+  await screen.findByRole('heading', { level: 1, name: 'Asha Verma' });
+  screen.getByText('Aiming for Data Analyst');
+  screen.getByText('BCA · DDU · Class of 2027');
+  expect(screen.queryByText('Nadiad')).toBeNull();
+  expect(screen.getByRole('link', { name: /LinkedIn/ }).href).toBe('https://linkedin.com/in/asha');
+  const glance = screen.getByRole('list', { name: 'At a glance' });
+  within(glance).getByText('verified skill');
+  within(glance).getByText('80%');
+  screen.getByRole('heading', { name: 'SQL' });
+  screen.getByRole('heading', { name: 'Data analyst', level: 3 });
+  screen.getByText(/Finished 9 Dec 2026/);
+  screen.getByText(/They are not official certificates/);
+  expect(document.title).toBe('Asha Verma · SkillBridge AI');
+});
+
+test('a private or unknown public page says so', async () => {
+  renderPublic('someone-else', fail(404, 'This profile is private or does not exist.'));
+  await screen.findByRole('heading', { name: 'This profile is private or does not exist' });
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Go to SkillBridge AI' }).getAttribute('href')).toBe('/');
 });

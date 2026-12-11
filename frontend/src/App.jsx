@@ -1,7 +1,6 @@
 import { useAppController } from './controllers/useAppController';
 import Layout from './views/components/Layout';
 import Splash from './views/components/Splash';
-import ApplicationsView from './views/pages/ApplicationsView';
 import AuthView from './views/pages/AuthView';
 import DashboardView from './views/pages/DashboardView';
 import HomeView from './views/pages/HomeView';
@@ -38,7 +37,6 @@ export default function App({ splashMs = 1500 }) {
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'results' && <ResultsView go={go} />}
-      {page === 'applications' && <ApplicationsView go={go} setMatch={setMatch} />}
       {page === 'improve' && <ImproverView match={match} go={go} user={user} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
