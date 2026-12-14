@@ -296,7 +296,7 @@ test('2FA: turn it on with an authenticator app, then log in with a code or a ba
   const enable = await browser.post('/api/auth/two-factor/enable').send({ password: account.password })
   expect(enable.status).toBe(200)
   const { totpURI, backupCodes } = enable.body
-  expect(totpURI).toMatch(/^otpauth:\/\/totp\/SkillBridge%20AI:asha%40example\.com\?secret=/)
+  expect(totpURI).toMatch(/^otpauth:\/\/totp\/CareerPilot:asha%40example\.com\?secret=/)
   expect(backupCodes).toHaveLength(10)
   // Nothing changes until the user proves the app works.
   expect((await browser.get('/api/auth/me')).body.user.twoFactor).toBe(false)

@@ -1,4 +1,4 @@
-/* ==== SkillBridge AI: a light, rounded product look. White cards on a cool background, navy panels, a blue accent. ==== */
+/* ==== CareerPilot: a light, rounded product look. White cards on a cool background, navy panels, a blue accent. ==== */
 :root {
   color-scheme: light;
   --bg: #f4f6fb; --surf: #ffffff; --surf2: #eef2f9; --ink: #0f1a33; --mute: #5a6680; --line: #e3e8f1; --rule: #cdd5e3;
@@ -489,6 +489,7 @@ li.wrong .note-tag { color: var(--bad) }
 .auth-brand { display: flex; align-items: center; justify-content: center; padding: 3rem; border-radius: var(--r-xl); background: radial-gradient(circle at 15% 10%, rgb(255 255 255 / 10%), transparent 40%), linear-gradient(160deg, var(--pri-deep), var(--pri-deeper)); color: #fff }
 .auth-brand-in { max-width: 460px }
 .auth-brand-name { display: flex; align-items: center; gap: .6rem; font: 800 1.3rem var(--head) }
+.auth-brand-name span { color: var(--pri) }
 .auth-brand-name .logo { width: 44px; height: 44px; margin: 0 }
 .auth-quote { font: 800 clamp(2.2rem, 4vw, 3.4rem)/1.08 var(--head); letter-spacing: -.035em; margin: 2.2rem 0 }
 .auth-brand ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem }
@@ -514,7 +515,7 @@ li.wrong .note-tag { color: var(--bad) }
 .eye:hover { color: var(--ink) }
 
 /* ---- Logo and splash ---- */
-.logo { display: block; width: 110px; height: 110px; margin: 0 auto; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.logo { display: block; width: 110px; height: 110px; margin: 0 auto; object-fit: contain }
 .splash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 1rem; animation: settle .5s ease-out }
 .splash .logo { width: 140px; height: 140px; margin: 0 }
 .splash .bar { width: 180px }
@@ -1406,3 +1407,9 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 #main-menu button, .tool-btn { transition: color .2s, background .2s, border-color .2s, transform .15s }
 .tool-btn:active, #main-menu button:active { transform: scale(.95) }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none } .faq details::details-content { transition: none } }
+
+/* "CareerPilot" stays one word next to the logo, with "Pilot" in blue. */
+.brand-word { font-weight: inherit }
+/* On the dark login panel: the navy icon sits on a white tile, and "Pilot" is a lighter blue. */
+.auth-brand-name span { color: #8fb0ff }
+.auth-brand-name .logo { box-sizing: border-box; padding: 5px; border-radius: 12px; background: #fff }

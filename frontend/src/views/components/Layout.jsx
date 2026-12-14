@@ -75,8 +75,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); focusPage(); }}>Skip to main content</a>
       <header className="topnav">
         <div className="topbar">
-          <button className="topnav-brand" aria-label="SkillBridge AI home" onClick={() => goTo('home')}>
-            <Logo alt="" /> SkillBridge <span>AI</span>
+          <button className="topnav-brand" aria-label="CareerPilot home" onClick={() => goTo('home')}>
+            <Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b>
           </button>
           <nav id="main-menu" aria-label="Main" className={open ? 'open' : ''}>
             {NAV.map(([key, label, icon]) => (
@@ -97,7 +97,7 @@ export default function Layout({ page, go, onLogout, user, children }) {
       </header>
       {/* Only on paper and in a saved PDF: whose report it is, and when it was saved. */}
       <div className="print-head" aria-hidden="true">
-        <b>SkillBridge AI</b>
+        <b>CareerPilot</b>
         <span>{displayName(user)}{user?.email ? ` · ${user.email}` : ''}</span>
         <span>Saved on {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       </div>

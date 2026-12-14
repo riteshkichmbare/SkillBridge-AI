@@ -71,7 +71,7 @@ const FAQ_MORE = [
 
 // The tabs in "Pick a starting point": [tab, eyebrow, heading, text, button, page, list title, items].
 const STARTING_POINTS = [
-  ['From your resume', 'Start with your resume', 'A score out of 100, with a tip for every missing point.', 'Upload a PDF or Word file. SkillBridge AI finds your skills, checks which ones a project or job backs up, and tells you what to add.', 'Check my resume', 'resumes', 'Example tips', [
+  ['From your resume', 'Start with your resume', 'A score out of 100, with a tip for every missing point.', 'Upload a PDF or Word file. CareerPilot finds your skills, checks which ones a project or job backs up, and tells you what to add.', 'Check my resume', 'resumes', 'Example tips', [
     'Add a project that uses SQL, so the skill has proof.',
     'Say what your internship changed, with a number.',
     'List the tools you used in your final-year project.',
@@ -122,7 +122,7 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
       {!user && (
         <header className="home-top">
           <div className="home-wrap home-bar">
-            <a className="home-brand" href="#top" aria-label="SkillBridge AI"><Logo alt="" /> SkillBridge <span>AI</span></a>
+            <a className="home-brand" href="#top" aria-label="CareerPilot"><Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b></a>
             <nav className="home-links" aria-label="Sections">
               <a href="#how">How it works</a>
               <a href="#paths">Career paths</a>
@@ -144,7 +144,7 @@ export default function HomeView({ user, go, onLogin, onSignup, onLegal }) {
               <p className="hero-badge"><Icon name="check" size={16} />{user ? `Welcome back, ${displayName(user)}` : 'Build Skills. Unlock Opportunities.'}</p>
               <h1>Find out what to learn for <em>the job you want.</em></h1>
               <p className="hero-lead">
-                Upload your resume and a job description. SkillBridge AI shows how well you match, which
+                Upload your resume and a job description. CareerPilot shows how well you match, which
                 skills are missing, and builds a weekly plan to close the gap.
               </p>
               <ul className="hero-checks">

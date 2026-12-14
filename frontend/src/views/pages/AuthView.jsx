@@ -22,20 +22,20 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
     <div className="auth-split">
       <aside className="auth-brand" aria-hidden="true">
         <div className="auth-brand-in">
-          <span className="auth-brand-name"><Logo alt="" /> SkillBridge AI</span>
+          <span className="auth-brand-name"><Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b></span>
           <p className="auth-quote">Build skills.<br />Unlock opportunities.</p>
           <ul>{PERKS.map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
         </div>
       </aside>
     <main className="auth">
-      <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillBridge AI home" title="Home"><Logo /></button></h1>
+      <h1><button type="button" className="auth-home" onClick={onBack} aria-label="CareerPilot home" title="Home"><Logo /></button></h1>
       <p className="mute">See how your resume fits a job, and what to learn next.</p>
       <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>
         {mode === 'code' ? (
           <>
             <p className="mute">
-              {backup ? 'Enter one of the backup codes you saved. Each one works once.' : 'Open your authenticator app and enter the 6-digit code for SkillBridge AI.'}
+              {backup ? 'Enter one of the backup codes you saved. Each one works once.' : 'Open your authenticator app and enter the 6-digit code for CareerPilot.'}
             </p>
             <Field
               label={backup ? 'Backup code' : '6-digit code'}

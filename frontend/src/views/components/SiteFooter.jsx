@@ -19,7 +19,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
     <footer className="site-foot no-print">
       <div className="foot-strip">
         <div className="home-wrap foot-strip-in">
-          <p><b>Looking for a job?</b> SkillBridge AI is free and is not a recruitment agency. Never pay anyone who promises you a job.</p>
+          <p><b>Looking for a job?</b> CareerPilot is free and is not a recruitment agency. Never pay anyone who promises you a job.</p>
           {user ? (
             <div className="foot-strip-btns">
               <button className="btn light" onClick={() => open('match')}><Icon name="target" size={16} /> Find a job to match</button>
@@ -35,7 +35,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
 
       <div className="home-wrap foot-main">
         <div className="foot-brand">
-          <span className="foot-logo"><Logo alt="" /> SkillBridge <span>AI</span></span>
+          <span className="foot-logo"><Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b></span>
           <p>Resume scores, job matches, week-by-week roadmaps and mock interviews for students and freshers, <em>at your own pace.</em></p>
           <p className="foot-note"><Icon name="shield" size={18} /> A learning guide, not a recruiter. Its scores are not a hiring decision or a promise of a job.</p>
           {SUPPORT_EMAIL && (
@@ -74,7 +74,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
       </div>
 
       <div className="home-wrap foot-bottom">
-        <span>© {new Date().getFullYear()} SkillBridge AI. Made for students and freshers in India.</span>
+        <span>© {new Date().getFullYear()} CareerPilot. Made for students and freshers in India.</span>
         <span className="foot-legal">
           {user && <span className="foot-kbd">Press <kbd>Ctrl</kbd> <kbd>K</kbd> to jump anywhere</span>}
           <button onClick={() => onLegal('terms')}>Terms</button>

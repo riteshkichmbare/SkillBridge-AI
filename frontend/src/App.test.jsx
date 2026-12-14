@@ -47,7 +47,7 @@ test('shows the splash screen first', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null })));
   render(<App splashMs={300} />);
   await new Promise(resolve => setTimeout(resolve, 100));
-  screen.getByRole('img', { name: 'SkillBridge AI' });
+  screen.getByRole('img', { name: 'CareerPilot' });
   expect(screen.queryByRole('heading', HOME)).toBeNull();
   await screen.findByRole('heading', HOME);
 });
@@ -182,7 +182,7 @@ test('explains a Google or GitHub login that took too long or was opened twice',
 });
 
 test('turns on 2FA with a QR code, backup codes and a code from the app', async () => {
-  const totpURI = 'otpauth://totp/SkillBridge%20AI:asha%40example.com?secret=ABCDEFGH&issuer=SkillBridge+AI';
+  const totpURI = 'otpauth://totp/CareerPilot:asha%40example.com?secret=ABCDEFGH&issuer=CareerPilot';
   const replies = {
     ...loggedIn,
     'GET /api/auth/me': ok({ user: { ...user, twoFactor: false, preferences: { role: '', hours: 6 } } }),
@@ -429,14 +429,14 @@ test('shows the home page to visitors and opens the right form', async () => {
   screen.getByRole('heading', { name: 'How it works' });
   click('Get started free');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
   await screen.findByRole('heading', HOME);
   click('Create your free account');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
   click('Sign up');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillBridge AI home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
   await openLogin();
 });
 
@@ -446,7 +446,7 @@ test('the home page opens the right pages once logged in', async () => {
   expect(screen.queryByRole('button', { name: 'Get started free' })).toBeNull();
   click('Open my dashboard');
   await screen.findByText('Start here');
-  click('SkillBridge AI home');
+  click('CareerPilot home');
   const resumeStep = screen.getByRole('button', { name: /Upload and improve your resume/ });
   expect(resumeStep.getAttribute('aria-current')).toBeNull();
   fireEvent.click(resumeStep);
@@ -575,7 +575,7 @@ test('practises the weak skills again from the score page, and saves the report 
   click('Finish test');
   await screen.findByRole('heading', { name: 'Your score' });
 
-  const print = vi.fn(() => expect(document.title).toBe('SkillBridge AI - Test result, Junior Developer, 2026-12-08'));
+  const print = vi.fn(() => expect(document.title).toBe('CareerPilot - Test result, Junior Developer, 2026-12-08'));
   vi.stubGlobal('print', print);
   const title = document.title;
   click('Save as PDF');
@@ -750,7 +750,7 @@ test('every page has its own address, and Back and Forward work', async () => {
   await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
   act(() => window.history.forward());
   await screen.findByRole('heading', { level: 1, name: 'Results' });
-  click('SkillBridge AI home');
+  click('CareerPilot home');
   expect(window.location.pathname).toBe('/');
 });
 
@@ -984,7 +984,7 @@ test('opens the login and signup forms from their addresses, and sends unknown a
   window.history.replaceState(null, '', '/signup');
   renderApp(loggedOut);
   await screen.findByRole('heading', { level: 2, name: 'Create account' });
-  click('SkillBridge AI home');
+  click('CareerPilot home');
   await screen.findByRole('heading', HOME);
   expect(window.location.pathname).toBe('/');
   click('Log in');
@@ -1424,12 +1424,12 @@ test('anyone can open a public page and sees only what was shared', async () => 
   screen.getByRole('heading', { name: 'Data analyst', level: 3 });
   screen.getByText(/Finished 9 Dec 2026/);
   screen.getByText(/They are not official certificates/);
-  expect(document.title).toBe('Asha Verma · SkillBridge AI');
+  expect(document.title).toBe('Asha Verma · CareerPilot');
 });
 
 test('a private or unknown public page says so', async () => {
   renderPublic('someone-else', fail(404, 'This profile is private or does not exist.'));
   await screen.findByRole('heading', { name: 'This profile is private or does not exist' });
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.getByRole('link', { name: 'Go to SkillBridge AI' }).getAttribute('href')).toBe('/');
+  expect(screen.getByRole('link', { name: 'Go to CareerPilot' }).getAttribute('href')).toBe('/');
 });

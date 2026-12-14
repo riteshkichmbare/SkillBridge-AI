@@ -14,7 +14,7 @@ export const DEFAULT_PARTS = ['about', 'goal', 'education', 'links', 'badges', '
 const MAX_TESTS = 5
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/
-const RESERVED = new Set(['me', 'admin', 'api', 'login', 'signup', 'settings', 'profile', 'skillbridge', 'support', 'help'])
+const RESERVED = new Set(['me', 'admin', 'api', 'login', 'signup', 'settings', 'profile', 'skillbridge', 'careerpilot', 'support', 'help'])
 
 const SettingsBody = z.object(
   {
@@ -101,7 +101,7 @@ async function bestTests(userId) {
 /** The public page: only the chosen parts. Anything not chosen is not read or not sent. */
 async function publicPage(user, profile) {
   const show = new Set(settingsToJson(profile).show)
-  const page = { name: user.name || 'SkillBridge AI student', member_since: day(user.createdAt).slice(0, 4), show: [...show] }
+  const page = { name: user.name || 'CareerPilot student', member_since: day(user.createdAt).slice(0, 4), show: [...show] }
   if (show.has('photo')) page.photo = user.image || null
   if (show.has('about')) page.about = profile.about || null
   if (show.has('goal')) page.goal = user.targetRole || null

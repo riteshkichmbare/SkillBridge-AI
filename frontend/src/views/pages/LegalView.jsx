@@ -9,17 +9,17 @@ export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : '';
 
 function Contact() {
   return CONTACT_URL
-    ? <a href={CONTACT_URL}>contact the SkillBridge AI team</a>
+    ? <a href={CONTACT_URL}>contact the CareerPilot team</a>
     : <>contact the team that runs this website</>;
 }
 
 // Each document is a list of [heading, paragraphs or lists]. Keep them true to what the app does.
 const TERMS = [
   ['About these terms', <>
-    <p>These terms apply when you use SkillBridge AI, a website that compares your resume with job descriptions, shows your skill gaps, plans what to learn and lets you practise with mock interview tests. By creating an account or using the site, you agree to these terms and to the <a href="#privacy" data-doc="privacy">Privacy Policy</a>.</p>
+    <p>These terms apply when you use CareerPilot, a website that compares your resume with job descriptions, shows your skill gaps, plans what to learn and lets you practise with mock interview tests. By creating an account or using the site, you agree to these terms and to the <a href="#privacy" data-doc="privacy">Privacy Policy</a>.</p>
   </>],
   ['Who can use it', <>
-    <p>You must be at least 18 years old, or have permission from a parent or guardian to use SkillBridge AI. You are responsible for keeping your password, authenticator app and backup codes safe, and for everything done with your account.</p>
+    <p>You must be at least 18 years old, or have permission from a parent or guardian to use CareerPilot. You are responsible for keeping your password, authenticator app and backup codes safe, and for everything done with your account.</p>
   </>],
   ['Your content', <>
     <p>You keep every right to the resumes, job descriptions and other text you add. You give us permission to store and process it only to run the features you use, as the Privacy Policy explains.</p>
@@ -27,7 +27,7 @@ const TERMS = [
   </>],
   ['Scores and AI are guidance only', <>
     <p>The match score, resume strength, skill gaps, roadmaps and practice questions are made with the help of AI and simple rules. They can be wrong or incomplete. They are guidance to help you learn, not a hiring decision, career advice from a professional, or a promise that you will get a job.</p>
-    <p>SkillBridge AI is not a recruitment agency. Jobs found in the search come from other websites; check them yourself before you apply, and never pay anyone to get a job.</p>
+    <p>CareerPilot is not a recruitment agency. Jobs found in the search come from other websites; check them yourself before you apply, and never pay anyone to get a job.</p>
   </>],
   ['Fair use', <>
     <p>Do not misuse the site. That includes trying to get into other people's accounts, sending harmful files, overloading the service on purpose, scraping it, or using it to break the law. We limit how often some features can be used so the service stays available for everyone.</p>
@@ -36,13 +36,13 @@ const TERMS = [
     <p>Learning resources and job listings link to other websites, such as course pages and job boards. We do not control them and are not responsible for their content or their terms.</p>
   </>],
   ['Availability and changes', <>
-    <p>SkillBridge AI is offered free of charge and as it is. We try to keep it working, but it may be unavailable at times, and features can change or stop. We may update these terms; the date at the top shows the latest version, and using the site after a change means you accept it.</p>
+    <p>CareerPilot is offered free of charge and as it is. We try to keep it working, but it may be unavailable at times, and features can change or stop. We may update these terms; the date at the top shows the latest version, and using the site after a change means you accept it.</p>
   </>],
   ['Ending your account', <>
     <p>You can delete your account at any time from <b>Settings → Delete account</b>. This removes your files and records. We may suspend accounts that break these terms.</p>
   </>],
   ['Liability', <>
-    <p>As far as the law allows, SkillBridge AI is not liable for decisions you make based on its scores or suggestions, or for losses caused by the service being unavailable.</p>
+    <p>As far as the law allows, CareerPilot is not liable for decisions you make based on its scores or suggestions, or for losses caused by the service being unavailable.</p>
   </>],
   ['Law', <>
     <p>These terms are governed by the laws of India. For questions about them, <Contact />.</p>
@@ -93,7 +93,7 @@ const PRIVACY = [
 ];
 
 const DOCS = {
-  terms: { title: 'Terms and Conditions', intro: 'The rules for using SkillBridge AI, in plain words.', sections: TERMS },
+  terms: { title: 'Terms and Conditions', intro: 'The rules for using CareerPilot, in plain words.', sections: TERMS },
   privacy: { title: 'Privacy Policy', intro: 'What we collect, why, and how you stay in control.', sections: PRIVACY },
 };
 

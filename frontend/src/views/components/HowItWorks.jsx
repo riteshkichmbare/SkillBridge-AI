@@ -59,7 +59,7 @@ function Laptop({ active }) {
       <div className="hiw-screen">
         <div className="hiw-bezel">
           <span className="hiw-dots"><i /><i /><i /></span>
-          <span className="hiw-url">skillbridge.ai/{['signup', 'resumes', 'match', 'roadmap', 'results'][active]}</span>
+          <span className="hiw-url">careerpilot / {['signup', 'resumes', 'match', 'roadmap', 'results'][active]}</span>
         </div>
         <div className="hiw-view">
           {SCREENS.map((Screen, i) => <div key={i} className={`hiw-pane${i === active ? ' on' : ''}`}><Screen /></div>)}

@@ -11,7 +11,7 @@ export function usePublicProfileController(slug) {
     run(async () => {
       const found = await publicProfileModel.get(slug);
       setPage(found);
-      document.title = `${found.name} · SkillBridge AI`;
+      document.title = `${found.name} · CareerPilot`;
     });
   }, [slug]);
 

@@ -7,7 +7,7 @@ import Icon from './Icon';
 export default function PrintButton({ name }) {
   const print = () => {
     const before = document.title;
-    document.title = `SkillBridge AI - ${name}`;
+    document.title = `CareerPilot - ${name}`;
     window.print();
     document.title = before;
   };

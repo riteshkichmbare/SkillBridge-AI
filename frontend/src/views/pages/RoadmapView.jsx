@@ -57,7 +57,7 @@ function Reminder({ roadmap }) {
     const file = new Blob([roadmapModel.calendarFile(roadmap, day, time)], { type: 'text/calendar' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = 'skillbridge-study-reminder.ics';
+    link.download = 'careerpilot-study-reminder.ics';
     link.click();
     URL.revokeObjectURL(link.href);
   };
