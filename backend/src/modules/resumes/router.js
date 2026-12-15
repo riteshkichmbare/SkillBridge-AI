@@ -10,7 +10,7 @@ import { requireUser } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
-import { findOrCreateSkillIds } from '../skills/service.js'
+import { skillRows } from '../skills/service.js'
 import { CATEGORIES, MAX_LINE_LENGTH, MAX_LINES, MAX_SKILLS, parseResume } from './extract.js'
 import { fileType, readResume, removePersonalDetails } from './text.js'
 
@@ -142,15 +142,8 @@ export function resumesRouter() {
   router.put('/resumes/:resumeId', requireUser, async (req, res) => {
     const { id } = await findOwnResume(req)
     const { parsed, confirmed } = validate(SaveBody, req.body)
-    const evidence = new Map()
-    if (confirmed) {
-      const skillIds = await findOrCreateSkillIds(parsed.skills)
-      // Two names can mean the same skill. Keep one, with evidence if there is any.
-      parsed.skills.forEach((skill, i) => {
-        evidence.set(skillIds[i], evidence.get(skillIds[i]) || skill.evidence || null)
-      })
-    }
-    const data = [...evidence].map(([skillId, text]) => ({ resumeId: id, skillId, evidence: text }))
+    const skills = confirmed ? await skillRows(parsed.skills) : []
+    const data = skills.map((skill) => ({ resumeId: id, ...skill }))
     const [, , resume] = await db.$transaction([
       db.resumeSkill.deleteMany({ where: { resumeId: id } }),
       db.resumeSkill.createMany({ data }),

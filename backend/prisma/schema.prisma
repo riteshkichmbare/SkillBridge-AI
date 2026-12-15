@@ -36,6 +36,7 @@ model User {
   profile       Profile?
   notifications Notification[]
   badges        SkillBadge[]
+  resumeDrafts  ResumeDraft[]
 
   @@map("users")
 }
@@ -157,6 +158,25 @@ model Resume {
 
   @@unique([userId, fileHash])
   @@map("resumes")
+}
+
+/// A resume written in the resume builder. "Use for job match" saves its content as a Resume too.
+model ResumeDraft {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// What the user calls it, like "For web jobs". Not printed on the resume.
+  name      String   @db.VarChar(100)
+  template  String   @default("modern") @db.VarChar(20)
+  accent    String   @default("blue") @db.VarChar(20)
+  /// The text of every section: see Content in modules/builder/content.js.
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("resume_drafts")
 }
 
 // ---- skills ----

@@ -2,6 +2,7 @@ import { useAppController } from './controllers/useAppController';
 import Layout from './views/components/Layout';
 import Splash from './views/components/Splash';
 import AuthView from './views/pages/AuthView';
+import BuilderView from './views/pages/BuilderView';
 import DashboardView from './views/pages/DashboardView';
 import HomeView from './views/pages/HomeView';
 import ImproverView from './views/pages/ImproverView';
@@ -38,6 +39,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'results' && <ResultsView go={go} />}
       {page === 'improve' && <ImproverView match={match} go={go} user={user} />}
+      {page === 'builder' && <BuilderView key={openId || 'list'} openId={openId} go={go} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
       {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}

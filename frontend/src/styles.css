@@ -30,7 +30,7 @@ em { font-style: normal; color: var(--pri) }
 .skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 1000; padding: .65rem 1.1rem; border-radius: var(--r); background: var(--pri-deep); color: #fff; font-weight: 700; text-decoration: none; transform: translateY(-160%); transition: transform .15s ease-out }
 .skip-link:focus { transform: none; outline: 3px solid var(--pri); outline-offset: 2px }
 /* Headings and the page area take focus only from the app, after opening a page: no ring around them. */
-main[tabindex="-1"]:focus, h1[tabindex="-1"]:focus { outline: none }
+main[tabindex="-1"]:focus, h1[tabindex="-1"]:focus, .rb-form h2:focus { outline: none }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0 }
 .icon { flex: none }
 ::selection { background: var(--pri-soft) }
@@ -750,7 +750,7 @@ mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color
 @media print {
   @page { margin: 16mm }
   html, body { background: #fff !important }
-  .topnav, .colophon, .fab, .no-print, .action-bar, .toasts, .kbar-back, .profile-menu, .stepper, .link, .icon-btn, .hello, .site-foot, .scroll-progress, .pp-layer { display: none !important }
+  .skip-link, .topnav, .colophon, .fab, .no-print, .action-bar, .toasts, .kbar-back, .profile-menu, .stepper, .link, .icon-btn, .hello, .site-foot, .scroll-progress, .pp-layer { display: none !important }
   .card, .score-hero, .q-review, .gap, .timeline li, .stat { break-inside: avoid; box-shadow: none !important }
   .page-head .row { display: none !important }
   .print-only { display: block !important }
@@ -1413,3 +1413,230 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 /* On the dark login panel: the navy icon sits on a white tile, and "Pilot" is a lighter blue. */
 .auth-brand-name span { color: #8fb0ff }
 .auth-brand-name .logo { box-sizing: border-box; padding: 5px; border-radius: 12px; background: #fff }
+
+/* ==== Resume builder ==== */
+.rb-starts { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem; margin-bottom: 2.2rem }
+.rb-start { display: flex; align-items: center; gap: 1rem; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); box-shadow: var(--shadow); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s }
+.rb-start > span { flex: 1; display: grid; gap: .1rem }
+.rb-start b { font: 750 1.12rem var(--head) }
+.rb-start span span { color: var(--mute); font-size: .93rem }
+.rb-start > .icon { color: var(--pri) }
+.rb-start:hover:not(:disabled) { border-color: var(--pri); box-shadow: var(--shadow-lg) }
+.rb-start:disabled { opacity: .6; cursor: wait }
+.rb-start.main { background: var(--pri-deep); border-color: var(--pri-deep); color: #fff }
+.rb-start.main span span { color: #c9d6f5 }
+.rb-start.main > .icon { color: #fff }
+.rb-start.main:hover:not(:disabled) { background: var(--pri-deeper) }
+.rb-drafts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.4rem; margin: 1rem 0 0; padding: 0; list-style: none }
+.rb-drafts > li { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); box-shadow: var(--shadow); overflow: hidden }
+.rb-thumb { height: 230px; padding: 1.1rem 1.1rem 0; background: var(--surf2); overflow: hidden; cursor: pointer }
+.rb-thumb .rb-sheet { transition: transform .25s cubic-bezier(.2, .7, .2, 1) }
+.rb-thumb:hover .rb-sheet { transform: translateY(-5px) }
+.rb-draft-info { display: grid; gap: .15rem; padding: .9rem 1.1rem 1rem; border-top: 1px solid var(--line) }
+.rb-draft-info b { overflow-wrap: anywhere }
+.rb-draft-info .row { margin-top: .6rem; gap: .3rem; flex-wrap: nowrap }
+.rb-draft-info .icon-btn { margin-left: auto }
+
+/* The editor */
+.rb-bar { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem }
+.icon-btn.rb-back { flex: none; border: 1px solid var(--line); background: var(--surf) }
+.icon-btn.rb-back:hover { color: var(--ink); background: var(--surf2) }
+.rb-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: .8rem }
+.rb-title input { field-sizing: content; min-width: 9rem; max-width: 24rem; padding: .35rem .6rem; border-color: transparent; background: none; font: 750 1.3rem var(--head); text-overflow: ellipsis }
+.rb-title input:hover { border-color: var(--rule) }
+.rb-title input:focus { border-color: var(--pri); background: var(--surf) }
+.rb-status { display: inline-flex; align-items: center; gap: .3rem; color: var(--mute); font-size: .86rem; white-space: nowrap }
+.rb-status.saved .icon { color: var(--ok) }
+.rb-status.failed { color: var(--bad); font-weight: 650 }
+.rb-save-err { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem }
+.rb-save-err .err { flex: 1; margin: 0 }
+.rb-steps { position: relative; scroll-margin-top: 80px; scrollbar-width: none; margin-bottom: 1.2rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surf); overflow-x: auto }
+.rb-steps ol { display: flex; min-width: max-content; margin: 0; padding: .35rem; list-style: none }
+.rb-steps li { flex: 1 }
+.rb-steps button { display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; padding: .6rem .7rem; border: 0; border-radius: 9px; background: none; color: var(--mute); font: 600 .9rem var(--sans); white-space: nowrap; cursor: pointer; transition: background .15s, color .15s }
+.rb-steps button:hover { background: var(--surf2); color: var(--ink) }
+.rb-steps button.done .icon { color: var(--ok) }
+.rb-steps button[aria-current=step] { background: var(--pri-soft); color: var(--pri) }
+.rb-steps button:focus-visible { outline-offset: -2px }
+.rb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 1.4rem; align-items: start }
+.rb-form { margin: 0 }
+.rb-form h2 { margin-bottom: .15rem; font-size: 1.45rem }
+.rb-sub { margin: 0 0 .6rem }
+.rb-hint { margin: .3rem 0 0 }
+.rb-entry { position: relative; min-width: 0; margin: 1rem 0 0; padding: .2rem 1.1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r) }
+.rb-entry legend { float: left; width: 100%; padding: .75rem 0 .7rem; font: 700 1rem var(--head) }
+.rb-entry legend ~ * { clear: both }
+.rb-entry-tools { position: absolute; top: .45rem; right: .6rem; display: flex }
+.rb-entry-tools .icon-btn:disabled { opacity: .3; cursor: default; background: none; color: var(--mute) }
+.rb-up .icon { transform: rotate(-90deg) }
+.rb-down .icon { transform: rotate(90deg) }
+.icon-btn.rb-up:hover, .icon-btn.rb-down:hover { color: var(--ink); background: var(--surf2) }
+.btn.rb-add { width: 100%; margin-top: 1rem; border-style: dashed }
+.rb-ai { margin-top: .8rem }
+.rb-suggestion { margin-top: .8rem; padding: .9rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--pri) 30%, var(--surf)); border-radius: var(--r); background: #f7f9ff }
+.rb-suggestion-title { margin: 0; color: var(--pri); font-weight: 700; font-size: .88rem }
+.rb-suggestion-text { white-space: pre-line }
+.rb-suggestion .row { margin-top: .7rem }
+.rb-skills { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0 0; padding: 0; list-style: none }
+.rb-skills li { display: inline-flex; align-items: center; gap: .15rem; max-width: 100%; padding: .2rem .2rem .2rem .75rem; border-radius: 999px; background: var(--pri-soft); color: var(--pri-deep); font-weight: 600; font-size: .92rem; overflow-wrap: anywhere }
+.rb-skills button { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer }
+.rb-skills button:hover { background: rgb(31 79 191 / 16%) }
+.rb-nav { display: flex; gap: .7rem; margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line) }
+.rb-nav .btn:last-child:not(:first-child) { margin-left: auto }
+.rb-checks { margin: 0; padding: 0; list-style: none }
+.rb-checks li { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--line) }
+.rb-checks li > span { flex: 1; display: grid }
+.rb-checks li > .icon { box-sizing: content-box; padding: 5px; border-radius: 50% }
+.rb-checks .ok > .icon { background: var(--okbg); color: var(--ok) }
+.rb-checks .todo > .icon { background: var(--warnbg); color: var(--warn) }
+.rb-checks b { font-weight: 600; line-height: 1.6 }
+.rb-finish { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1.3rem 0 .6rem }
+.rb-preview { position: sticky; top: 84px; min-width: 0 }
+.rb-preview .rb-sheet:not(.rb-shot *) { max-height: calc(100vh - 160px); overflow: hidden auto; scrollbar-width: thin; border-radius: 4px; box-shadow: var(--shadow-lg) }
+.rb-design { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .8rem }
+.rb-design fieldset { display: flex; min-width: 0; margin: 0; padding: 0; border: 0 }
+.rb-design label { position: relative; margin: 0; cursor: pointer }
+.rb-design input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.btn.rb-template-btn { padding: .5rem .85rem; font-size: .9rem }
+.rb-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; max-height: calc(100vh - 160px); margin: 0; padding: 4px 4px 1rem; overflow-y: auto; scrollbar-width: thin; list-style: none }
+.rb-gallery button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surf); color: var(--ink); font: 650 .9rem var(--sans); overflow: hidden; cursor: pointer; transition: border-color .15s, box-shadow .15s }
+.rb-gallery button:hover { border-color: var(--pri); box-shadow: var(--shadow-lg) }
+.rb-gallery button[aria-pressed=true] { border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri) }
+.rb-gallery button:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px }
+.rb-shot { display: block; pointer-events: none; text-align: left }
+.rb-shot-name { display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem; border-top: 1px solid var(--line) }
+.rb-shot-name .icon { color: var(--pri) }
+.rb-behind { display: none }
+.rb-note { margin: -.2rem 0 .7rem }
+.rb-accents { gap: .5rem }
+.rb-accents label { width: 24px; height: 24px; border-radius: 50%; background: var(--dot) }
+.rb-accents label:has(:checked) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--dot) }
+.rb-design label:has(:focus-visible) { outline: 2px solid var(--pri); outline-offset: 5px }
+.rb-pages { margin-left: auto; color: var(--mute); font-size: .88rem; font-weight: 600 }
+.rb-pages.long { color: var(--warn) }
+.rb-switch { display: none }
+
+/* The paper: A4 at its real size, shrunk to fit. The sizes are in points, as on the printed page.
+   --fs, --gap and --lh make the text and the gaps larger or smaller, so the resume fills its page. */
+.rb-sheet { position: relative; height: var(--sheet-height, auto); overflow: hidden; background: #fff }
+.rb-scale { width: 210mm; transform: scale(var(--scale, 1)); transform-origin: 0 0 }
+.rb-paper { min-height: calc(297mm * var(--pages, 1)); padding: 14mm 16mm; background: #fff; color: #1c2333; font: calc(10pt * var(--fs, 1))/var(--lh, 1.45) var(--sans); overflow-wrap: anywhere }
+.rb-scale.measuring .rb-paper { min-height: 0 }
+.rb-paper p, .rb-paper ul, .rb-paper h2, .rb-paper h3 { margin: 0 }
+/* The links work in the PDF. On screen the paper is only a picture of it. */
+.rb-paper a { color: inherit; text-decoration: none; pointer-events: none }
+/* Normal spacing: with tighter letters, programs that read the PDF join "Asha Verma" into one word. */
+.rb-paper h2, .rb-paper h3 { letter-spacing: 0 }
+.rb-paper h2 { color: var(--accent); font-size: 2.3em; line-height: 1.15 }
+.rb-paper h2.rbp-hint { opacity: .45 }
+.rbp-headline { font-size: 1.15em; font-weight: 600 }
+/* Each item has a line before it. The first one of every row falls outside the header, where it is cut off.
+   Not moved with position: that would put this text last in the PDF. */
+.rbp-head { overflow: hidden }
+.rbp-contact { display: flex; flex-wrap: wrap; row-gap: 2pt; padding: 0; list-style: none; font-size: .9em; line-height: 1.3; color: #444d60 }
+.rb-paper .rbp-contact { margin: calc(5pt * var(--gap, 1)) 0 0 -7.75pt }
+.rbp-contact li { padding: 0 7pt; border-left: .75pt solid #a4acbb }
+.rbp-section { margin-top: calc(12pt * var(--gap, 1)) }
+.rb-paper h3 { color: var(--accent); break-after: avoid }
+.rbp-entry + .rbp-entry { margin-top: calc(7pt * var(--gap, 1)) }
+.rbp-points li, .rbp-line { break-inside: avoid }
+.rbp-line { break-after: avoid; display: flex; justify-content: space-between; gap: 12pt }
+.rbp-side { flex: none; max-width: 45%; color: #444d60; font-size: .9em }
+.rbp-points { padding-left: 13pt }
+.rbp-points li { margin-top: calc(1.5pt * var(--gap, 1)) }
+.rbp-link { color: #444d60; font-size: .9em }
+
+.t-modern h3 { padding-bottom: 2pt; border-bottom: .75pt solid color-mix(in srgb, var(--accent) 35%, #fff); font-size: 1.15em }
+.rb-paper.t-modern h3, .rb-paper.t-classic h3, .rb-paper.t-timeline h3, .rb-paper.t-elegant h3, .rb-paper.t-shaded h3, .rb-paper.t-banner h3, .rb-paper.t-sidebar h3 { margin-bottom: calc(4pt * var(--gap, 1)) }
+
+.rb-paper.t-classic, .rb-paper.t-elegant { font-family: Georgia, "Times New Roman", serif }
+.t-classic h2, .t-classic h3, .t-elegant h2, .t-elegant h3 { font-family: Georgia, "Times New Roman", serif }
+.t-classic .rbp-head, .t-elegant .rbp-head { text-align: center }
+/* Rows in the middle have no lines between the items, only space. */
+.rb-paper.t-classic .rbp-contact, .rb-paper.t-elegant .rbp-contact { justify-content: center; margin-left: 0 }
+.t-classic .rbp-contact li, .t-elegant .rbp-contact li, .t-banner .rbp-contact li, .t-sidebar .rbp-contact li { border: 0 }
+.t-classic .rbp-headline { font-weight: 400; font-style: italic }
+.rb-paper.t-classic h2 { font-size: 2.5em; font-weight: 400 }
+.t-classic h3 { padding: 2pt 0; border: solid var(--accent); border-width: .75pt 0; font-size: 1.05em; text-align: center }
+
+.t-margin .rbp-head { padding-bottom: calc(10pt * var(--gap, 1)); border-bottom: 2.5pt solid var(--accent) }
+.t-margin .rbp-section { display: grid; grid-template-columns: 30mm minmax(0, 1fr); gap: 6mm }
+.rb-paper.t-margin h3 { break-after: auto; font-size: 1em; line-height: inherit }
+
+.t-banner .rbp-head { margin: -14mm -16mm 0; padding: 12mm 16mm 10mm; background: var(--accent); color: #fff }
+.rb-paper.t-banner h2 { color: #fff }
+.t-banner .rbp-contact { color: #fff }
+.t-banner .rbp-contact li { padding: 0 14pt 0 0 }
+.rb-paper.t-banner .rbp-contact { margin-left: 0 }
+.t-banner h3 { font-size: 1.2em }
+
+.rb-paper.t-sidebar { display: grid; grid-template-columns: 62mm minmax(0, 1fr); padding: 14mm 14mm 14mm 0; background: linear-gradient(90deg, var(--accent) 62mm, #fff 62mm) }
+.t-sidebar .rbp-main { grid-area: 1 / 2; padding-left: 10mm }
+.t-sidebar .rbp-aside { grid-area: 1 / 1; min-width: 0; padding: 0 8mm 0 10mm; color: #fff }
+.t-sidebar .rbp-aside .rbp-section:first-child { margin-top: 2pt }
+.rb-paper.t-sidebar .rbp-aside h3 { padding-bottom: 2pt; border-bottom: .75pt solid rgb(255 255 255 / 45%); color: #fff }
+.t-sidebar h3 { font-size: 1.15em }
+.t-sidebar .rbp-aside .rbp-contact { display: block; margin: 0; color: #fff }
+.t-sidebar .rbp-contact li { padding: calc(1.5pt * var(--gap, 1)) 0 }
+.rbp-list { padding: 0; list-style: none }
+.rbp-list li { margin-top: calc(1pt * var(--gap, 1)) }
+.t-sidebar .rbp-aside .rbp-line { display: block }
+.t-sidebar .rbp-aside .rbp-side { display: block; max-width: none; color: #fff }
+
+/* The dots are backgrounds, not moved elements, to keep the text of the PDF in order. */
+.t-timeline .rbp-section > div { margin-left: 3pt; padding-left: 12pt; border-left: 1pt solid color-mix(in srgb, var(--accent) 40%, #fff) }
+.t-timeline .rbp-line::before { content: ''; flex: none; width: 5.6pt; height: 5.6pt; margin: calc(.72em - 2.8pt) -2.3pt 0 -15.3pt; border-radius: 50%; background: var(--accent) }
+.t-timeline .rbp-line > :first-child { margin-right: auto }
+.t-timeline h3 { font-size: 1.2em }
+
+.rb-paper.t-elegant h2 { font-size: 2.6em; font-weight: 400; color: #1c2333 }
+.t-elegant .rbp-headline { color: var(--accent); font-weight: 400 }
+.t-elegant .rbp-head { padding-bottom: calc(8pt * var(--gap, 1)); border-bottom: .75pt solid var(--accent) }
+.t-elegant h3 { font-size: 1.25em; font-weight: 400 }
+
+.t-shaded h3 { padding: 2.5pt 7pt; border-radius: 3pt; background: color-mix(in srgb, var(--accent) 12%, #fff); font-size: 1.1em }
+.t-shaded .rbp-section > div { padding: 0 7pt }
+.rb-paper.t-shaded h2 { font-size: 2.5em }
+
+.rb-paper.t-minimal h2 { color: #1c2333; font-size: 2em; font-weight: 600 }
+.t-minimal .rbp-headline { color: var(--accent); font-size: 1.05em; font-weight: 500 }
+.rb-paper.t-minimal h3 { margin-bottom: calc(2pt * var(--gap, 1)); font: 650 .95em var(--sans) }
+
+@media (max-width: 900px) {
+  .rb-cols { grid-template-columns: minmax(0, 1fr) }
+  .rb-preview { position: static }
+  .rb-preview .rb-sheet:not(.rb-shot *) { max-height: none }
+  .rb-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin-bottom: 1rem; padding: .3rem; border-radius: var(--r); background: var(--surf2) }
+  .rb-switch button { display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .6rem; border: 0; border-radius: 9px; background: none; color: var(--mute); font: 650 .95rem var(--sans); cursor: pointer }
+  .rb-switch button[aria-pressed=true] { background: var(--surf); color: var(--ink); box-shadow: var(--shadow) }
+  .show-edit .rb-preview, .show-preview .rb-form { display: none }
+}
+@media (max-width: 640px) {
+  .rb-starts { grid-template-columns: 1fr }
+  .rb-bar { flex-wrap: wrap }
+  .rb-bar > .btn { width: 100% }
+  .rb-title { flex-wrap: wrap; gap: 0 .6rem }
+  .rb-title input { padding-left: .2rem }
+  .rb-status { padding-left: .25rem }
+  .rb-form { padding: 1.2rem 1.1rem }
+  .rb-form .grid-2 { grid-template-columns: minmax(0, 1fr) }
+  .rb-nav .btn { flex: 1 }
+}
+/* The PDF is the paper alone. The page has no margin, so the browser adds no date or address to it. The
+   paper's own space is repeated on every page by box-decoration-break. */
+@page resume { size: A4; margin: 0 }
+@media print {
+  .app:has(.rb-editor) .print-head, .rb-bar, .rb-save-err, .rb-steps, .rb-switch, .rb-design, .rb-cols > .rb-form { display: none !important }
+  .rb-cols, .rb-cols > .rb-preview { display: block !important; position: static }
+  .rb-preview .rb-sheet:not(.rb-shot *) { height: auto; max-height: none; overflow: visible; box-shadow: none }
+  .rb-editor .rb-scale { width: auto; transform: none }
+  .rb-cols .rb-behind { display: block }
+  .rb-gallery, .rb-note { display: none }
+  .rb-editor .rb-paper { page: resume; min-height: 296mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+  .rb-paper a[href^="http"]::after { content: none }
+  .rb-paper .rbp-hint { display: none }
+  /* A fixed strip is printed on every page, so the colour always reaches the bottom of the last one. */
+  .rb-editor .rb-paper.t-sidebar { background: none }
+  .rb-paper.t-sidebar::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 62mm; background: var(--accent) }
+  .t-sidebar .rbp-main, .t-sidebar .rbp-aside { position: relative }
+}

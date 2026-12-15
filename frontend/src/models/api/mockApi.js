@@ -1,8 +1,15 @@
 // In-memory mock backend (same shapes as the agreed API).
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], iv: 0, id: 100, byEmail: false,
+const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], drafts: [], iv: 0, id: 100, byEmail: false,
   // A sample, so the bell has something to show in mock mode.
   notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
+const EMPTY_RESUME = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
+const SAMPLE_RESUME = { ...EMPTY_RESUME, name: 'Asha Verma', headline: 'Junior data analyst', email: 'asha@example.com', phone: '+91 98765 43210', city: 'Nadiad, Gujarat', linkedin: 'https://linkedin.com/in/asha-verma', github: 'https://github.com/asha-verma',
+  summary: 'Final-year BCA student who turns messy spreadsheets into clear reports. Looking for a first role in data analysis.',
+  education: [{ degree: 'Bachelor of Computer Applications (BCA)', school: 'Example University', start: '2024', end: '2027', note: 'CGPA 8.4' }],
+  experience: [{ role: 'Data intern', org: 'Example Labs', start: 'Jun 2026', end: 'Aug 2026', details: 'Built weekly sales reports in Excel for 3 teams\nWrote SQL queries that replaced 2 hours of manual work' }],
+  projects: [{ name: 'Attendance dashboard', tools: 'Python, SQL, Power BI', link: 'github.com/asha-verma/attendance', details: 'Made a dashboard that shows attendance for 120 students\nCleaned 6 months of data with Python' }, { name: 'Quiz app', tools: 'React, Node.js', link: '', details: 'Worked on a quiz app for first-year students' }],
+  skills: ['SQL', 'Python', 'Excel', 'Power BI', 'React', 'Git'], certificates: [{ name: 'Data Analytics Basics', issuer: 'Example Academy', year: '2026' }], languages: 'English, Hindi, Gujarati' };
 const unread = () => db.notes.filter(n => !n.read).length;
 const SKILLS = { Python: 'languages', SQL: 'databases', React: 'frameworks', Docker: 'tools', Git: 'tools', FastAPI: 'frameworks', PostgreSQL: 'databases', AWS: 'tools', 'Node.js': 'frameworks', TypeScript: 'languages' };
 const RES = { Python: 'https://docs.python.org/3/tutorial/', SQL: 'https://sqlbolt.com', Docker: 'https://docs.docker.com/get-started/', React: 'https://react.dev/learn' };
@@ -76,6 +83,20 @@ export const mockApi = {
       { name: 'React', category: 'frameworks', evidence: 'Portfolio site built with React' }, { name: 'Git', category: 'tools', evidence: null }] } }; db.resumes.unshift(r); return r; },
   saveResume: async (id, body) => { const r = db.resumes.find(x => x.id === id); Object.assign(r, body); return r; },
   deleteResume: async id => { db.resumes = db.resumes.filter(r => r.id !== id); },
+  // Resume builder: the same shapes as the real API.
+  listDrafts: async () => structuredClone(db.drafts),
+  getDraft: async id => { await wait(150); const d = db.drafts.find(x => x.id === id); if (!d) throw new Error('Resume not found.'); return structuredClone(d); },
+  createDraft: async ({ from, id }) => { await wait(300); const old = db.drafts.find(x => x.id === id);
+    const d = { id: ++db.id, name: old ? `Copy of ${old.name}` : 'My resume', template: old?.template || 'modern', accent: old?.accent || 'blue', content: structuredClone(old?.content || (from === 'profile' ? SAMPLE_RESUME : EMPTY_RESUME)), updated_at: new Date().toISOString() };
+    db.drafts.unshift(d); return structuredClone(d); },
+  saveDraft: async (id, body) => { await wait(200); const d = db.drafts.find(x => x.id === id); Object.assign(d, structuredClone(body), { updated_at: new Date().toISOString() }); return structuredClone(d); },
+  deleteDraft: async id => { db.drafts = db.drafts.filter(d => d.id !== id); },
+  useDraft: async id => { const { name, content } = db.drafts.find(d => d.id === id); if (!content.skills.length) throw new Error('Add at least one skill first. Job match compares your skills.');
+    const text = [...content.experience, ...content.projects].map(x => `${x.tools || ''} ${x.details}`);
+    const parsed = { education: content.education.map(e => `${e.degree}, ${e.school}`), experience: content.experience.map(e => `${e.role} at ${e.org}: ${e.details}`), projects: content.projects.map(p => `${p.name}: ${p.details}`), skills: content.skills.map(s => ({ name: s, category: SKILLS[s] || 'other', evidence: text.find(t => t.toLowerCase().includes(s.toLowerCase())) || null })) };
+    const old = db.resumes.find(r => r.draft === id); if (old) Object.assign(old, { filename: name, parsed }); else db.resumes.unshift({ id: ++db.id, draft: id, filename: name, confirmed: true, parsed }); return { resume_id: (old || db.resumes[0]).id }; },
+  draftSummary: async ({ headline, skills }) => { await wait(700); return { summary: `Student looking for a first job${headline ? ` as a ${headline.toLowerCase()}` : ''}. Comfortable with ${skills.slice(0, 3).join(', ') || 'learning new tools'}, shown in projects built from start to finish.` }; },
+  draftPoints: async ({ details }) => { await wait(700); return { points: details.split('\n').map(l => l.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).map(l => l.replace(/^(worked on|made|did|helped with)\s+/i, 'Built ')) }; },
   searchJobs: async q => { await wait(500); return [{ url: 'https://himalayas.app/', title: `Junior ${q}`, company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'Sample job. We need someone who knows Python, SQL and React. Docker and AWS are a plus. You will work with a small team.' }]; },
   addJob: async ({ text }) => { await wait(700); const found = Object.keys(SKILLS).filter(s => text.toLowerCase().includes(s.toLowerCase())); return { id: ++db.id, title: text.split('\n')[0].slice(0, 60), skills: found.map((name, i) => ({ name, importance: i < 3 ? 'required' : 'preferred' })) }; },
   match: async ({ resume_id, job_id, title, job_skills }) => { await wait(600); const r = db.resumes.find(x => x.id === resume_id); const s = score(r, job_skills);
