@@ -16,7 +16,7 @@ const CHECK_EMAIL = 'We sent a link to your email. Open it to confirm your email
 // Better Auth's errors, in the words the rest of the app uses.
 const MESSAGES = {
   INVALID_EMAIL_OR_PASSWORD: [401, 'Wrong email or password.'],
-  EMAIL_NOT_VERIFIED: [403, 'Please confirm your email first. We sent you a new link.'],
+  EMAIL_NOT_VERIFIED: [403, 'Please confirm your email first. We sent you a new link. Check your Spam folder too.'],
   INVALID_TOKEN: [400, 'This reset link is not valid or has expired. Please request a new one.'],
   USER_ALREADY_EXISTS: [409, 'An account with this email already exists.'],
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: [409, 'An account with this email already exists.'],

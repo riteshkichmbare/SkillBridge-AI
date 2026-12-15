@@ -56,7 +56,8 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
           </>
         )}
         <Err m={err} />
-        {msg && <p>{msg}</p>}
+        {/* Both messages here are about an email we sent. */}
+        {msg && <div role="status"><p>{msg}</p><p className="mute small">Can’t find the email? Check your Spam folder.</p></div>}
         <Progress on={busy} />
         <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
         {mode === 'signup' && (
