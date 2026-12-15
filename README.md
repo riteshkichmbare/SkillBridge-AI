@@ -1,13 +1,23 @@
 # SkillSetu
 
-Upload a resume, compare it with a job, see your skill gaps, follow a learning
-roadmap and practise with an AI interviewer.
+SkillSetu helps students and freshers get ready for a job. Upload or write a resume, compare it
+with a job, see the missing skills, follow a weekly learning plan and take practice tests.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
-**Status:** accounts (sign-up with email confirmation, login, two-step verification, Google and GitHub login,
-password reset, preferences, deleting an account), resume upload, job match,
-skill gaps, roadmap, interview, dashboard and notifications (the bell, and optional emails) work.
+## Features
+
+- **Resumes:** upload a PDF or Word file, check the skills the AI found, and get a strength score out of 100.
+- **Resume builder:** write a resume step by step with a live preview, 9 templates and a PDF download.
+- **Resume improver:** an ATS-style check, better wording, a tailored resume and a cover letter for one job.
+- **Job match:** paste a job or search remote jobs open to India, and see a score that can be checked line by line.
+- **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
+- **Practice tests:** 10-question tests on a job's skills, with every result saved.
+- **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
+- **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
+- **Support chat:** answers questions about the app, with a mic and read-aloud.
+- **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
+- **Accounts:** email confirmation, two-step verification, Google and GitHub login, and account deletion.
 
 ## Run with Docker
 
@@ -16,6 +26,9 @@ docker compose up --build
 ```
 
 Then open http://localhost:5173.
+
+This is for development. The backend only gets the settings listed in `docker-compose.yml`, which leave out
+the `SMTP_` lines and `YOUTUBE_API_KEY`: emails are printed in its log, and roadmaps link to a YouTube search.
 
 ## Run without Docker (Windows PowerShell)
 
@@ -34,6 +47,9 @@ cd ../frontend
 npm install
 ```
 
+Then fill in `.env`. `BETTER_AUTH_SECRET` is needed for logins and `GROQ_API_KEY` for the AI. The rest is
+optional, and `.env.example` says where to get each key. Restart the backend after every change to `.env`.
+
 Every time, start the backend:
 
 ```powershell
@@ -49,6 +65,9 @@ npm run dev
 ```
 
 Then open http://localhost:5173.
+
+After pulling new code, run `npm install` in both folders and `npm run db:migrate` in `backend`, so your
+database gets any new tables. "Address already in use" means that a backend is already running.
 
 ## Tests
 
@@ -71,7 +90,7 @@ The first run takes longer because it downloads MySQL.
   (two-step verification, Google and GitHub, email links).
 - `BETTER_AUTH_SECRET` in `.env` must be set and must never change: it encrypts the 2FA secrets.
 - New accounts must confirm their email before logging in.
-- Two-step verification works with any authenticator app (Profile page), with 10 backup codes.
+- Two-step verification works with any authenticator app (turned on in Settings), with 10 backup codes.
 - "Continue with Google/GitHub" appears once their keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
@@ -79,7 +98,7 @@ The first run takes longer because it downloads MySQL.
   backend terminal, and in production sign-up is turned off until they are set.
 - When hosting the app, set `NODE_ENV=production` so the cookie is only sent over HTTPS and
   the database connection is encrypted (the MySQL server must support TLS), and
-  set Express's `trust proxy` to match the host so login attempts are limited per visitor.
+  set `TRUST_PROXY` to match the host so login attempts are limited per visitor.
 
 ## Resumes
 
@@ -89,6 +108,15 @@ The first run takes longer because it downloads MySQL.
 - Files are saved in `backend/uploads/`, which Git ignores. The same file is not sent to the AI twice.
 - The name, email, phone number and links are removed before the AI sees the text. This is a best
   effort and does not find postal addresses. Scanned resumes are not supported.
+- Files are read in a separate process with limited memory and time, so a harmful file cannot stop the server.
+
+## Resume builder and improver
+
+- Builder resumes are saved in `resume_drafts` while the user types. "Match it with a job" also saves one as a
+  confirmed resume, so the other modules can use it.
+- The PDF is made by the browser's print window, so it holds real text that job sites can read.
+- The AI must not add facts. In the builder, a suggestion with a new number or a new common skill is not used.
+- The improver needs a job match.
 
 ## Job match
 
@@ -109,7 +137,11 @@ The first run takes longer because it downloads MySQL.
 - Learning links come from the `resources` table, never from the AI. To add one, check it, add it to
   `backend/scripts/add-resources.js` and run `npm run db:resources`.
 
-## Interviews
+- Video lectures come from the YouTube Data API when `YOUTUBE_API_KEY` is set (free, about 100 searches a day).
+  Without it, each task links to a YouTube search.
+- Skill Quest is a short game for each task: match key terms, then answer quick questions.
+
+## Interviews and badges
 
 - An interview is a multiple-choice test of 10 questions with 4 options each: mostly about the biggest
   gaps of a match, and some about strong skills.
@@ -118,20 +150,39 @@ The first run takes longer because it downloads MySQL.
 - Answers can be changed until the end. The score, strengths and weak topics are plain arithmetic in
   `backend/src/modules/interviews/scoring.js`. A question without an answer counts as wrong.
 - The Results page lists every finished test, and each one can be opened again.
+- A skill test has 10 questions on one skill. With 80% or more the skill is Verified, and it counts as proven
+  in new matches.
+
+## Public profile
+
+- It is off until the user turns it on, and they choose the link and what it shows.
+- Email, phone number and resumes are never shown.
+
+## Support chat
+
+- The round button on every logged-in page. It answers only from `backend/src/modules/support/help.js`:
+  **when a feature changes, change that text too.**
+- Each user can ask 10 questions in 15 minutes. Chats are not saved.
+- The mic and read-aloud use the browser's own speech tools, so they need no key.
+
+## Notifications
+
+- The backend looks for new jobs and sends study reminders while it runs. Emails for them can be turned off in Settings.
 
 ## AI
 
 All AI calls go through `generate` in `backend/src/core/llm.js`. Every model has its own free limit,
-so each task starts with a different one. If that fails, the other models are tried in turn.
+so each big task starts with a different one. If that fails, the other models are tried in turn.
 
 | Task | First choice | Key in `.env` |
 |---|---|---|
 | `resume` | gpt-oss-120b | `GROQ_API_KEY` |
 | `job` | gpt-oss-20b | `GROQ_API_KEY` |
 | `roadmap` | qwen3.8-27b | `GROQ_API_KEY` |
-| `interview` | gemini-3.5-flash-lite | `GEMINI_API_KEY` |
-| (first backup) | gpt-oss-120b on Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
-| (last backup) | nemotron-3.5-super-vl | `OPENROUTER_API_KEY` |
+| `interview` (practice and skill tests) | gemini-3.5-flash-lite | `GEMINI_API_KEY` |
+| `improve` (improver and builder) | gpt-oss-120b on Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+| `game` (Skill Quest) | nemotron-3.5-super-vl | `OPENROUTER_API_KEY` |
+| `support` | gpt-oss-120b | `GROQ_API_KEY` |
 
 Use your own keys. More keys from the same account do not raise its limits. Test them with:
 
@@ -160,6 +211,12 @@ Each module has a folder in `backend/src/modules/`.
 | `roadmaps` | S6-S10 | Shreya |
 | `interviews` | S11-S15 | Shreya |
 | `dashboard` | S16-S20 | Shreya |
+| `builder` | added later | Shreya |
+| `improver` | added later | Shreya |
+| `badges` | added later | Shreya |
+| `public` | added later | Shreya |
+| `notifications` | added later | Ritesh |
+| `support` | added later | Ritesh |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.
