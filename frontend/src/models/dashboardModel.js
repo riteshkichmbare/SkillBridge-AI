@@ -6,7 +6,7 @@ export const dashboardModel = {
   /** The one thing that moves the user forward now: { text, action, page, icon }. */
   nextStep(data) {
     if (!data.resumes) return { text: 'Upload your resume to see how well you fit a job.', action: 'Upload your resume', page: 'resumes', icon: 'upload' };
-    if (!data.history.length) return { text: 'Match your resume with a real job to see your score and your skill gaps.', action: 'Start a job match', page: 'match', icon: 'target' };
+    if (!data.history.length) return { text: 'Match your resume with a real job to see your score and your skill gaps.', action: 'Start a job match', page: 'openings', icon: 'target' };
     if (data.progress.next) return { text: `Next on your roadmap: ${data.progress.next}`, action: 'Continue my roadmap', page: 'roadmap', icon: 'map' };
     if (!data.progress.percent) return { text: 'Turn your skill gaps into a week-by-week learning plan.', action: 'Plan my learning', page: 'roadmap', icon: 'map' };
     return { text: 'Check what you have learned with a 10-question practice test.', action: 'Take a practice test', page: 'interview', icon: 'chat' };

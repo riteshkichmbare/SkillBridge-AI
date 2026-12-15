@@ -1,6 +1,6 @@
 /**
  * Who is making this request? Logins are run by Better Auth (https://better-auth.com).
- * Other modules only need `requireUser` and `req.user.id`.
+ * Other modules only need `requireSeeker`, `requireRecruiter` or `requireUser` (for both), and `req.user.id`.
  */
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
@@ -55,6 +55,7 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
+      accountType: { type: 'string', required: false, input: false },
       targetRole: { type: 'string', required: false, input: false },
       weeklyHours: { type: 'number', required: false, input: false },
     },
@@ -115,12 +116,14 @@ export const loginProviders = () => ({ google: 'google' in socialProviders })
 const DEFAULT_HOURS = 6
 
 /** What the browser may know about a user. Never add passwords, tokens or the 2FA secret here. */
-export const userToJson = ({ id, email, name, image, twoFactorEnabled, targetRole, weeklyHours }) => ({
+export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountType, targetRole, weeklyHours }) => ({
   id: Number(id),
   email,
   name: name ?? '',
   image: image ?? null,
   twoFactor: Boolean(twoFactorEnabled),
+  // null: they have not chosen yet, after a first login with Google.
+  accountType: accountType ?? null,
   preferences: { role: targetRole ?? '', hours: weeklyHours ?? DEFAULT_HOURS },
 })
 
@@ -139,3 +142,18 @@ export async function requireUser(req, res, next) {
   if (!req.user) throw new HttpError(401, 'Please log in.')
   next()
 }
+
+/** How someone uses the app. Admin is planned. */
+export const ACCOUNT_TYPES = ['seeker', 'recruiter']
+
+const requireType = (type, refusal) => async (req, res, next) => {
+  req.user = await getUser(req)
+  if (!req.user) throw new HttpError(401, 'Please log in.')
+  if (!req.user.accountType) throw new HttpError(403, 'Choose how you want to use SkillSetu first.')
+  if (req.user.accountType !== type) throw new HttpError(403, refusal)
+  next()
+}
+
+/** Put one of these before a handler that belongs to one portal. Hiding the page in the browser is not enough. */
+export const requireSeeker = requireType('seeker', 'This is only for job seekers.')
+export const requireRecruiter = requireType('recruiter', 'This is only for recruiters.')

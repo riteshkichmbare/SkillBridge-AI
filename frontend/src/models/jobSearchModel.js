@@ -1,7 +1,9 @@
 import { api } from './api';
 
-// A role to search, from the footer or a notification. The Job match page runs it when it opens.
+// A role to search, from the footer or a notification. The Jobs page runs it when it opens.
 let pending = '';
+// A job chosen in the list of jobs. The "Match a job" page matches it when it opens.
+let pendingJob = null;
 
 const slug = text => text.trim().toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || [];
 
@@ -13,10 +15,18 @@ export const jobSearchModel = {
     return taken;
   },
 
+  setPendingJob: job => { pendingJob = job; },
+  takePendingJob() {
+    const taken = pendingJob;
+    pendingJob = null;
+    return taken;
+  },
+
   search: (role, beginner) => api.searchJobs(role.trim(), beginner),
 
   // The text that the match is made from.
-  toText: ({ title, company, description }) => `${title}\n${company}\n${description}`,
+  // A job posted here has a company with more than a name.
+  toText: ({ title, company, description }) => `${title}\n${company.name ?? company}\n${description}`,
 
   // Places people often pick, offered as suggestions in the location boxes.
   PLACES: ['Remote', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai', 'Mumbai', 'Delhi NCR', 'Noida', 'Gurugram', 'Kolkata', 'Ahmedabad', 'Kochi'],

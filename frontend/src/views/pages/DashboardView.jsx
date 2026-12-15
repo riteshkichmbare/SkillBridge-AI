@@ -46,7 +46,7 @@ export default function DashboardView({ go, user }) {
           <Empty icon="upload" title="Start here">
             <p className="mute">Upload your resume to see how well you fit a job.</p>
             <div className="steps-mini" aria-hidden="true">
-              <span><b>1</b> Resume</span><Icon name="arrow" size={16} /><span><b>2</b> Job match</span>
+              <span><b>1</b> Resume</span><Icon name="arrow" size={16} /><span><b>2</b> Jobs</span>
               <Icon name="arrow" size={16} /><span><b>3</b> Roadmap</span><Icon name="arrow" size={16} /><span><b>4</b> Interview</span>
             </div>
             <button className="btn big" onClick={() => go('resumes')}><Icon name="upload" size={18} />Upload your resume</button>
@@ -105,7 +105,7 @@ function Improvement({ data, go }) {
       unit: 'matches',
       first: 'Your first match score. Update your resume and match again to see how it changes.',
       action: 'Match again',
-      page: 'match',
+      page: 'openings',
       points: matches.map(h => ({ key: h.id, label: h.title, date: h.date, value: h.score })),
     },
     {
@@ -189,7 +189,7 @@ function MatchHistory({ history, go }) {
       ) : (
         <Empty icon="target">
           <p>No matches yet.</p>
-          <button className="btn" onClick={() => go('match')}>Paste a job description</button>
+          <button className="btn" onClick={() => go('openings')}>Find a job to match</button>
         </Empty>
       )}
     </div>

@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -66,7 +66,7 @@ export function builderRouter() {
   // Every request uses AI tokens, which are limited.
   const limitWriting = limitPerUser(20, 'Too many requests. Please try again in 15 minutes.')
 
-  router.get('/resume-drafts', requireUser, async (req, res) => {
+  router.get('/resume-drafts', requireSeeker, async (req, res) => {
     const drafts = await db.resumeDraft.findMany({
       where: { userId: req.user.id },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
@@ -74,7 +74,7 @@ export function builderRouter() {
     res.json(drafts.map(toJson))
   })
 
-  router.post('/resume-drafts', requireUser, async (req, res) => {
+  router.post('/resume-drafts', requireSeeker, async (req, res) => {
     const { from, id } = validate(StartBody, req.body)
     const userId = req.user.id
     if ((await db.resumeDraft.count({ where: { userId } })) >= MAX_DRAFTS) {
@@ -90,24 +90,24 @@ export function builderRouter() {
     res.status(201).json(toJson(await db.resumeDraft.create({ data: { userId, ...data } })))
   })
 
-  router.get('/resume-drafts/:draftId', requireUser, async (req, res) => {
+  router.get('/resume-drafts/:draftId', requireSeeker, async (req, res) => {
     res.json(toJson(await findOwnDraft(req.user.id, req.params.draftId)))
   })
 
-  router.put('/resume-drafts/:draftId', requireUser, async (req, res) => {
+  router.put('/resume-drafts/:draftId', requireSeeker, async (req, res) => {
     const { id } = await findOwnDraft(req.user.id, req.params.draftId)
     const data = validate(SaveBody, req.body)
     res.json(toJson(await db.resumeDraft.update({ where: { id }, data })))
   })
 
-  router.delete('/resume-drafts/:draftId', requireUser, async (req, res) => {
+  router.delete('/resume-drafts/:draftId', requireSeeker, async (req, res) => {
     const { id } = await findOwnDraft(req.user.id, req.params.draftId)
     await db.resumeDraft.deleteMany({ where: { id } })
     res.json({ detail: 'Resume deleted.' })
   })
 
   // Adds the resume to the Resumes page, confirmed, so Job match can use it. Doing it again updates it.
-  router.post('/resume-drafts/:draftId/use', requireUser, async (req, res) => {
+  router.post('/resume-drafts/:draftId/use', requireSeeker, async (req, res) => {
     const userId = req.user.id
     const draft = await findOwnDraft(userId, req.params.draftId)
     const parsedContent = toParsed(Content.parse(draft.content))
@@ -131,7 +131,7 @@ export function builderRouter() {
   })
 
   // The AI help works on what is on the screen, which may not be saved yet.
-  router.post('/resume-builder/summary', requireUser, limitWriting, async (req, res) => {
+  router.post('/resume-builder/summary', requireSeeker, limitWriting, async (req, res) => {
     const content = validate(Content, req.body?.content)
     const { education, experience, projects, skills } = toParsed(content)
     if (![education, experience, projects, skills].some((part) => part.length)) {
@@ -140,7 +140,7 @@ export function builderRouter() {
     res.json({ summary: await writeSummary(content) })
   })
 
-  router.post('/resume-builder/points', requireUser, limitWriting, async (req, res) => {
+  router.post('/resume-builder/points', requireSeeker, limitWriting, async (req, res) => {
     const { title, details } = validate(PointsBody, req.body)
     const lines = points(details)
     if (!lines.length) throw new HttpError(422, 'Write a point first.')

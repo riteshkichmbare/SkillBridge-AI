@@ -1,7 +1,7 @@
 /** The public profile page at /u/<slug>: off by default, and it shows only what the user chose. Owner: Shreya. */
 import { Router } from 'express'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerVisitor } from '../../core/requests.js'
@@ -132,13 +132,13 @@ export function publicRouter() {
   // Slows down anyone trying link after link.
   const limitViews = limitPerVisitor(300, 'Too many requests. Please try again in 15 minutes.')
 
-  router.get('/users/me/public', requireUser, async (req, res) => {
+  router.get('/users/me/public', requireSeeker, async (req, res) => {
     const user = await db.user.findUnique({ where: { id: req.user.id }, include: { profile: true } })
     const settings = settingsToJson(user.profile, await suggestSlug(user.name, user.id))
     res.json({ ...settings, preview: await ownPreview(user, user.profile) })
   })
 
-  router.put('/users/me/public', requireUser, async (req, res) => {
+  router.put('/users/me/public', requireSeeker, async (req, res) => {
     const { enabled, slug, show } = validate(SettingsBody, req.body)
     const userId = req.user.id
     const taken = await db.profile.findUnique({ where: { publicSlug: slug }, select: { userId: true } })

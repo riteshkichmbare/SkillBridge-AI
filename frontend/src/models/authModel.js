@@ -2,6 +2,7 @@ import { api } from './api';
 
 export const DEFAULT_PREFERENCES = { role: '', hours: 6 };
 const PHOTO_SIZE = 256;
+const TYPE_KEY = 'account-type';
 
 /** The name to greet the user with: their own name, or the part of their email before the @. */
 export const displayName = user => user?.name?.trim() || user?.email?.split('@')[0] || '';
@@ -39,10 +40,19 @@ export const authModel = {
   login: (email, password) => api.login(email, password),
 
   // Returns { detail } with "check your email", or { user } with the sample data.
-  async signup(email, password) {
+  async signup(email, password, accountType) {
     checkPassword(password);
-    return api.signup(email, password);
+    return api.signup(email, password, accountType);
   },
+
+  // 'seeker' or 'recruiter'. It is remembered in this tab, so the choice is still there after the trip to Google.
+  rememberType: type => { try { sessionStorage.setItem(TYPE_KEY, type); } catch { /* Storage is blocked: they choose again. */ } },
+  rememberedType() {
+    try { return sessionStorage.getItem(TYPE_KEY) === 'recruiter' ? 'recruiter' : 'seeker'; } catch { return 'seeker'; }
+  },
+
+  // For someone new from Google. It can be chosen only once.
+  chooseType: async type => (await api.chooseType(type)).user,
 
   // The second step of logging in with 2FA. Backup codes look like "abcde-12345".
   async verifyCode(code, isBackupCode) {

@@ -13,16 +13,33 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * The panel sits on the page itself, since the blurred top bar would clip it.
  */
 export default function ProfileMenu({ user, page, onGo, onLogout }) {
-  const c = useProfilePanelController();
+  const recruiter = user?.accountType === 'recruiter';
+  const c = useProfilePanelController(recruiter);
   const s = c.summary;
   const role = user?.preferences?.role?.trim();
   const pick = action => { c.close(); action(); };
   const goTo = key => pick(() => onGo(key));
 
-  const links = [
+  const home = recruiter ? 'company' : 'profile';
+  // [value, label, page]
+  const stats = recruiter ? [
+    [s?.open_jobs, 'open jobs', 'postings'],
+    [s?.stages.applied, 'new applicants', 'postings'],
+    [s?.stages.interview, 'interviews', 'dashboard'],
+  ] : [
+    [percent(s?.bestMatch), 'best match', 'openings'],
+    [percent(s?.bestTest), 'best test', 'results'],
+    [percent(s?.roadmap), 'roadmap done', 'roadmap'],
+  ];
+  const links = recruiter ? [
+    ['postings', 'My jobs', 'briefcase', s && count(s.jobs, 'job', 'jobs')],
+    ['postjob', 'Post a job', 'plus'],
+    ['company', 'Company details', 'building'],
+  ] : [
     ['profile', 'Your profile', 'user', s?.complete != null && `${s.complete}% complete`],
     ['resumes', 'My resumes', 'resume', s && count(s.resumes, 'resume', 'resumes')],
-    ['match', 'Job matches', 'target', s && count(s.matches, 'match', 'matches')],
+    ['applications', 'My applications', 'briefcase'],
+    ['openings', 'Job matches', 'target', s && count(s.matches, 'match', 'matches')],
     ['roadmap', 'Learning roadmap', 'map', s && `${s.roadmap}% done`],
     ['results', 'Test results', 'trophy', s && count(s.tests, 'test', 'tests')],
   ];
@@ -41,12 +58,12 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
             <div className="pp-head">
               <div className="pp-photo">
                 <Avatar user={user} className="avatar-lg" />
-                <button className="pp-edit" aria-label="Edit profile" title="Edit profile" onClick={() => goTo('profile')}>
+                <button className="pp-edit" aria-label={recruiter ? 'Edit your details' : 'Edit profile'} title={recruiter ? 'Edit your details' : 'Edit profile'} onClick={() => goTo(home)}>
                   <Icon name="pen" size={14} />
                 </button>
               </div>
               <h2 className="pp-name">{displayName(user)}</h2>
-              {role
+              {recruiter ? <p className="pp-role">Recruiter</p> : role
                 ? <p className="pp-role">Aiming for <b>{role}</b></p>
                 : <button className="link pp-goal" onClick={() => goTo('profile')}>Set your target job</button>}
               <p className="pp-mail">{user?.email}</p>
@@ -55,9 +72,7 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
 
             <div className="pp-numbers">
               <div className="pp-stats">
-                <button onClick={() => goTo('match')}><b>{s ? percent(s.bestMatch) : '…'}</b><span>best match</span></button>
-                <button onClick={() => goTo('results')}><b>{s ? percent(s.bestTest) : '…'}</b><span>best test</span></button>
-                <button onClick={() => goTo('roadmap')}><b>{s ? percent(s.roadmap) : '…'}</b><span>roadmap done</span></button>
+                {stats.map(([value, label, key]) => <button key={label} onClick={() => goTo(key)}><b>{s ? value : '…'}</b><span>{label}</span></button>)}
               </div>
               <button className="pp-more" onClick={() => goTo('dashboard')}>View my dashboard<Icon name="arrow" size={16} /></button>
             </div>

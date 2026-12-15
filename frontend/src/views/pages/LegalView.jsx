@@ -16,7 +16,7 @@ function Contact() {
 // Each document is a list of [heading, paragraphs or lists]. Keep them true to what the app does.
 const TERMS = [
   ['About these terms', <>
-    <p>These terms apply when you use SkillSetu, a website that compares your resume with job descriptions, shows your skill gaps, plans what to learn and lets you practise with mock interview tests. By creating an account or using the site, you agree to these terms and to the <a href="#privacy" data-doc="privacy">Privacy Policy</a>.</p>
+    <p>These terms apply when you use SkillSetu, a website that compares your resume with job descriptions, shows your skill gaps, plans what to learn and lets you practise with mock interview tests. Companies can also post jobs on it, and job seekers can apply to them. By creating an account or using the site, you agree to these terms and to the <a href="#privacy" data-doc="privacy">Privacy Policy</a>.</p>
   </>],
   ['Who can use it', <>
     <p>You must be at least 18 years old, or have permission from a parent or guardian to use SkillSetu. You are responsible for keeping your password, authenticator app and backup codes safe, and for everything done with your account.</p>
@@ -27,7 +27,21 @@ const TERMS = [
   </>],
   ['Scores and AI are guidance only', <>
     <p>The match score, resume strength, skill gaps, roadmaps and practice questions are made with the help of AI and simple rules. They can be wrong or incomplete. They are guidance to help you learn, not a hiring decision, career advice from a professional, or a promise that you will get a job.</p>
-    <p>SkillSetu is not a recruitment agency. Jobs found in the search come from other websites; check them yourself before you apply, and never pay anyone to get a job.</p>
+    <p>SkillSetu is not a recruitment agency. Jobs found in the search come from other websites, and jobs on the Jobs page are posted by companies. Check them yourself before you apply, and never pay anyone to get a job.</p>
+  </>],
+  ['Applying for jobs', <>
+    <p>When you apply, the details shown on the application form are shared with that company, as the Privacy Policy explains. Give true information and apply only for yourself. The company decides whom to contact and hire; SkillSetu takes no part in that decision and does not promise a reply.</p>
+    <p>A company marked “Not verified” has not been checked by us. “Verified company” means that we checked its name and website, not that we guarantee its jobs. You can report a job from its page.</p>
+  </>],
+  ['Rules for recruiters', <>
+    <ul>
+      <li>Post only real and current jobs, with true details, for a company you are allowed to represent.</li>
+      <li>Never ask applicants for money, bank details, passwords or OTPs.</li>
+      <li>Use applicants' details only to hire for the job they applied to. Do not sell, publish or pass them on, and delete your copies when you no longer need them.</li>
+      <li>Choose people fairly and follow the law. Do not reject anyone because of religion, caste, gender, disability or another reason that has nothing to do with the work.</li>
+      <li>The match score compares skills only. Read the application before you decide; do not reject people on the score alone.</li>
+    </ul>
+    <p>We may remove jobs and accounts that break these rules.</p>
   </>],
   ['Fair use', <>
     <p>Do not misuse the site. That includes trying to get into other people's accounts, sending harmful files, overloading the service on purpose, scraping it, or using it to break the law. We limit how often some features can be used so the service stays available for everyone.</p>
@@ -56,21 +70,34 @@ const PRIVACY = [
       <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
       <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
+      <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, the match score, and the stage of your application.</li>
+      <li><b>Recruiters:</b> your name, job title, work email and phone number, your company's details and logo, the jobs you post, and your notes about applicants.</li>
     </ul>
+  </>],
+  ['What companies see', <>
+    <p>A company sees your details only if you apply to one of its jobs, and each application is for one company.</p>
+    <ul>
+      <li><b>When you apply:</b> your name, match score, skills, education, experience, projects, Verified badges and message. We hide email addresses, phone numbers and links in these texts. This is a best effort and may miss some.</li>
+      <li><b>Only after the company shortlists you:</b> your email, phone number and resume file. If it rejects you later, they are hidden again, but the company may have saved them.</li>
+      <li><b>Never:</b> your practice test scores, other job matches, roadmaps or other applications.</li>
+    </ul>
+    <p>You can withdraw an application until the company rejects it. That deletes the application, and the company no longer sees it on SkillSetu. Deleting your account does the same for all of them.</p>
+    <p>Job seekers see a company's public details on its jobs. The recruiter's name, job title and work email are shown only to applicants they shortlist. The phone number and notes are not shown to anyone.</p>
   </>],
   ['How AI is used', <>
     <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed. In the resume builder, text is sent only when you ask the AI for a summary or better wording, without the name and contact details at the top of your resume.</p>
     <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
+    <p>When a recruiter asks for it, the AI also finds the skills in their job description. Applications are not sent to the AI: the match score is simple arithmetic, and no one is rejected automatically.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],
   ['Other services', <>
     <ul>
-      <li><b>Job search:</b> the role you type is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
+      <li><b>Job search:</b> the role you type, or the role in your goal when you open the Jobs page, is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
       <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
       <li><b>Google:</b> only if you choose to log in with it.</li>
-      <li><b>Email:</b> to send confirmation and password reset links.</li>
+      <li><b>Email:</b> to send confirmation and password reset links, and notifications if you turn them on.</li>
     </ul>
-    <p>We do not sell your data, show ads, or share it for marketing.</p>
+    <p>We do not sell your data, show ads, or share it for marketing. Companies get your details only when you apply to them.</p>
   </>],
   ['Cookies', <>
     <p>We use one login cookie so you stay logged in, for up to 7 days. It is needed for the site to work. We do not use advertising or tracking cookies.</p>

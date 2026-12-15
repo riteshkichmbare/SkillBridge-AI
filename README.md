@@ -1,7 +1,7 @@
 # SkillSetu
 
 SkillSetu helps students and freshers get ready for a job. Upload or write a resume, compare it
-with a job, see the missing skills, follow a weekly learning plan and take practice tests.
+with a job, see the missing skills, follow a weekly learning plan and take practice tests. Recruiters post jobs and see how well each applicant fits.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
@@ -10,7 +10,8 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Resumes:** upload a PDF or Word file, check the skills the AI found, and get a strength score out of 100.
 - **Resume builder:** write a resume step by step with a live preview, 9 templates and a PDF download.
 - **Resume improver:** an ATS-style check, better wording, a tailored resume and a cover letter for one job.
-- **Job match:** paste a job or search remote jobs open to India, and see a score that can be checked line by line.
+- **Jobs:** jobs from recruiters and remote jobs open to India in one list. Match any job, or a pasted one, with a resume, and see a score that can be checked line by line.
+- **Recruiter portal:** post jobs, see applicants sorted by match, shortlist them and set interviews.
 - **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
 - **Practice tests:** 10-question tests on a job's skills, with every result saved.
 - **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
@@ -82,8 +83,10 @@ The first run takes longer because it downloads MySQL.
 
 ## Login
 
-- A new endpoint that needs a logged-in user takes `requireUser` before its handler,
-  which then reads `req.user.id`.
+- A new endpoint takes `requireSeeker` (job seekers) or `requireRecruiter` before its handler, or `requireUser`
+  when both may use it. The handler then reads `req.user.id`.
+- An account is for a job seeker or a recruiter (`users.account_type`). It is chosen when signing up and cannot be
+  changed. It is empty only for someone new from Google, who is asked first.
 - Logins are run by [Better Auth](https://better-auth.com), set up in `backend/src/core/auth.js`.
   The accounts module keeps the app's own addresses (`/api/auth/signup`, `/login`, `/logout`, `/me`,
   `/forgot-password`, `/reset-password`), and Better Auth answers the rest of `/api/auth`
@@ -120,14 +123,29 @@ The first run takes longer because it downloads MySQL.
 
 ## Job match
 
+- Job match is part of the Jobs page: "Match with my resume" on a job, or the "Match a job" tab for pasted text.
 - "Find jobs" shows remote jobs open to people in India from [Himalayas](https://himalayas.app/api), which
   works without a key. A free key in `HIMALAYAS_API_KEY` gives a higher limit. Their terms ask for a visible link to them and for their own "Apply" links.
   LinkedIn and Naukri have no open API for job listings, so the app only links to their search pages.
+- The Jobs page shows the jobs from Himalayas in one list with the jobs that recruiters post. If Himalayas is down, the recruiters' jobs still show.
 - The AI only lists the job's skills, and the user corrects them. The score is plain arithmetic in
   `backend/src/modules/matching/score.js`: required skills weigh 2 and preferred skills 1. A skill
   counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
+
+## Recruiter portal
+
+- A recruiter fills in the company, posts jobs and moves applicants from Applied to Shortlisted, Interview, and Selected
+  or Rejected. Job seekers find these jobs on the Jobs page. The code is in `backend/src/modules/hiring/`
+  (`recruiter.js` and `seeker.js`) and `frontend/src/views/recruiter/`.
+- The score is the same arithmetic as in Job match. It only sorts the applicants: nobody is rejected automatically.
+- **Contact details:** the email, phone number and resume file leave the server only for the stages in
+  `CONTACT_STAGES` (`hiring/schemas.js`). Before that they are also taken out of the resume text and the message.
+  Keep every new endpoint on `applicantToJson`, which does this.
+- A new company shows "Not verified". There is no admin page yet, so after checking a company, set `verified` to 1 in
+  the `companies` table (for example with `npx prisma studio`). Changing the company's name or website turns it off again.
+- To see it with sample data, set `VITE_USE_MOCK=true` and log in with an email that starts with `hr`.
 
 ## Roadmaps
 
@@ -211,6 +229,7 @@ Each module has a folder in `backend/src/modules/`.
 | `roadmaps` | S6-S10 | Shreya |
 | `interviews` | S11-S15 | Shreya |
 | `dashboard` | S16-S20 | Shreya |
+| `hiring` | Recruiter portal | Shreya |
 | `builder` | added later | Shreya |
 | `improver` | added later | Shreya |
 | `badges` | added later | Shreya |

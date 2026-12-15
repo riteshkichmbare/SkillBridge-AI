@@ -3,7 +3,7 @@ import { useScrollReveal } from '../../controllers/useScrollReveal';
 import HeroArt from '../components/HeroArt';
 import HowItWorks from '../components/HowItWorks';
 import Icon from '../components/Icon';
-import { PlaceList } from '../components/JobSearch';
+import PlaceList from '../components/PlaceList';
 import Logo from '../components/Logo';
 import ScrollProgress from '../components/ScrollProgress';
 import SiteFooter from '../components/SiteFooter';
@@ -56,7 +56,7 @@ const SAMPLE = {
 const FAQ = [
   ['How is the resume strength worked out?', 'Five parts add up to 100: how many skills you list, how many of them a project or job backs up, your work experience, your projects and your education. Every missing point comes with a tip, and the score updates as you edit.'],
   ['Is it really free?', 'Yes. You need an account so your resumes, matches and roadmaps are saved, and you can delete all of it at any time.'],
-  ['Which jobs can I match against?', 'Any job: paste its description. You can also search remote jobs open to people in India from inside the app.'],
+  ['Which jobs can I match against?', 'Any job: paste its description. You can also search remote jobs open to people in India, and apply to jobs that companies post on SkillSetu.'],
   ['Do I need experience to use it?', 'No. It is made for students and freshers. Projects count as proof of a skill, and roadmaps start from the basics.'],
 ];
 
@@ -64,6 +64,7 @@ const FAQ_MORE = [
   ['How do the practice tests work?', 'Each test has ten multiple-choice questions on the skills from one of your job matches. You get a score straight away, the skills you got wrong, and a button to practise only those again.'],
   ['What is in a roadmap task?', 'Something to read, a row of full video courses on the topic, and Skill Quest: a short game where you match key terms, then answer quick questions that explain each answer.'],
   ['What is a Verified skill badge?', 'Take a ten-question test on one skill. Score 80% or more and the skill is Verified: it shows on your profile and counts as proven in new job matches.'],
+  ['What does a company see when I apply?', 'Your name, match score, skills, education, experience, projects and Verified badges. Your email, phone number and resume file open only if they shortlist you. Practice test scores stay private.'],
   ['Are my results saved?', 'Yes. Every match and test is saved on your Results page, with a chart of your scores over time, so you can see yourself improve.'],
 ];
 
@@ -86,6 +87,12 @@ const STARTING_POINTS = [
   ]],
 ];
 
+const HIRING = [
+  ['spark', 'Skills picked out for you', 'Paste the job description. The AI lists the skills, and you decide which are must-haves.'],
+  ['target', 'Applicants sorted by fit', 'See matched and missing skills with the proof behind them, and compare two or three people side by side.'],
+  ['badge', 'Skills checked by a test', 'A Verified badge means the applicant scored 80% or more on that skill.'],
+];
+
 const AUDIENCE = [
   ['Final-year students', 'Get ready for campus placements: know which skills the companies visiting your college ask for.'],
   ['Freshers', 'Looking for a first job? Turn projects into proof and apply where your match is strongest.'],
@@ -94,7 +101,7 @@ const AUDIENCE = [
 ];
 
 /** The home page, for visitors only: every button leads to signing up or logging in. */
-export default function HomeView({ onLogin, onSignup, onLegal }) {
+export default function HomeView({ onLogin, onSignup, onHire, onLegal }) {
   const root = useRef(null);
   useScrollReveal(root);
 
@@ -112,6 +119,7 @@ export default function HomeView({ onLogin, onSignup, onLegal }) {
             <a href="#paths">Career paths</a>
             <a href="#sample">Sample result</a>
             <a href="#faq">Questions</a>
+            <a href="#hiring">For recruiters</a>
           </nav>
           <div className="row">
             <button className="btn text" onClick={onLogin}>Log in</button>
@@ -270,6 +278,25 @@ export default function HomeView({ onLogin, onSignup, onLegal }) {
           </ul>
         </section>
 
+        <section className="home-wrap home-section" id="hiring">
+          <div className="panel hire-band">
+            <div>
+              <p className="eyebrow">For recruiters</p>
+              <h2 className="home-h2">Hiring? Find people by their skills.</h2>
+              <p className="home-sub">Post a job or an internship for free. Students and freshers apply with a resume that is already matched to it.</p>
+              <button className="btn big" onClick={onHire}>Post a job <Icon name="arrow" size={18} /></button>
+            </div>
+            <ul>
+              {HIRING.map(([icon, title, text]) => (
+                <li key={title}>
+                  <span className="icon-tile blue"><Icon name={icon} size={20} /></span>
+                  <div><h3>{title}</h3><p className="mute">{text}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section className="home-wrap home-section faq-split" id="faq">
           <div className="section-head">
             <p className="eyebrow">Questions</p>
@@ -302,7 +329,7 @@ export default function HomeView({ onLogin, onSignup, onLegal }) {
         </section>
       </main>
 
-      <SiteFooter open={onSignup} onSearch={onSignup} onSignup={onSignup} onLogin={onLogin} onLegal={onLegal} />
+      <SiteFooter open={onSignup} onSearch={onSignup} onSignup={onSignup} onHire={onHire} onLogin={onLogin} onLegal={onLegal} />
     </div>
   );
 }

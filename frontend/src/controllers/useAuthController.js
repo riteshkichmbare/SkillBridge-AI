@@ -7,6 +7,8 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ email: '', password: '', code: '' });
   const [backup, setBackup] = useState(false);
+  // 'seeker' or 'recruiter', chosen when signing up.
+  const [accountType, setAccountType] = useState(authModel.rememberedType);
   const [msg, setMsg] = useState('');
   const [providers, setProviders] = useState({ google: false });
   const { busy, err, run, setErr } = useTask();
@@ -35,7 +37,7 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
       return;
     }
     if (mode === 'signup') {
-      const { user, detail } = await authModel.signup(form.email, form.password);
+      const { user, detail } = await authModel.signup(form.email, form.password, accountType);
       if (user) return onIn(user);
       changeMode('login');
       setMsg(detail);
@@ -49,7 +51,10 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
     onIn(user);
   });
 
-  const socialLogin = provider => run(() => authModel.socialLogin(provider));
+  const socialLogin = provider => run(() => {
+    if (mode === 'signup') authModel.rememberType(accountType);
+    return authModel.socialLogin(provider);
+  });
 
-  return { mode, setMode: changeMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin };
+  return { accountType, setAccountType, mode, setMode: changeMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin };
 }

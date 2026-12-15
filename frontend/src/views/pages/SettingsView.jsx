@@ -6,25 +6,26 @@ import { Err, PageHeader } from '../components/ui';
 /* Settings (S4, S5) */
 export default function SettingsView({ user, setUser, onOut }) {
   const s = useSettingsController({ onOut });
+  const recruiter = user?.accountType === 'recruiter';
   const { confirming, setConfirming, err, deleteAccount } = s;
 
   return (
     <>
-      <PageHeader icon="user" title="Settings" sub="Notifications, security and your data. Your name, photo, details and career goal are on Your profile." />
+      <PageHeader icon="user" title="Settings" sub={recruiter ? 'Notifications, security and your data. Your name and contact details are on the Company page.' : 'Notifications, security and your data. Your name, photo, details and career goal are on Your profile.'} />
       <div className="card">
         <h2 className="card-title"><Icon name="bell" />Notifications</h2>
-        <p>The bell at the top tells you about new jobs for your target role, weeks without study and finished test results.</p>
+        <p>{recruiter ? 'The bell at the top tells you when someone applies to one of your jobs.' : 'The bell at the top tells you about your job applications, new jobs for your target role, weeks without study and finished test results.'}</p>
         <label className="inline">
           <input type="checkbox" checked={Boolean(s.byEmail)} disabled={s.byEmail === null || s.saving} onChange={e => s.changeByEmail(e.target.checked)} />
           Also send them by email to {user?.email}
         </label>
-        <p className="mute small">At most one email about new jobs a day and one study reminder a week. Turn it off here at any time.</p>
+        <p className="mute small">{recruiter ? 'One email for each new applicant.' : 'At most one email about new jobs a day and one study reminder a week.'} Turn it off here at any time.</p>
         <Err m={s.emailErr} />
       </div>
       <TwoFactorCard user={user} setUser={setUser} />
       <div className="card danger-zone">
         <h2 className="card-title"><Icon name="trash" />Delete account</h2>
-        <p>This permanently removes your files and records.</p>
+        <p>{recruiter ? 'This permanently removes your company, your jobs and every application to them.' : 'This permanently removes your files and records. Companies no longer see your applications.'}</p>
         {confirming ? (
           <div className="row">
             <button className="btn danger" onClick={deleteAccount}>Yes, delete everything</button>

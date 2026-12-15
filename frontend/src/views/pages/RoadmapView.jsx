@@ -34,7 +34,7 @@ export default function RoadmapView({ match, go, prefs }) {
         ) : (
           <Empty icon="target" title="No job chosen yet">
             <p>Run a job match first, then build a roadmap from its gaps.</p>
-            <button className="btn" onClick={() => go('match')}>Go to job match</button>
+            <button className="btn" onClick={() => go('openings')}>Go to Jobs</button>
           </Empty>
         )}
         <Err m={err} />

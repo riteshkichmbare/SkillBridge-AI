@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
@@ -85,7 +85,7 @@ export function resumesRouter() {
   // Every upload uses AI tokens, which are limited.
   const limitUploads = limitPerUser(10, 'Too many uploads. Please try again in 15 minutes.')
 
-  router.get('/resumes', requireUser, async (req, res) => {
+  router.get('/resumes', requireSeeker, async (req, res) => {
     const resumes = await db.resume.findMany({
       where: { userId: req.user.id },
       orderBy: { id: 'desc' },
@@ -93,7 +93,7 @@ export function resumesRouter() {
     res.json(resumes.map(toJson))
   })
 
-  router.post('/resumes', requireUser, limitUploads, receiveFile, async (req, res) => {
+  router.post('/resumes', requireSeeker, limitUploads, receiveFile, async (req, res) => {
     if (!req.file) throw new HttpError(422, 'Choose a file.')
     const { buffer, originalname } = req.file
     const type = fileType(buffer)
@@ -132,7 +132,7 @@ export function resumesRouter() {
   })
 
   // Saves the user's corrections. Other modules only use the skills of confirmed resumes (R4).
-  router.put('/resumes/:resumeId', requireUser, async (req, res) => {
+  router.put('/resumes/:resumeId', requireSeeker, async (req, res) => {
     const { id } = await findOwnResume(req)
     const { parsed, confirmed } = validate(SaveBody, req.body)
     const skills = confirmed ? await skillRows(parsed.skills) : []
@@ -145,7 +145,7 @@ export function resumesRouter() {
     res.json(toJson(resume))
   })
 
-  router.delete('/resumes/:resumeId', requireUser, async (req, res) => {
+  router.delete('/resumes/:resumeId', requireSeeker, async (req, res) => {
     const { id, filePath } = await findOwnResume(req)
     await db.resume.deleteMany({ where: { id } })
     await rm(join(config.uploadDir, filePath), { force: true })

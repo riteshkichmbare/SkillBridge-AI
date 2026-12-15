@@ -137,7 +137,7 @@ export function useBuilderEditorController({ id, go }) {
     if (!(await save())) throw new Error('Your last change is not saved yet. Fix that first, then try again.');
     await builderModel.useForMatch(id);
     toast('Added to your resumes. Now choose a job.');
-    go('match');
+    go('openings');
   });
 
   const content = draft?.content;

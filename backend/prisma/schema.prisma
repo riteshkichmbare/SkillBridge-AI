@@ -19,6 +19,9 @@ model User {
   /// The profile picture from Google.
   image            String?  @db.Text
   twoFactorEnabled Boolean? @default(false) @map("two_factor_enabled")
+  /// How they use the app: "seeker" or "recruiter". Chosen once. Empty after a first Google
+  /// login, until they choose.
+  accountType      String?  @map("account_type") @db.VarChar(20)
   targetRole       String?  @map("target_role") @db.VarChar(200)
   weeklyHours      Int?     @map("weekly_hours")
   /// Also send notifications by email. Off until the user turns it on in Settings.
@@ -37,6 +40,8 @@ model User {
   notifications Notification[]
   badges        SkillBadge[]
   resumeDrafts  ResumeDraft[]
+  company       Company?
+  applications  Application[]
 
   @@map("users")
 }
@@ -153,8 +158,9 @@ model Resume {
   createdAt     DateTime @default(now()) @map("created_at")
 
   user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skills  ResumeSkill[]
-  matches MatchResult[]
+  skills       ResumeSkill[]
+  matches      MatchResult[]
+  applications Application[]
 
   @@unique([userId, fileHash])
   @@map("resumes")
@@ -192,6 +198,7 @@ model Skill {
   resumes   ResumeSkill[]
   jobs      JobSkill[]
   resources Resource[]
+  jobPosts  JobPostSkill[]
 
   @@map("skills")
 }
@@ -376,6 +383,116 @@ model SkillBadge {
   @@unique([userId, skill])
   @@index([interviewId])
   @@map("skill_badges")
+}
+
+// ---- hiring ----
+
+/// Who a recruiter hires for. Filled in before they can post a job.
+model Company {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @unique @map("user_id")
+  name         String   @db.VarChar(150)
+  website      String?  @db.VarChar(300)
+  industry     String   @db.VarChar(100)
+  size         String   @db.VarChar(20)
+  city         String   @db.VarChar(100)
+  about        String   @db.VarChar(1500)
+  /// A small picture as a data address, like the photo of a user.
+  logo         String?  @db.Text
+  /// The recruiter's job title, work email and phone. Their name is the name of the user.
+  contactTitle String   @map("contact_title") @db.VarChar(100)
+  contactEmail String   @map("contact_email") @db.VarChar(320)
+  contactPhone String?  @map("contact_phone") @db.VarChar(20)
+  /// Only the Admin portal (not built yet) may turn this on.
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts JobPost[]
+
+  @@map("companies")
+}
+
+/// A job or internship that a recruiter posted. Not the same as Job, which a job seeker pastes for a match.
+model JobPost {
+  id          Int      @id @default(autoincrement())
+  companyId   Int      @map("company_id")
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  /// "job" or "internship".
+  type        String   @db.VarChar(20)
+  /// "office", "remote" or "hybrid".
+  workplace   String   @db.VarChar(20)
+  city        String?  @db.VarChar(100)
+  /// In rupees. Both empty: the pay is not stated.
+  payMin      Int?     @map("pay_min")
+  payMax      Int?     @map("pay_max")
+  /// "month" or "year".
+  payPeriod   String   @default("month") @map("pay_period") @db.VarChar(10)
+  openings    Int      @default(1)
+  lastDate    DateTime @map("last_date") @db.Date
+  education   String?  @db.VarChar(200)
+  experience  String   @default("fresher") @db.VarChar(20)
+  /// "open", "paused" or "closed".
+  status      String   @default("open") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  skills       JobPostSkill[]
+  applications Application[]
+
+  @@index([companyId])
+  @@index([status, lastDate])
+  @@map("job_posts")
+}
+
+model JobPostSkill {
+  postId   Int     @map("post_id")
+  skillId  Int     @map("skill_id")
+  /// true = must have (weight 2), false = nice to have (weight 1).
+  required Boolean
+
+  post  JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  skill Skill   @relation(fields: [skillId], references: [id], onDelete: NoAction)
+
+  @@id([postId, skillId])
+  @@map("job_post_skills")
+}
+
+/// One job seeker's application to one job post. Withdrawing it deletes it.
+model Application {
+  id            Int       @id @default(autoincrement())
+  postId        Int       @map("post_id")
+  userId        Int       @map("user_id")
+  /// Empty once the job seeker deletes that resume.
+  resumeId      Int?      @map("resume_id")
+  name          String    @db.VarChar(100)
+  /// The recruiter sees the phone number, the email and the resume file only after shortlisting.
+  phone         String?   @db.VarChar(20)
+  message       String?   @db.VarChar(1000)
+  /// A copy of the resume's education, experience, projects and skills, as it was when applying.
+  profile       Json
+  score         Float
+  skillDetails  Json      @map("skill_details")
+  /// "applied", "shortlisted", "interview", "selected" or "rejected".
+  stage         String    @default("applied") @db.VarChar(20)
+  stageAt       DateTime  @default(now()) @map("stage_at")
+  interviewAt   DateTime? @map("interview_at")
+  interviewInfo String?   @map("interview_info") @db.VarChar(500)
+  /// The recruiter's own note. The job seeker never sees it.
+  note          String?   @db.VarChar(2000)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  post   JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@index([resumeId])
+  @@map("applications")
 }
 
 // ---- notifications ----

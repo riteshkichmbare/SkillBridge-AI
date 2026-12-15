@@ -12,12 +12,30 @@ export const PATHS = {
   profile: '/profile',
   improve: '/improve',
   builder: '/builder',
+  openings: '/openings',
+  applications: '/applications',
+  postings: '/postings',
+  postjob: '/postjob',
+  applicants: '/applicants',
+  company: '/company',
   terms: '/terms',
   privacy: '/privacy',
 };
 
 // Pages anyone can read without logging in.
 export const LEGAL_PAGES = ['terms', 'privacy'];
+
+// The pages of the Recruiter portal. The Dashboard and Settings have the same address in both portals.
+const RECRUITER_PAGES = ['dashboard', 'postings', 'postjob', 'applicants', 'company', 'settings', ...LEGAL_PAGES];
+const ONLY_RECRUITER = ['postings', 'postjob', 'applicants', 'company'];
+
+/** The page a logged-in user really gets: an address of the other portal, or the home page, opens the Dashboard. */
+export function pageOf(user, page, id) {
+  // An applicant is always opened from a job.
+  if (page === 'applicants' && !id) page = 'postings';
+  const allowed = user.accountType === 'recruiter' ? RECRUITER_PAGES.includes(page) : page !== 'home' && !ONLY_RECRUITER.includes(page);
+  return allowed ? page : 'dashboard';
+}
 
 // Other addresses that open a page.
 const ALIASES = { '/home': 'home' };
@@ -26,7 +44,7 @@ const ALIASES = { '/home': 'home' };
 export const AUTH_PATHS = { login: '/login', signup: '/signup' };
 
 // Pages where one saved item has its own address, like /match/9 or /builder/4.
-const WITH_ID = ['match', 'builder'];
+const WITH_ID = ['match', 'builder', 'openings', 'postings', 'postjob', 'applicants'];
 
 /** The address of a page, or of one saved item on it. */
 export function pathFor(page, id = null) {

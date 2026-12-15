@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { authModel } from '../models/authModel';
 import { matchModel } from '../models/matchModel';
-import { AUTH_PATHS, LEGAL_PAGES, PATHS, parsePath, pathFor, showPath } from '../models/routes';
+import { AUTH_PATHS, LEGAL_PAGES, PATHS, pageOf, parsePath, pathFor, showPath } from '../models/routes';
 
 // The page in the address the app was opened with. An unknown address opens the home page.
 function startFromAddress() {
@@ -41,7 +41,8 @@ export function useAppController(splashMs) {
   // Counts uses of Back and Forward, so the address is checked after each one.
   const [moves, setMoves] = useState(0);
   // The home page is for visitors. A logged-in user gets the Dashboard instead.
-  const page = user && openPage === 'home' ? 'dashboard' : openPage;
+  // Recruiters and job seekers each have their own pages.
+  const page = user ? pageOf(user, openPage, openId) : openPage;
 
   // The browser's Back and Forward buttons.
   useEffect(() => {
@@ -72,10 +73,11 @@ export function useAppController(splashMs) {
   // After logging in or a refresh, the roadmap and interview pages use the newest match,
   // until the user opens another one.
   const userId = user?.id;
+  const isSeeker = user?.accountType !== 'recruiter' && user?.accountType !== null;
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !isSeeker) return;
     matchModel.latest().then(latest => setMatch(current => current ?? latest), () => {});
-  }, [userId]);
+  }, [userId, isSeeker]);
 
   // Keep the splash screen long enough to be seen, even when the check is quick.
   useEffect(() => {

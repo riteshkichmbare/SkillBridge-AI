@@ -254,7 +254,7 @@ test('uploads a resume, corrects it and confirms it', async () => {
   type('Skill name', 'Python');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm and continue' }).disabled).toBe(false));
   click('Confirm and continue');
-  await screen.findByRole('heading', { name: 'Job match' });
+  await screen.findByRole('heading', { level: 1, name: 'Jobs' });
   expect(sent('PUT /api/resumes/7')).toEqual({
     confirmed: true,
     parsed: { ...resume.parsed, projects: ['Todo app'], skills: [{ name: 'Python', category: 'languages', evidence: null }] },
@@ -264,7 +264,7 @@ test('uploads a resume, corrects it and confirms it', async () => {
 test('opens every page from the menu', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
   await screen.findByRole('heading', DASH);
-  const pages = { Dashboard: 'Dashboard', Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results' };
+  const pages = { Dashboard: 'Dashboard', Resumes: 'Resumes', Jobs: 'Jobs', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results' };
   for (const [button, heading] of Object.entries(pages)) {
     click(button);
     await screen.findByRole('heading', { level: 1, name: heading });
@@ -297,7 +297,8 @@ test('matches a resume with a job, opens the result from the dashboard and build
     'PATCH /api/roadmaps/9/items/1': ok({ id: 1, done: true }),
   });
   await screen.findByRole('heading', DASH);
-  click('Job match');
+  click('Jobs');
+  click('Match a job');
   fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need Python. '.repeat(6) } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
   click('Find job skills');
@@ -326,17 +327,18 @@ test('matches a resume with a job, opens the result from the dashboard and build
   expect(sent('PATCH /api/roadmaps/9/items/1')).toEqual({ done: true });
 });
 
-test('names a pasted job without a title after the role in the search', async () => {
+test('names a pasted job without a title after the role in the goal', async () => {
   const result = { match_id: 3, job_id: 5, title: 'Data Analyst', date: '2026-12-09', score: 100, strong: ['SQL'], details: [], gaps: [] };
   const sent = renderApp({
     ...loggedIn,
+    'GET /api/auth/me': ok({ user: { ...user, preferences: { role: 'Data Analyst', hours: 6 } } }),
     'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
     'POST /api/jobs': ok({ id: 5, title: 'Untitled job', skills: [{ name: 'SQL', importance: 'required' }] }),
     'POST /api/matches': ok(result),
   });
   await screen.findByRole('heading', DASH);
-  click('Job match');
-  type('Role or skill', 'Data Analyst');
+  click('Jobs');
+  click('Match a job');
   fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need SQL. '.repeat(8) } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
   click('Find job skills');
@@ -346,29 +348,6 @@ test('names a pasted job without a title after the role in the search', async ()
   click('Calculate match');
   await screen.findByText('100%');
   expect(sent('POST /api/matches')).toMatchObject({ job_id: 5, title: 'Data Analyst' });
-});
-
-test('finds a job and matches it without pasting', async () => {
-  const found = { url: 'https://himalayas.app/jobs/1', title: 'Web Intern', company: 'Example Labs', level: 'Entry-level', type: 'Intern', date: '2026-12-01', description: 'We need Python. '.repeat(6) };
-  const sent = renderApp({
-    ...loggedIn,
-    'GET /api/auth/me': ok({ user: { ...user, preferences: { role: 'Web developer', hours: 6 } } }),
-    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
-    'GET /api/job-search?q=Web+developer&beginner=true': ok([found]),
-    'POST /api/jobs': ok({ id: 5, title: 'Web Intern', skills: [{ name: 'Python', importance: 'required' }] }),
-  });
-  await screen.findByRole('heading', DASH);
-  click('Job match');
-  await screen.findByText('Or paste a job description');
-  expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Web+developer&location=India');
-  expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/web-developer-jobs');
-  click('Search jobs');
-  fireEvent.click(await screen.findByRole('button', { name: 'Match with my resume' }));
-  await screen.findByText('Skills in this job');
-  expect(sent('POST /api/jobs').text).toMatch(/^Web Intern\nExample Labs\nWe need Python/);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Choose another job' }).disabled).toBe(false));
-  click('Choose another job');
-  expect(screen.getByRole('link', { name: 'Apply' }).href).toBe(found.url);
 });
 
 test('takes a multiple-choice test, shows the score at the end and lists it in the results', async () => {
@@ -669,26 +648,21 @@ test('knows the week of a roadmap and writes a weekly calendar reminder', () => 
   expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
 });
 
-test('searches for jobs from the footer, and opens Job match with the results', async () => {
+test('searches for jobs from the footer, and opens Jobs with the results', async () => {
   const found = { url: 'https://himalayas.app/jobs/2', title: 'Junior Data Analyst', company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'We need SQL. '.repeat(6) };
   renderApp({
     ...loggedIn,
-    'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
+    'GET /api/openings?q=Data+analyst': ok({ jobs: [], has_resume: false }),
     'GET /api/job-search?q=Data+analyst&beginner=true': ok([found]),
   });
   await screen.findByRole('heading', DASH);
   click('Data analyst');
-  await screen.findByRole('heading', { level: 1, name: 'Job match' });
+  await screen.findByRole('heading', { level: 1, name: 'Jobs' });
   await screen.findByText('Junior Data Analyst');
-  expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
-  type('Location', 'Pune');
-  screen.getByText(/For offices in Pune, use the LinkedIn and Naukri buttons/);
-  expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Data+analyst&location=Pune');
-  expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/data-analyst-jobs-in-pune');
+  expect(screen.getByLabelText('Search jobs').value).toBe('Data analyst');
   type('Location', 'Remote');
   expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Data+analyst&location=India&f_WT=2');
   expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/work-from-home-data-analyst-jobs');
-  expect(screen.queryByText(/For offices in/)).toBeNull();
 });
 
 test('shows the Terms and Privacy Policy to visitors, from the home page and the sign-up form', async () => {
@@ -737,7 +711,7 @@ test('opens the Terms from the footer once logged in', async () => {
 test('every page has its own address, and Back and Forward work', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
   await screen.findByRole('heading', DASH);
-  const pages = { Dashboard: '/dashboard', Resumes: '/resumes', 'Job match': '/match', Roadmap: '/roadmap', Interview: '/interview', Results: '/results' };
+  const pages = { Dashboard: '/dashboard', Resumes: '/resumes', Jobs: '/openings', Roadmap: '/roadmap', Interview: '/interview', Results: '/results' };
   for (const [button, path] of Object.entries(pages)) {
     click(button);
     expect(window.location.pathname).toBe(path);
@@ -1233,7 +1207,7 @@ test('the resume improver asks for a job match first', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]) });
   await screen.findByRole('heading', { name: 'Choose a job first' });
   click('Match my resume with a job');
-  expect(window.location.pathname).toBe('/match');
+  expect(window.location.pathname).toBe('/openings');
 });
 
 // ---- Resume builder ----
@@ -1310,7 +1284,7 @@ test('the AI suggestion changes the resume only when it is used', async () => {
   expect(screen.getByLabelText('What you made').value).toBe('Built a quiz');
 });
 
-test('the last step says what to fix, and sends the resume to Job match', async () => {
+test('the last step says what to fix, and sends the resume to the Jobs page', async () => {
   const sent = openBuilder({ name: 'Asha', skills: ['SQL'], projects: [{ name: 'Quiz', tools: '', link: '', details: 'Worked on a quiz' }] }, {
     'POST /api/resume-drafts/5/use': ok({ resume_id: 8 }),
     'GET /api/resumes': ok([{ ...resume, confirmed: true, filename: 'My resume' }]),
@@ -1322,7 +1296,7 @@ test('the last step says what to fix, and sends the resume to Job match', async 
   screen.getByLabelText('What you made');
   step('Finish');
   click('Match it with a job');
-  await waitFor(() => expect(window.location.pathname).toBe('/match'));
+  await waitFor(() => expect(window.location.pathname).toBe('/openings'));
   expect(() => sent('PUT /api/resume-drafts/5')).toThrow();
 });
 

@@ -15,13 +15,13 @@ export const tone = score => (score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad
 export const VERDICTS = { good: 'Strong fit', warn: 'Getting close', bad: 'Room to grow' };
 
 /** The title of a page, with a short line under it and optional buttons on the right. */
-const SECTIONS = { dashboard: 'Overview', resume: 'Your documents', target: 'Matching', map: 'Learning', chat: 'Practice', trophy: 'Results', user: 'Account' };
+const SECTIONS = { dashboard: 'Overview', resume: 'Your documents', target: 'Matching', map: 'Learning', chat: 'Practice', trophy: 'Results', user: 'Account', briefcase: 'Jobs', users: 'Applicants', building: 'Company' };
 
 export function PageHeader({ icon, title, sub, children }) {
   return (
     <header className="page-head">
       <div className="grow">
-        {SECTIONS[icon] && <p className="eyebrow">{SECTIONS[icon]}</p>}
+        {SECTIONS[icon] && SECTIONS[icon] !== title && <p className="eyebrow">{SECTIONS[icon]}</p>}
         <h1>{title}</h1>
         {sub && <p className="mute">{sub}</p>}
       </div>
@@ -100,6 +100,28 @@ export const DateField = props => <Field type="date" onClick={e => e.currentTarg
 export function Field({ label, ...props }) {
   const id = useId();
   return <><label htmlFor={id}>{label}</label><input id={id} {...props} /></>;
+}
+
+/** A list to choose from. `options` is a list of [value, text]. */
+export function SelectField({ label, options, ...props }) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} {...props}>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
+    </>
+  );
+}
+
+export function TextField({ label, hint, ...props }) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <textarea id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      {hint && <p id={`${id}-hint`} className="mute small">{hint}</p>}
+    </>
+  );
 }
 
 // A password box with an eye button that shows or hides what was typed.

@@ -5,7 +5,7 @@ import { CONTACT_URL } from '../pages/LegalView';
 import Icon from './Icon';
 
 /** The round button at the bottom right and the support chat it opens. The page stays usable while the window is open. */
-export default function SupportChat() {
+export default function SupportChat({ recruiter }) {
   const c = useSupportController();
   const button = useRef(null);
   const box = useRef(null);
@@ -38,7 +38,7 @@ export default function SupportChat() {
         <p className="sup-msg support">Hi! Ask me anything about using SkillSetu. You can type, or press the mic and speak.</p>
         {!c.messages.length && !c.busy && (
           <div className="sup-examples">
-            {supportModel.EXAMPLES.map(q => <button type="button" key={q} onClick={() => c.ask(q)}>{q}</button>)}
+            {(recruiter ? supportModel.RECRUITER_EXAMPLES : supportModel.EXAMPLES).map(q => <button type="button" key={q} onClick={() => c.ask(q)}>{q}</button>)}
           </div>
         )}
         {c.messages.map(m => (

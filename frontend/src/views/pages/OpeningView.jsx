@@ -1,0 +1,137 @@
+import { useOpeningController } from '../../controllers/useOpeningsController';
+import { hiringModel } from '../../models/hiringModel';
+import { CompanyCheck, CompanyLogo, JobFacts, SkillFit, StageTracker } from '../components/Hiring';
+import Icon from '../components/Icon';
+import { Empty, Err, Field, Meter, Progress, SelectField, TextField, tone, VERDICTS } from '../components/ui';
+import { CompanyContact, InterviewNote } from './ApplicationsView';
+import { CONTACT_URL } from './LegalView';
+
+/* One job on SkillSetu: the company, your match, and applying */
+export default function OpeningView({ id, user, go }) {
+  const c = useOpeningController({ id, user });
+  const { job } = c;
+  const back = <button className="link back-link" onClick={() => go('openings')}>← All jobs</button>;
+
+  if (!job) {
+    return (
+      <>
+        {back}
+        <h1>Job</h1>
+        <Err m={c.err} />
+        <Progress on={c.busy} />
+      </>
+    );
+  }
+  const { company, match, application } = job;
+
+  return (
+    <>
+      {back}
+      <header className="job-head">
+        <CompanyLogo {...company} />
+        <div className="grow">
+          <h1>{job.title}</h1>
+          <p className="opening-co">{company.name} <CompanyCheck verified={company.verified} /></p>
+        </div>
+        {!application && <button className="btn" onClick={c.toForm}><Icon name="send" size={18} />Apply</button>}
+      </header>
+      <JobFacts job={job} more />
+
+      {application && (
+        <section className="card" aria-label="Your application">
+          <h2 className="card-title"><Icon name="check" />You applied on {hiringModel.date(application.applied)}</h2>
+          <StageTracker stage={application.stage} />
+          <InterviewNote application={application} />
+          <CompanyContact contact={application.contact} />
+          <button className="btn ghost small-btn" onClick={() => go('applications')}>See my applications</button>
+        </section>
+      )}
+
+      <div className="job-grid">
+        <div>
+          <section className="card">
+            <h2 className="card-title"><Icon name="briefcase" />About the job</h2>
+            <p className="keep-lines">{job.description}</p>
+          </section>
+          <section className="card">
+            <h2 className="card-title"><Icon name="building" />About {company.name}</h2>
+            <p className="keep-lines">{company.about}</p>
+            <p className="mute">{company.industry} · {hiringModel.size(company.size)} · {company.city}</p>
+            {company.website && <p><a href={company.website} target="_blank" rel="noreferrer">Visit the website<span className="sr-only"> (opens a new tab)</span></a></p>}
+          </section>
+        </div>
+
+        <div>
+          <section className="card">
+            <h2 className="card-title"><Icon name="target" />{match ? 'Your match' : 'Skills for this job'}</h2>
+            {match ? (
+              <>
+                <div className="big-row"><span className="big-num">{match.score}%</span><span className="mute">{VERDICTS[tone(match.score)]}</span></div>
+                <Meter percent={match.score} label={`Match ${match.score} out of 100`} />
+                <SkillFit details={match.details} />
+                <p className="mute small">A guide, not a decision. A skill with proof on your resume, or a Verified badge, counts fully.</p>
+              </>
+            ) : (
+              <p className="skill-chips">{job.skills.map(s => <span key={s.name}>{s.name}{s.importance === 'required' ? '' : ' (nice to have)'}</span>)}</p>
+            )}
+          </section>
+          <section className="card safety">
+            <p><Icon name="shield" size={18} /><span><b>Never pay to get a job.</b> A real company does not ask for money, bank passwords or OTPs.{!company.verified && ' SkillSetu has not checked this company, so look it up before you share more.'}</span></p>
+            {CONTACT_URL && <a href={`${CONTACT_URL}?subject=${encodeURIComponent(`Report job ${job.id}: ${job.title}`)}`}><Icon name="flag" size={16} /> Report this job</a>}
+          </section>
+        </div>
+      </div>
+
+      {!application && (match ? <ApplyForm c={c} /> : (
+        <div id="apply" className="card">
+          <Empty icon="resume" title="Add a resume to apply">
+            <p className="mute">Upload your resume and confirm its skills. Then you see your match and can apply.</p>
+            <button className="btn" onClick={() => go('resumes')}>Go to Resumes</button>
+          </Empty>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ApplyForm({ c }) {
+  const { job, form, setField } = c;
+  const set = name => e => setField(name, e.target.value);
+  return (
+    <form id="apply" className="card" onSubmit={e => { e.preventDefault(); c.apply(); }}>
+      <h2 className="card-title"><Icon name="send" />Apply for this job</h2>
+      <div className="pf-fields">
+        <div className="pf-full">
+          <SelectField label="Resume" options={c.resumes.length ? c.resumes.map(r => [r.id, r.filename]) : [[job.match.resume_id, 'Your newest resume']]} value={job.match.resume_id} disabled={c.busy} onChange={e => c.chooseResume(Number(e.target.value))} />
+        </div>
+        <div><Field label="Full name" autoComplete="name" required maxLength={100} value={form.name} onChange={set('name')} /></div>
+        <div><Field label="Phone (optional)" type="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={set('phone')} /></div>
+        <div className="pf-full"><TextField label="Message to the company (optional)" rows={3} maxLength={1000} value={form.message} onChange={set('message')} placeholder="Why this job, and when you can start." /></div>
+      </div>
+
+      <div className="share">
+        <div>
+          <h3><Icon name="users" size={18} />{job.company.name} sees now</h3>
+          <p>Your name, match score, skills, education, experience, projects, Verified badges and message. Emails, phone numbers and links in them are hidden.</p>
+        </div>
+        <div>
+          <h3><Icon name="mail" size={18} />Only if they shortlist you</h3>
+          <p>Your email, phone number and resume file. You get a message when this happens.</p>
+        </div>
+        <div>
+          <h3><Icon name="lock" size={18} />Never</h3>
+          <p>Your practice test scores, other matches, roadmaps and other applications.</p>
+        </div>
+      </div>
+      <label className="inline">
+        <input type="checkbox" checked={form.agree} onChange={e => setField('agree', e.target.checked)} />
+        I agree to share these details with {job.company.name}. I can withdraw at any time before they decide.
+      </label>
+      <Err m={c.err} />
+      <Progress on={c.busy} />
+      <div className="action-bar">
+        <button className="btn big" disabled={c.busy}>Apply with a {job.match.score}% match</button>
+      </div>
+    </form>
+  );
+}

@@ -6,7 +6,7 @@ import { htmlToText } from '../src/modules/matching/search.js'
 // Logging in has its own tests.
 vi.mock('../src/core/auth.js', async (original) => ({
   ...(await original()),
-  requireUser: (req, res, next) => {
+  requireSeeker: (req, res, next) => {
     req.user = { id: 1 }
     next()
   },

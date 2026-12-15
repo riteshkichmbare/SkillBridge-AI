@@ -744,7 +744,7 @@ mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color
 @media print {
   @page { margin: 16mm }
   html, body { background: #fff !important }
-  .skip-link, .topnav, .fab, .no-print, .action-bar, .toasts, .kbar-back, .profile-menu, .stepper, .link, .icon-btn, .hello, .site-foot, .scroll-progress, .pp-layer { display: none !important }
+  .skip-link, .topnav, .fab, .no-print, .action-bar, .toasts, .kbar-back, .profile-menu, .stepper, .sub-tabs, .link, .icon-btn, .hello, .site-foot, .scroll-progress, .pp-layer { display: none !important }
   .card, .score-hero, .q-review, .gap, .timeline li, .stat { break-inside: avoid; box-shadow: none !important }
   .page-head .row { display: none !important }
   .print-only { display: block !important }
@@ -1004,7 +1004,7 @@ mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color
 /* ---- Skill badges ---- */
 .lv-blue { --seal: var(--pri) }
 .lv-green { --seal: var(--ok) }
-.lv-gold { --seal: #a86b00 }
+.lv-gold { --seal: #8f5a00 }
 .seal {
   --size: 56px; flex: none; display: inline-grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%;
   color: #fff; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--seal) 55%, #fff), var(--seal) 70%);
@@ -1667,3 +1667,150 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .sup-mic:focus-visible, .sup-send:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
 .sup-foot { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: 0 1rem .7rem; color: var(--mute); font-size: .83rem }
 @media (max-width: 560px) { .sup { right: .5rem; left: .5rem; bottom: .5rem; width: auto; height: min(640px, calc(100dvh - 5rem)) } }
+
+/* ==== Jobs on SkillSetu and the Recruiter portal ==== */
+.acc-types { border: 0; padding: 0; margin: 0 0 .4rem; min-width: 0; display: grid; gap: .5rem }
+.acc-types legend { padding: 0; margin-bottom: .5rem; font-weight: 600; font-size: .9rem }
+.acc-type { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .75rem .9rem; border: 1.5px solid var(--line); border-radius: var(--r); font-weight: 400; cursor: pointer; transition: border-color .15s, background .15s }
+.acc-type:hover { border-color: var(--rule) }
+.acc-type:has(input:checked) { border-color: var(--pri); background: var(--pri-soft) }
+.acc-type:has(input:focus-visible) { outline: 2px solid var(--pri); outline-offset: 2px }
+.acc-type input { flex: none; box-shadow: none !important }
+.acc-type .icon { color: var(--pri) }
+.acc-type b, .acc-type small { display: block; line-height: 1.35 }
+.acc-type small { font-size: .86rem; color: var(--mute) }
+.acc-types .small { margin: 0 }
+.choose-type h1 { text-align: center; font-size: 1.7rem }
+
+.sub-tabs { display: flex; gap: .3rem; width: fit-content; margin: 0 0 1.2rem; padding: .3rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surf) }
+.sub-tabs button { padding: .55rem 1.1rem; border: 0; border-radius: 10px; background: none; color: var(--mute); font: 650 .95rem var(--sans); cursor: pointer }
+.sub-tabs button:hover { background: var(--surf2); color: var(--ink) }
+.sub-tabs button[aria-current=page] { background: var(--pri-soft); color: var(--pri) }
+.sub-tabs button:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+
+.job-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 1rem }
+.job-filters select { flex: 0 1 auto; width: auto }
+.job-filters input[type=search] { flex: 1 1 240px }
+.job-filters label.inline { align-items: center; margin: 0 .3rem; font-size: .95rem }
+.job-filters label.inline input { margin: 0 }
+.job-filters input.place { flex: 0 1 170px; width: auto }
+.job-more { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; margin: 0 0 1.1rem }
+.job-more label.inline { align-items: center; margin: 0; font-size: .95rem }
+.job-more label.inline input { margin: 0 }
+.tag.src { background: var(--pri-soft); color: var(--pri) }
+.list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; margin: 0 0 .7rem }
+.list-head p, .list-head h2 { margin: 0 }
+.sort-by { display: flex; align-items: center; gap: .5rem; margin: 0; font-weight: 500; color: var(--mute) }
+.sort-by select { width: auto; padding: .4rem .6rem; color: var(--ink) }
+
+.openings { list-style: none; padding: 0; margin: 0 0 1.2rem; display: grid; gap: .8rem }
+.opening { display: flex; gap: 1.1rem; align-items: flex-start; padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); box-shadow: var(--shadow) }
+.opening h2 { margin: 0; font-size: 1.15rem }
+.opening p { margin: .25rem 0 0 }
+.opening-link { all: unset; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere }
+.opening-link:hover { color: var(--pri); text-decoration: underline; text-underline-offset: 3px }
+.opening-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 3px }
+.opening-co { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--mute); font-weight: 550 }
+.opening-side { display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; flex: none }
+.opening-side .pill { margin: 0 }
+.co-logo { object-fit: contain; background: #fff; border: 1px solid var(--line) }
+.tag.co-ok { display: inline-flex; align-items: center; gap: .25rem; background: var(--okbg); color: var(--ok) }
+.tag.co-new { background: var(--warnbg); color: var(--warn) }
+.job-facts { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; padding: 0; margin: .6rem 0 0; color: var(--mute); font-size: .92rem }
+.job-facts li { display: inline-flex; align-items: center; gap: .35rem }
+.job-head + .job-facts { margin: 0 0 1.4rem; color: var(--ink); font-size: 1rem }
+.job-facts .icon { color: var(--pri) }
+.tag.st { display: inline-block; vertical-align: middle; font-family: var(--sans); letter-spacing: 0 }
+.tag.st.good { background: var(--okbg); color: var(--ok) } .tag.st.warn { background: var(--warnbg); color: var(--warn) } .tag.st.bad { background: var(--badbg); color: var(--bad) }
+
+.job-head { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1rem }
+.job-head h1 { margin: 0; overflow-wrap: anywhere }
+.job-head .job-logo { width: 64px; height: 64px; font-size: 1.6rem }
+.job-head p { margin: .25rem 0 0 }
+.job-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 1.2rem; align-items: start }
+.job-grid h3 { margin: 1.2rem 0 .3rem }
+@media (max-width: 860px) { .job-grid { grid-template-columns: minmax(0, 1fr) } }
+.keep-lines { white-space: pre-line; overflow-wrap: anywhere }
+.plain-list { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .4rem; overflow-wrap: anywhere }
+
+.fit { list-style: none; padding: 0; margin: 1.1rem 0 .8rem; display: grid; gap: .75rem }
+.fit li { display: flex; align-items: flex-start; gap: .65rem }
+.fit-mark { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-top: .1rem; border-radius: 50% }
+.fit-mark.good { background: var(--okbg); color: var(--ok) } .fit-mark.warn { background: var(--warnbg); color: var(--warn) } .fit-mark.bad { background: var(--badbg); color: var(--bad) }
+.fit-proof { display: block; color: var(--mute); font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere }
+.fit-state { flex: none; font-size: .86rem; font-weight: 650 }
+.fit-state.good { color: var(--ok) } .fit-state.warn { color: var(--warn) } .fit-state.bad { color: var(--bad) }
+
+.safety p { display: flex; gap: .6rem; margin-top: 0 }
+.safety p .icon { margin-top: .2rem; color: var(--ok) }
+.safety a { display: inline-flex; align-items: center; gap: .35rem; font-size: .92rem }
+.share { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin: 1.4rem 0 .6rem; padding: 1.1rem 1.2rem; border-radius: var(--r); background: var(--surf2) }
+.share h3 { display: flex; align-items: center; gap: .45rem; font-size: .98rem; overflow-wrap: anywhere }
+.share h3 .icon { color: var(--pri) }
+.share p { margin: 0; font-size: .92rem; line-height: 1.5 }
+@media (max-width: 760px) { .share { grid-template-columns: minmax(0, 1fr) } }
+
+.st-steps { margin: 0 0 1rem }
+.st-no { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 1rem; padding: .4rem .9rem; border-radius: 999px; background: var(--surf2); color: var(--mute); font-weight: 600 }
+.app-top { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem }
+.app-top h2, .app-top p { margin: 0 }
+.iv-note { display: flex; gap: .8rem; margin: 0 0 1rem; padding: .85rem 1rem; border-radius: var(--r); background: var(--pri-soft) }
+.iv-note .icon { margin-top: .15rem; color: var(--pri) }
+.iv-note p { margin: .2rem 0 0 }
+.co-contact { display: flex; gap: .5rem; margin: 0 0 1rem; overflow-wrap: anywhere }
+.co-contact .icon { margin-top: .3rem; color: var(--pri) }
+
+/* Recruiter side */
+.logo-row { display: flex; align-items: center; gap: .9rem; margin: .6rem 0 .4rem }
+.logo-row .job-logo { width: 64px; height: 64px; font-size: 1.6rem }
+.file-btn { position: relative; margin: 0 }
+.file-btn:has(input:focus-visible) { outline: 2px solid var(--pri); outline-offset: 2px }
+.pay-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.2rem; align-items: end }
+@media (max-width: 760px) { .pay-row { grid-template-columns: minmax(0, 1fr) } }
+.found { margin: .8rem 0; color: var(--ok); font-weight: 600 }
+.found:empty { display: none }
+.people { list-style: none; padding: 0; margin: 0 0 1rem }
+.people li + li { border-top: 1px solid var(--line) }
+.people button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .8rem; width: 100%; padding: .75rem .5rem; border-radius: 10px; cursor: pointer }
+.people button:hover { background: var(--surf2) }
+.people button:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+.people b, .people small { display: block; overflow-wrap: anywhere }
+.people small { color: var(--mute); font-size: .88rem }
+.people-time { flex: none; font-size: .9rem; font-weight: 600; color: var(--pri) }
+.post-top { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .8rem }
+.post-top h2 { margin: 0 }
+.post-counts { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 }
+.applicant > input { flex: none; margin-top: .35rem }
+.applicant h2 { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
+.score-big { flex: none; min-width: 4.2rem; font: 800 1.5rem/1.2 var(--head); letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.score-big.good { color: var(--ok) } .score-big.warn { color: var(--warn) } .score-big.bad { color: var(--bad) }
+.badge-line, .badge-list { display: flex; flex-wrap: wrap; gap: .4rem 1rem }
+.badge-list { list-style: none; padding: 0; margin: .6rem 0 0 }
+.compare { min-width: 34rem }
+.compare td, .compare th { vertical-align: top; overflow-wrap: anywhere }
+.compare th { border-radius: 0 }
+.compare thead th { background: none; color: var(--ink); font: 700 1.05rem var(--head); letter-spacing: -.01em; text-transform: none }
+.compare tbody th { width: 9rem; text-transform: none; letter-spacing: 0; font-size: .9rem; border-bottom: 1px solid var(--line) }
+.compare tbody th small { display: block; font-weight: 400 }
+.compare ul { margin: 0; padding-left: 1rem; display: grid; gap: .3rem; font-size: .92rem }
+.contact { list-style: none; padding: 0; margin: 0 0 1.1rem; display: flex; flex-wrap: wrap; gap: .6rem 1.6rem }
+.contact li { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere }
+.contact .icon { color: var(--pri) }
+.locked { display: flex; align-items: center; gap: .5rem; margin: 0 0 1.1rem; color: var(--mute) }
+.bell-icon.k-applicant, .bell-icon.k-application { background: var(--pri-soft); color: var(--pri) }
+@media (max-width: 640px) {
+  .opening { flex-wrap: wrap; gap: .8rem }
+  .opening > .grow { flex-basis: 60% !important }
+  .opening-side { flex-direction: row; align-items: center; flex-wrap: wrap; width: 100% }
+  .sub-tabs { width: 100% } .sub-tabs button { flex: 1; padding: .6rem .4rem }
+  .job-filters select, .job-filters input.place { flex: 1 1 45% }
+  .st-steps { border-radius: var(--r-lg) }
+}
+
+/* Home page: for recruiters */
+.hire-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 3rem; align-items: center }
+.hire-band .btn { margin-top: 1.2rem }
+.hire-band ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem }
+.hire-band li { display: flex; gap: .9rem; align-items: flex-start }
+.hire-band li p { margin: 0 }
+@media (max-width: 860px) { .hire-band { grid-template-columns: minmax(0, 1fr) } }
