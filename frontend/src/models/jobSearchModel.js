@@ -1,15 +1,15 @@
 import { api } from './api';
 
-// A search started on the home page, for the Job match page to run when it opens.
-let pending = null;
+// A role to search, from the footer or a notification. The Job match page runs it when it opens.
+let pending = '';
 
 const slug = text => text.trim().toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || [];
 
 export const jobSearchModel = {
-  setPending: (role, beginner = true, place = '') => { pending = { role: role.trim(), beginner, place: place.trim() }; },
+  setPending: role => { pending = role.trim(); },
   takePending() {
     const taken = pending;
-    pending = null;
+    pending = '';
     return taken;
   },
 

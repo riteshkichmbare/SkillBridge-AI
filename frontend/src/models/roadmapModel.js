@@ -64,12 +64,12 @@ export const roadmapModel = {
     const end = `${icsDate(first)}T${String(Math.min(h + length, 23)).padStart(2, '0')}${String(m).padStart(2, '0')}00`;
     const stamp = new Date(now).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     return [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareerPilot//Roadmap//EN', 'CALSCALE:GREGORIAN',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SkillSetu//Roadmap//EN', 'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
-      `UID:roadmap-${id}-${stamp}@careerpilot`, `DTSTAMP:${stamp}`, `DTSTART:${start}`, `DTEND:${end}`,
+      `UID:roadmap-${id}-${stamp}@skillsetu`, `DTSTAMP:${stamp}`, `DTSTART:${start}`, `DTEND:${end}`,
       `RRULE:FREQ=WEEKLY${target ? `;UNTIL=${target.replace(/-/g, '')}T235959` : ''}`,
       `SUMMARY:${icsText(`Study time: ${title}`)}`,
-      `DESCRIPTION:${icsText(`Your CareerPilot roadmap plans ${hours || 'a few'} hours a week. Open the app and tick off this week's tasks.`)}`,
+      `DESCRIPTION:${icsText(`Your SkillSetu roadmap plans ${hours || 'a few'} hours a week. Open the app and tick off this week's tasks.`)}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Study time', 'TRIGGER:-PT15M', 'END:VALARM',
       'END:VEVENT', 'END:VCALENDAR', '',
     ].join('\r\n');

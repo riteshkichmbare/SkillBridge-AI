@@ -30,7 +30,6 @@ export default function App({ splashMs = 1500 }) {
 
   return (
     <Layout page={page} go={go} onLogout={logout} user={user}>
-      {page === 'home' && <HomeView user={user} go={go} />}
       {page === 'dashboard' && <DashboardView go={go} user={user} />}
       {page === 'resumes' && <ResumesView go={go} />}
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}

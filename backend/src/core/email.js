@@ -42,7 +42,7 @@ export async function sendEmail({ to, subject, text }) {
     console.log(`\n--- Email to ${to} ---\n${subject}\n\n${text}\n---\n`)
     return
   }
-  await smtp.sendMail({ from: { name: 'CareerPilot', address: config.emailFrom }, to, subject, text })
+  await smtp.sendMail({ from: { name: 'SkillSetu', address: config.emailFrom }, to, subject, text })
 }
 
 /**

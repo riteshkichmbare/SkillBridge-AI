@@ -1,4 +1,4 @@
-/* ==== CareerPilot: a light, rounded product look. White cards on a cool background, navy panels, a blue accent. ==== */
+/* ==== SkillSetu: a light, rounded product look. White cards on a cool background, navy panels, a blue accent. ==== */
 :root {
   color-scheme: light;
   --bg: #f4f6fb; --surf: #ffffff; --surf2: #eef2f9; --ink: #0f1a33; --mute: #5a6680; --line: #e3e8f1; --rule: #cdd5e3;
@@ -115,7 +115,6 @@ main[tabindex="-1"]:focus, h1[tabindex="-1"]:focus { outline: none }
 
 /* Page frame */
 main { padding: 2.4rem 1.5rem 4rem; max-width: 1120px; width: 100%; margin: 0 auto; flex: 1 }
-main.full { padding: 1.4rem 0 0; max-width: none }
 main.page > * { animation: settle .5s cubic-bezier(.2, .7, .2, 1) both }
 main.page > *:nth-child(2) { animation-delay: .04s } main.page > *:nth-child(3) { animation-delay: .08s } main.page > *:nth-child(n+4) { animation-delay: .12s }
 @keyframes settle { from { opacity: 0; transform: translateY(10px) } }
@@ -517,7 +516,7 @@ li.wrong .note-tag { color: var(--bad) }
 /* ---- Logo and splash ---- */
 .logo { display: block; width: 110px; height: 110px; margin: 0 auto; object-fit: contain }
 .splash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 1rem; animation: settle .5s ease-out }
-.splash .logo { width: 140px; height: 140px; margin: 0 }
+.splash-logo { display: block; width: min(440px, 84vw); height: auto }
 .splash .bar { width: 180px }
 
 @media (max-width: 760px) {
@@ -846,8 +845,9 @@ mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color
 .foot-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding-top: 1.2rem; padding-bottom: 1.4rem; border-top: 1px solid rgb(255 255 255 / 10%); font-size: .88rem }
 .foot-legal { display: flex; gap: 1.2rem }
 .foot-col a:focus-visible, .foot-col button:focus-visible, .foot-legal button:focus-visible, .foot-chips button:focus-visible, .foot-pill:focus-visible { outline: 2px solid #8fb0ff; outline-offset: 3px; border-radius: 4px }
-@media (max-width: 1000px) { .foot-main { grid-template-columns: repeat(4, 1fr) } .foot-brand { grid-column: 1 / -1 } }
-@media (max-width: 640px) { .foot-main { grid-template-columns: 1fr 1fr } }
+.foot-main.foot-user { grid-template-columns: 1.7fr repeat(3, 1fr) }
+@media (max-width: 1000px) { .foot-main { grid-template-columns: repeat(4, 1fr) } .foot-main.foot-user { grid-template-columns: repeat(3, 1fr) } .foot-brand { grid-column: 1 / -1 } }
+@media (max-width: 640px) { .foot-main, .foot-main.foot-user { grid-template-columns: 1fr 1fr } }
 .foot-logo .logo { width: 44px; height: 44px; margin: 0; box-shadow: none }
 .site-foot a.foot-pill { color: #fff }
 .auth-home { display: block; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform .15s }
@@ -1325,7 +1325,6 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .hiw-text small { font: 700 .78rem var(--sans); letter-spacing: .12em; color: var(--pri) }
 .hiw-text b { font: 800 1.15rem/1.3 var(--head); color: var(--ink); letter-spacing: -.01em }
 .hiw-text > span { color: var(--mute); font-size: .95rem; line-height: 1.5 }
-.hiw-go { margin: 0 0 .8rem 5.2rem }
 
 /* The laptop */
 .hiw-laptop { position: relative; perspective: 1600px; padding: 2rem 1rem 3rem }
@@ -1378,7 +1377,6 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
   .hiw-screen { aspect-ratio: 4 / 3 }
   .ms-video { height: 4.5em }
   .hiw-step { opacity: .7 }
-  .hiw-go { margin-left: 4.6rem }
   .hiw-icon { width: 44px; height: 44px }
 }
 @media (prefers-reduced-motion: reduce) { .hiw-pane, .hiw-step { transition: none } .hiw-pane { transform: none } }
@@ -1403,14 +1401,14 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .tile:hover .icon-tile { transform: scale(1.08) rotate(-4deg) }
 .hiw-icon { transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), box-shadow .35s }
 .hiw-step.on .hiw-icon { transform: scale(1.06) }
-.hiw-go { animation: settle .35s ease-out both }
 #main-menu button, .tool-btn { transition: color .2s, background .2s, border-color .2s, transform .15s }
 .tool-btn:active, #main-menu button:active { transform: scale(.95) }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none } .faq details::details-content { transition: none } }
 
-/* "CareerPilot" stays one word next to the logo, with "Pilot" in blue. */
+/* "SkillSetu" stays one word next to the logo, with "Setu" in the logo's indigo. */
 .brand-word { font-weight: inherit }
-/* On the dark login panel: the navy icon sits on a white tile, and "Pilot" is a lighter blue. */
+.topnav-brand .brand-word span, .home-brand .brand-word span, .foot-logo .brand-word span { color: #5566d6 }
+/* On the dark login panel: the navy icon sits on a white tile, and "Setu" is a lighter blue. */
 .auth-brand-name span { color: #8fb0ff }
 .auth-brand-name .logo { box-sizing: border-box; padding: 5px; border-radius: 12px; background: #fff }
 

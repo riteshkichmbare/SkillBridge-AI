@@ -15,7 +15,7 @@ export default function PublicProfileView({ slug }) {
   return (
     <div className="pubp">
       <header className="pubp-top">
-        <a className="topnav-brand" href="/" aria-label="CareerPilot home"><Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b></a>
+        <a className="topnav-brand" href="/" aria-label="SkillSetu home"><Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b></a>
         <a className="btn ghost small-btn" href="/">Make your own page</a>
       </header>
 
@@ -27,7 +27,7 @@ export default function PublicProfileView({ slug }) {
             <span className="seal seal-lg is-ghost" aria-hidden="true"><Icon name="lock" size={40} /></span>
             <h1>This profile is private or does not exist</h1>
             <p className="mute">The owner may have turned their public page off, or changed its link.</p>
-            <a className="btn" href="/">Go to CareerPilot</a>
+            <a className="btn" href="/">Go to SkillSetu</a>
             {!/private|exist/i.test(c.err) && <Err m={c.err} />}
           </div>
         )}
@@ -42,7 +42,7 @@ export default function PublicProfileView({ slug }) {
                 <ul className="pubp-facts">
                   {p.education && <li><Icon name="book" size={16} />{m.educationLine(p.education)}</li>}
                   {p.city && <li><Icon name="compass" size={16} />{p.city}</li>}
-                  <li><Icon name="calendar" size={16} />On CareerPilot since {p.member_since}</li>
+                  <li><Icon name="calendar" size={16} />On SkillSetu since {p.member_since}</li>
                 </ul>
                 {p.about && <p className="pubp-about">{p.about}</p>}
                 {!!p.links?.length && (
@@ -120,14 +120,14 @@ export default function PublicProfileView({ slug }) {
 
             <p className="pubp-note">
               <Icon name="shield" size={18} />
-              <span>Badges and scores come from multiple-choice practice tests on CareerPilot. They show what {p.name} practised here. They are not official certificates.</span>
+              <span>Badges and scores come from multiple-choice practice tests on SkillSetu. They show what {p.name} practised here. They are not official certificates.</span>
             </p>
           </>
         )}
       </main>
 
       <footer className="pubp-foot">
-        <span>Made with CareerPilot, the free learning guide for students and freshers.</span>
+        <span>Made with SkillSetu, the free learning guide for students and freshers.</span>
         <a href="/">Make your own page</a>
       </footer>
     </div>

@@ -3,11 +3,11 @@ import { jobSearchModel } from '../models/jobSearchModel';
 import { useTask } from './useTask';
 
 export function useJobSearchController({ prefs }) {
-  // A search from the home page fills in the role and runs straight away.
+  // A search from the footer or a notification fills in the role and runs straight away.
   const [started] = useState(() => jobSearchModel.takePending());
-  const [role, setRole] = useState(started?.role || prefs?.role || '');
-  const [beginner, setBeginner] = useState(started?.beginner ?? true);
-  const [place, setPlace] = useState(started?.place || '');
+  const [role, setRole] = useState(started || prefs?.role || '');
+  const [beginner, setBeginner] = useState(true);
+  const [place, setPlace] = useState('');
   // null = not searched yet.
   const [jobs, setJobs] = useState(null);
   const { busy, err, run } = useTask();
@@ -18,7 +18,7 @@ export function useJobSearchController({ prefs }) {
   });
 
   useEffect(() => {
-    if (started?.role) search();
+    if (started) search();
   }, []);
 
   return {

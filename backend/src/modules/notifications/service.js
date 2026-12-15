@@ -34,7 +34,7 @@ export async function notify(userId, { kind, key, title, body, link = null }) {
       to: user.email,
       subject: title,
       text:
-        `${body}\n\nOpen CareerPilot: ${config.appUrl}/${notification.link ?? 'dashboard'}\n\n` +
+        `${body}\n\nOpen SkillSetu: ${config.appUrl}/${notification.link ?? 'dashboard'}\n\n` +
         `You get these emails because "Also send them by email" is on. Turn it off in Settings: ${config.appUrl}/settings`,
     })
   }

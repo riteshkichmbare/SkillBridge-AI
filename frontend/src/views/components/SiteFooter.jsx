@@ -8,18 +8,17 @@ const SKILLS = ['Python', 'SQL', 'JavaScript', 'React', 'Excel', 'Git', 'Java', 
 const FEATURES = [['Resume strength', 'resumes'], ['Match a new job', 'match'], ['Learning roadmap', 'roadmap'], ['Mock interview', 'interview'], ['Progress charts', 'results']];
 
 /**
- * The big footer. Visitors see it under the home page; logged-in users see it under every page.
+ * The big footer. Visitors see it under the home page, with links to its sections; logged-in users
+ * see it under every page.
  * `open(page)` opens one of the user's pages (visitors are sent to sign up instead), `onSearch(role)`
  * searches jobs for a role or skill, and `onLegal(doc)` opens the Terms or the Privacy Policy.
  */
 export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, onLegal }) {
-  // On the home page the sections are anchors; elsewhere the user goes home first.
-  const section = id => (user ? e => { e.preventDefault(); open('home', id); } : undefined);
   return (
     <footer className="site-foot no-print">
       <div className="foot-strip">
         <div className="home-wrap foot-strip-in">
-          <p><b>Looking for a job?</b> CareerPilot is free and is not a recruitment agency. Never pay anyone who promises you a job.</p>
+          <p><b>Looking for a job?</b> SkillSetu is free and is not a recruitment agency. Never pay anyone who promises you a job.</p>
           {user ? (
             <div className="foot-strip-btns">
               <button className="btn light" onClick={() => open('match')}><Icon name="target" size={16} /> Find a job to match</button>
@@ -33,9 +32,9 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
         </div>
       </div>
 
-      <div className="home-wrap foot-main">
+      <div className={`home-wrap foot-main${user ? ' foot-user' : ''}`}>
         <div className="foot-brand">
-          <span className="foot-logo"><Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b></span>
+          <span className="foot-logo"><Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b></span>
           <p>Resume scores, job matches, week-by-week roadmaps and mock interviews for students and freshers, <em>at your own pace.</em></p>
           <p className="foot-note"><Icon name="shield" size={18} /> A learning guide, not a recruiter. Its scores are not a hiring decision or a promise of a job.</p>
           {SUPPORT_EMAIL && (
@@ -44,13 +43,15 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
             </div>
           )}
         </div>
-        <nav className="foot-col" aria-label="Explore">
-          <h3>Explore</h3>
-          <a href="#how" onClick={section('how')}>How it works</a>
-          <a href="#paths" onClick={section('paths')}>Career paths</a>
-          <a href="#sample" onClick={section('sample')}>Sample result</a>
-          <a href="#faq" onClick={section('faq')}>Questions</a>
-        </nav>
+        {!user && (
+          <nav className="foot-col" aria-label="Explore">
+            <h3>Explore</h3>
+            <a href="#how">How it works</a>
+            <a href="#paths">Career paths</a>
+            <a href="#sample">Sample result</a>
+            <a href="#faq">Questions</a>
+          </nav>
+        )}
         <nav className="foot-col" aria-label="Features">
           <h3>Features</h3>
           {FEATURES.map(([text, page]) => <button key={text} onClick={() => open(page)}>{text}</button>)}
@@ -61,7 +62,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
         </nav>
         <nav className="foot-col" aria-label="Company">
           <h3>Company</h3>
-          <a href="#how" onClick={section('how')}>About</a>
+          {!user && <a href="#how">About</a>}
           {SUPPORT_EMAIL && <a href={CONTACT_URL}>Contact</a>}
           <button onClick={() => onLegal('terms')}>Terms and Conditions</button>
           <button onClick={() => onLegal('privacy')}>Privacy Policy</button>
@@ -74,7 +75,7 @@ export default function SiteFooter({ user, open, onSearch, onSignup, onLogin, on
       </div>
 
       <div className="home-wrap foot-bottom">
-        <span>© {new Date().getFullYear()} CareerPilot. Made for students and freshers in India.</span>
+        <span>© {new Date().getFullYear()} SkillSetu. Made for students and freshers in India.</span>
         <span className="foot-legal">
           {user && <span className="foot-kbd">Press <kbd>Ctrl</kbd> <kbd>K</kbd> to jump anywhere</span>}
           <button onClick={() => onLegal('terms')}>Terms</button>

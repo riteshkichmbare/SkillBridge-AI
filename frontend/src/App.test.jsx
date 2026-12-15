@@ -36,6 +36,7 @@ function renderApp(replies) {
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
 const HOME = { level: 1, name: 'Find out what to learn for the job you want.' };
+const DASH = { level: 1, name: 'Dashboard' };
 
 // Visitors start on the home page.
 async function openLogin() {
@@ -47,7 +48,7 @@ test('shows the splash screen first', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null })));
   render(<App splashMs={300} />);
   await new Promise(resolve => setTimeout(resolve, 100));
-  screen.getByRole('img', { name: 'CareerPilot' });
+  screen.getByRole('img', { name: 'SkillSetu' });
   expect(screen.queryByRole('heading', HOME)).toBeNull();
   await screen.findByRole('heading', HOME);
 });
@@ -61,7 +62,7 @@ test('after logging in, the interview and roadmap pages use the newest match', a
     'GET /api/matches/9/gaps': ok(newest),
     'GET /api/roadmaps': ok([]),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Interview');
   await screen.findByRole('button', { name: 'Start test' });
   await screen.findByText('Web Intern');
@@ -69,7 +70,7 @@ test('after logging in, the interview and roadmap pages use the newest match', a
 
 test('stays logged in after a refresh, and logs out', async () => {
   renderApp({ ...loggedIn, 'POST /api/auth/logout': ok({ user: null }) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Account');
   click('Log out');
   await screen.findByRole('heading', HOME);
@@ -79,11 +80,11 @@ test('does not pretend to log out when the server fails', async () => {
   const alert = vi.fn();
   vi.stubGlobal('alert', alert);
   renderApp({ ...loggedIn, 'POST /api/auth/logout': fail(503, 'Database down.') });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Account');
   click('Log out');
   await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not log out. Database down.'));
-  screen.getByText('Welcome back, asha');
+  screen.getByRole('heading', DASH);
 });
 
 test('logs in after a wrong password', async () => {
@@ -102,7 +103,7 @@ test('logs in after a wrong password', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.');
   replies['POST /api/auth/login'] = ok({ user });
   click('Log in');
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   expect(sent('POST /api/auth/login')).toEqual({ email: user.email, password: 'secret123' });
 });
 
@@ -116,7 +117,7 @@ test('creates an account', async () => {
   expect((await screen.findByRole('alert')).textContent).toMatch('8+ characters');
   type('Password', 'secret123');
   click('Sign up');
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
 });
 
 test('after signing up, asks to confirm the email', async () => {
@@ -155,7 +156,7 @@ test('with 2FA on, asks for the authenticator code or a backup code after the pa
   replies['GET /api/auth/me'] = ok({ user });
   type('Backup code', ' abcde-12345 ');
   click('Verify');
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   expect(sent('POST /api/auth/two-factor/verify-backup-code')).toEqual({ code: 'abcde-12345' });
 });
 
@@ -182,7 +183,7 @@ test('explains a Google or GitHub login that took too long or was opened twice',
 });
 
 test('turns on 2FA with a QR code, backup codes and a code from the app', async () => {
-  const totpURI = 'otpauth://totp/CareerPilot:asha%40example.com?secret=ABCDEFGH&issuer=CareerPilot';
+  const totpURI = 'otpauth://totp/SkillSetu:asha%40example.com?secret=ABCDEFGH&issuer=SkillSetu';
   const replies = {
     ...loggedIn,
     'GET /api/auth/me': ok({ user: { ...user, twoFactor: false, preferences: { role: '', hours: 6 } } }),
@@ -190,7 +191,7 @@ test('turns on 2FA with a QR code, backup codes and a code from the app', async 
     'POST /api/auth/two-factor/verify-totp': ok({ token: 'x' }),
   };
   const sent = renderApp(replies);
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Account');
   click('Settings & privacy');
   click('Turn on');
@@ -234,7 +235,7 @@ test('uploads a resume, corrects it and confirms it', async () => {
     'POST /api/resumes': ok(resume),
     'PUT /api/resumes/7': ok({ ...resume, confirmed: true }),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Dashboard');
   fireEvent.click(await screen.findByRole('button', { name: 'Upload your resume' }));
   await screen.findByText('Nothing uploaded yet.');
@@ -259,7 +260,7 @@ test('uploads a resume, corrects it and confirms it', async () => {
 
 test('opens every page from the menu', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   const pages = { Dashboard: 'Dashboard', Resumes: 'Resumes', 'Job match': 'Job match', Roadmap: 'Learning roadmap', Interview: 'Mock interview', Results: 'Results' };
   for (const [button, heading] of Object.entries(pages)) {
     click(button);
@@ -270,8 +271,8 @@ test('opens every page from the menu', async () => {
   click('Settings & privacy');
   await screen.findByRole('heading', { level: 1, name: 'Settings' });
   expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
-  click('Home');
-  await screen.findByRole('heading', HOME);
+  click('Dashboard');
+  await screen.findByRole('heading', DASH);
 });
 
 test('matches a resume with a job, opens the result from the dashboard and builds a roadmap', async () => {
@@ -292,7 +293,7 @@ test('matches a resume with a job, opens the result from the dashboard and build
     'POST /api/roadmaps': ok({ id: 9, title: 'Junior Developer', note: '', items: [{ id: 1, week: 1, topic: 'Docker', hours: 2, task: 'Write a script', resource: null, done: false }] }),
     'PATCH /api/roadmaps/9/items/1': ok({ id: 1, done: true }),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Job match');
   fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need Python. '.repeat(6) } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Find job skills' }).disabled).toBe(false));
@@ -330,7 +331,7 @@ test('names a pasted job without a title after the role in the search', async ()
     'POST /api/jobs': ok({ id: 5, title: 'Untitled job', skills: [{ name: 'SQL', importance: 'required' }] }),
     'POST /api/matches': ok(result),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Job match');
   type('Role or skill', 'Data Analyst');
   fireEvent.change(await screen.findByPlaceholderText('Paste the job description here'), { target: { value: 'We need SQL. '.repeat(8) } });
@@ -353,7 +354,7 @@ test('finds a job and matches it without pasting', async () => {
     'GET /api/job-search?q=Web+developer&beginner=true': ok([found]),
     'POST /api/jobs': ok({ id: 5, title: 'Web Intern', skills: [{ name: 'Python', importance: 'required' }] }),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Job match');
   await screen.findByText('Or paste a job description');
   expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Web+developer&location=India');
@@ -383,7 +384,7 @@ test('takes a multiple-choice test, shows the score at the end and lists it in t
     'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50 }]),
   });
   sessionStorage.setItem('iv', JSON.stringify({ id: 4 }));
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Interview');
   await screen.findByRole('heading', { name: 'Question 2 of 2' });
   // No score or correct answer is shown during the test.
@@ -429,51 +430,46 @@ test('shows the home page to visitors and opens the right form', async () => {
   screen.getByRole('heading', { name: 'How it works' });
   click('Get started free');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
   await screen.findByRole('heading', HOME);
   click('Create your free account');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
   click('Sign up');
   await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'CareerPilot home' }));
+  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
   await openLogin();
 });
 
-test('the home page opens the right pages once logged in', async () => {
-  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
-  await screen.findByText('Welcome back, asha');
-  expect(screen.queryByRole('button', { name: 'Get started free' })).toBeNull();
-  click('Open my dashboard');
-  await screen.findByText('Start here');
-  click('CareerPilot home');
-  const resumeStep = screen.getByRole('button', { name: /Upload and improve your resume/ });
-  expect(resumeStep.getAttribute('aria-current')).toBeNull();
-  fireEvent.click(resumeStep);
-  expect(resumeStep.getAttribute('aria-current')).toBe('step');
-  expect(screen.getByText('01 · Done')).toBeTruthy();
-  click('Open Resumes →');
+test('a logged-in user starts on the Dashboard and has no home page', async () => {
+  window.history.replaceState(null, '', '/');
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
+  await screen.findByRole('heading', DASH);
+  expect(window.location.pathname).toBe('/dashboard');
+  expect(screen.queryByRole('heading', HOME)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+  // The footer has no links to sections of the home page.
+  expect(screen.queryByRole('navigation', { name: 'Explore' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
+  click('Resumes');
   await screen.findByRole('heading', { level: 1, name: 'Resumes' });
-  click('Home');
-  click('Find a job match');
-  await screen.findByRole('heading', { level: 1, name: 'Job match' });
-  click('Home');
-  fireEvent.click(screen.getByRole('button', { name: /Practise and prove it/ }));
-  click('Open Results →');
-  await screen.findByRole('heading', { level: 1, name: 'Results' });
-  click('Home');
-  click('Take a mock interview');
-  await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
+  click('SkillSetu dashboard');
+  await screen.findByRole('heading', DASH);
+  // Back to the old home address, twice: it always becomes the Dashboard.
+  for (const path of ['/', '/home']) {
+    window.history.pushState(null, '', path);
+    fireEvent.popState(window);
+    await waitFor(() => expect(window.location.pathname).toBe('/dashboard'));
+    screen.getByRole('heading', DASH);
+  }
 });
 
 test('every page opens at the top, not where the last page was scrolled to', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
-  await screen.findByText('Welcome back, asha');
+  await screen.findByRole('heading', DASH);
   const toTop = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
-    fireEvent.click(screen.getByRole('button', { name: /Upload and improve your resume/ }));
-    toTop.mockClear();
-    click('Open Resumes →');
+    click('Resumes');
     await screen.findByRole('heading', { level: 1, name: 'Resumes' });
     expect(toTop).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   } finally {
@@ -483,7 +479,7 @@ test('every page opens at the top, not where the last page was scrolled to', asy
 
 test('jumps between pages with Ctrl+K', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   await act(async () => {}); // Let the page finish starting, so the shortcut is listening.
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
   const search = await screen.findByRole('combobox', { name: 'Search pages' }, { timeout: 3000 });
@@ -519,7 +515,7 @@ test('charts match and test scores over time in Your progress, oldest first', as
   const progress = { percent: 25, next: 'Learn SQL', week: 2, weeks: 4, due: 3, dueHours: 6 };
   const interviews = [{ id: 8, title: 'Web Intern', percent: 60, date: '2026-12-08' }, { id: 7, title: 'Web Intern', percent: 30, date: '2026-12-02' }];
   renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history, progress, interviews }) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Dashboard');
   await screen.findByText('Your match score went up from 40% to 70%, over 2 matches.');
   screen.getByText('Your practice test score went up from 30% to 60%, over 2 tests.');
@@ -539,7 +535,7 @@ test('with one score so far, Your progress shows it and says how to see the chan
   const history = [{ id: 1, title: 'Junior Developer', score: 40, date: '2026-12-01' }];
   const interviews = [{ id: 7, title: 'Junior Developer', percent: 30, date: '2026-12-02' }];
   renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history, interviews }) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Dashboard');
   await screen.findByText('Your first match score. Update your resume and match again to see how it changes.');
   screen.getByText('Your first test score. Take another test to see if it goes up.');
@@ -553,7 +549,7 @@ test('Results asks for a second test before it can chart the scores', async () =
     ...loggedIn,
     'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 2, percent: 50 }]),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Results');
   await screen.findByText('Your first test score is 50%. Finish another test to see a chart of how your score changes.');
   expect(document.querySelector('.chart')).toBeNull();
@@ -569,13 +565,13 @@ test('practises the weak skills again from the score page, and saves the report 
     'POST /api/interviews/4/retry': ok({ id: 5, title: 'Junior Developer', status: 'in_progress', questions: [{ id: 9, skill: 'SQL', text: 'Practice question?', options: ['A1', 'B1', 'C1', 'D1'], chosen: null }] }),
   });
   sessionStorage.setItem('iv', JSON.stringify({ id: 4 }));
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Interview');
   await screen.findByRole('heading', { name: 'Question 1 of 1' });
   click('Finish test');
   await screen.findByRole('heading', { name: 'Your score' });
 
-  const print = vi.fn(() => expect(document.title).toBe('CareerPilot - Test result, Junior Developer, 2026-12-08'));
+  const print = vi.fn(() => expect(document.title).toBe('SkillSetu - Test result, Junior Developer, 2026-12-08'));
   vi.stubGlobal('print', print);
   const title = document.title;
   click('Save as PDF');
@@ -606,7 +602,7 @@ test('shows Your profile and edits the name, photo, details and career goal ther
     'PUT /api/users/me/profile': ok({ user: { ...me, name: 'Asha Verma', image: null }, details: { ...details, college: 'DDU', graduationYear: 2027 } }),
     'PUT /api/users/me/preferences': ok({ role: 'Web Developer', hours: 8 }),
   });
-  await screen.findByText('Welcome back, asha');
+  await screen.findByRole('heading', DASH);
   click('Account');
   fireEvent.click(await screen.findByRole('button', { name: /^Your profile/ }));
   await screen.findByRole('heading', { level: 1, name: 'asha' });
@@ -649,8 +645,8 @@ test('shows Your profile and edits the name, photo, details and career goal ther
   await screen.findByRole('heading', { level: 1, name: 'Settings' });
   expect(screen.queryByLabelText('Your name')).toBeNull();
   expect(screen.queryByLabelText('Target role')).toBeNull();
-  click('Home');
-  await screen.findByText('Welcome back, Asha Verma');
+  click('Dashboard');
+  await screen.findByText(/^Good \w+, Asha Verma/);
 });
 
 test('knows the week of a roadmap and writes a weekly calendar reminder', () => {
@@ -670,21 +666,19 @@ test('knows the week of a roadmap and writes a weekly calendar reminder', () => 
   expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
 });
 
-test('searches for jobs from the home page, and opens Job match with the results', async () => {
+test('searches for jobs from the footer, and opens Job match with the results', async () => {
   const found = { url: 'https://himalayas.app/jobs/2', title: 'Junior Data Analyst', company: 'Example Labs', level: 'Entry-level', type: 'Full Time', date: '2026-12-01', description: 'We need SQL. '.repeat(6) };
   renderApp({
     ...loggedIn,
     'GET /api/resumes': ok([{ ...resume, confirmed: true }]),
     'GET /api/job-search?q=Data+analyst&beginner=true': ok([found]),
   });
-  await screen.findByRole('heading', HOME);
-  type('Job you want', 'Data analyst');
-  type('Where', 'Pune');
-  click('Find jobs');
+  await screen.findByRole('heading', DASH);
+  click('Data analyst');
   await screen.findByRole('heading', { level: 1, name: 'Job match' });
   await screen.findByText('Junior Data Analyst');
   expect(screen.getByLabelText('Role or skill').value).toBe('Data analyst');
-  expect(screen.getByLabelText('Location').value).toBe('Pune');
+  type('Location', 'Pune');
   screen.getByText(/For offices in Pune, use the LinkedIn and Naukri buttons/);
   expect(screen.getByRole('link', { name: 'Search on LinkedIn' }).href).toBe('https://www.linkedin.com/jobs/search/?keywords=Data+analyst&location=Pune');
   expect(screen.getByRole('link', { name: 'Search on Naukri' }).href).toBe('https://www.naukri.com/data-analyst-jobs-in-pune');
@@ -731,7 +725,7 @@ test('a visitor can open the Terms and the Privacy Policy from their addresses w
 
 test('opens the Terms from the footer once logged in', async () => {
   renderApp(loggedIn);
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Terms and Conditions');
   await screen.findByRole('heading', { level: 1, name: 'Terms and Conditions' });
   expect(window.location.pathname).toBe('/terms');
@@ -739,7 +733,7 @@ test('opens the Terms from the footer once logged in', async () => {
 
 test('every page has its own address, and Back and Forward work', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]), 'GET /api/roadmaps': ok([]), 'GET /api/interviews': ok([]) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   const pages = { Dashboard: '/dashboard', Resumes: '/resumes', 'Job match': '/match', Roadmap: '/roadmap', Interview: '/interview', Results: '/results' };
   for (const [button, path] of Object.entries(pages)) {
     click(button);
@@ -750,8 +744,8 @@ test('every page has its own address, and Back and Forward work', async () => {
   await screen.findByRole('heading', { level: 1, name: 'Mock interview' });
   act(() => window.history.forward());
   await screen.findByRole('heading', { level: 1, name: 'Results' });
-  click('CareerPilot home');
-  expect(window.location.pathname).toBe('/');
+  click('SkillSetu dashboard');
+  expect(window.location.pathname).toBe('/dashboard');
 });
 
 test('opens the page in the address', async () => {
@@ -984,7 +978,7 @@ test('opens the login and signup forms from their addresses, and sends unknown a
   window.history.replaceState(null, '', '/signup');
   renderApp(loggedOut);
   await screen.findByRole('heading', { level: 2, name: 'Create account' });
-  click('CareerPilot home');
+  click('SkillSetu home');
   await screen.findByRole('heading', HOME);
   expect(window.location.pathname).toBe('/');
   click('Log in');
@@ -992,8 +986,8 @@ test('opens the login and signup forms from their addresses, and sends unknown a
   cleanup();
   window.history.replaceState(null, '', '/no-such-page');
   renderApp(loggedIn);
-  await screen.findByRole('heading', HOME);
-  expect(window.location.pathname).toBe('/');
+  await screen.findByRole('heading', DASH);
+  expect(window.location.pathname).toBe('/dashboard');
 });
 
 test('the profile panel shows the profile and the numbers, and opens pages', async () => {
@@ -1006,7 +1000,7 @@ test('the profile panel shows the profile and the numbers, and opens pages', asy
   };
   const profile = { user: me, details: { city: 'Nadiad' }, account: { memberSince: '2026-12-01', emailConfirmed: true, logins: ['email'] } };
   renderApp({ ...loggedIn, 'GET /api/auth/me': ok({ user: me }), 'GET /api/dashboard': ok(dashboard), 'GET /api/matches/9/gaps': ok({}), 'GET /api/resumes': ok([]), 'GET /api/users/me/profile': ok(profile) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull();
 
   click('Account');
@@ -1020,7 +1014,7 @@ test('the profile panel shows the profile and the numbers, and opens pages', asy
   screen.getByRole('button', { name: /My resumes\s*2 resumes/ });
   // The city is 1 of the 10 details, and there is no photo.
   screen.getByRole('button', { name: /Your profile\s*9% complete/ });
-  expect(screen.queryByText('Your next step')).toBeNull();
+  expect(within(panel).queryByText('Your next step')).toBeNull();
   expect(panel.contains(document.activeElement)).toBe(true);
 
   fireEvent.keyDown(document, { key: 'Escape' });
@@ -1045,7 +1039,7 @@ test('practises the weak skills again from a past test on the Results page', asy
     'GET /api/interviews/5': ok(practice),
   };
   renderApp(replies);
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Results');
   fireEvent.click(await screen.findByRole('button', { name: 'View' }));
   await screen.findByRole('heading', { level: 1, name: 'Test result' });
@@ -1065,7 +1059,7 @@ test('hides "Practise these again" on a past test with no weak skills', async ()
     'GET /api/interviews': ok([{ id: 4, title: 'Junior Developer', date: '2026-12-08', correct: 1, total: 1, percent: 100 }]),
     'GET /api/interviews/4/report': ok(report),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Results');
   fireEvent.click(await screen.findByRole('button', { name: 'View' }));
   await screen.findByRole('heading', { level: 1, name: 'Test result' });
@@ -1076,14 +1070,14 @@ test('a page that crashes shows "Something went wrong" and the menu keeps workin
   const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
   // Broken data from the server makes the Dashboard crash.
   renderApp({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: null }) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Dashboard');
   await screen.findByRole('heading', { name: 'Something went wrong' });
   screen.getByText(/This page stopped working. Your saved work is safe./);
   screen.getByRole('button', { name: 'Try again' });
   screen.getByRole('button', { name: 'Account' });
-  click('Go to Home');
-  await screen.findByRole('heading', HOME);
+  click('Go to Resumes');
+  await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   expect(screen.queryByRole('heading', { name: 'Something went wrong' })).toBeNull();
   quiet.mockRestore();
 });
@@ -1107,7 +1101,7 @@ test('the whole app shows a message instead of a blank screen when something out
 
 test('keyboard users can skip the menu, and start at the heading of each page they open', async () => {
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([]) });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Resumes');
   const heading = await screen.findByRole('heading', { level: 1, name: 'Resumes' });
   await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -1118,7 +1112,7 @@ test('keyboard users can skip the menu, and start at the heading of each page th
 
 test('quick jump tells screen readers which option is chosen', async () => {
   renderApp(loggedIn);
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   // Pressed again until the page is ready for it.
   const box = await waitFor(() => {
     if (!screen.queryByRole('combobox', { name: 'Search pages' })) fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
@@ -1337,7 +1331,7 @@ test('the match report marks verified skills and counts new badges when checked 
     'POST /api/interviews/skill': ok({ ...skillTest, title: 'Git skill test', skill: 'Git' }),
     'GET /api/interviews/4': ok({ ...skillTest, title: 'Git skill test', skill: 'Git' }),
   });
-  await screen.findByRole('heading', HOME);
+  await screen.findByRole('heading', DASH);
   click('Dashboard');
   fireEvent.click(await screen.findByRole('button', { name: 'Open result' }));
   await screen.findByText('You verified SQL after this match');
@@ -1424,14 +1418,14 @@ test('anyone can open a public page and sees only what was shared', async () => 
   screen.getByRole('heading', { name: 'Data analyst', level: 3 });
   screen.getByText(/Finished 9 Dec 2026/);
   screen.getByText(/They are not official certificates/);
-  expect(document.title).toBe('Asha Verma · CareerPilot');
+  expect(document.title).toBe('Asha Verma · SkillSetu');
 });
 
 test('a private or unknown public page says so', async () => {
   renderPublic('someone-else', fail(404, 'This profile is private or does not exist.'));
   await screen.findByRole('heading', { name: 'This profile is private or does not exist' });
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.getByRole('link', { name: 'Go to CareerPilot' }).getAttribute('href')).toBe('/');
+  expect(screen.getByRole('link', { name: 'Go to SkillSetu' }).getAttribute('href')).toBe('/');
 });
 
 /** Opens the support chat of a logged-in user. */

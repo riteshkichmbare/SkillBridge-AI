@@ -33,11 +33,15 @@ export function useAppController(splashMs) {
   const [splashDone, setSplashDone] = useState(false);
   // For visitors: null = the home page, or 'login' / 'signup' for that form.
   const [authMode, setAuthModeState] = useState(start.authMode);
-  const [page, setPage] = useState(start.page);
+  const [openPage, setPage] = useState(start.page);
   const [openId, setOpenId] = useState(start.id);
   const [match, setMatch] = useState(null);
   // For visitors: 'terms' or 'privacy' while reading that page, over the home page or a form.
   const [legal, setLegalState] = useState(start.legal);
+  // Counts uses of Back and Forward, so the address is checked after each one.
+  const [moves, setMoves] = useState(0);
+  // The home page is for visitors. A logged-in user gets the Dashboard instead.
+  const page = user && openPage === 'home' ? 'dashboard' : openPage;
 
   // The browser's Back and Forward buttons.
   useEffect(() => {
@@ -45,6 +49,7 @@ export function useAppController(splashMs) {
       const route = parsePath(window.location.pathname) || { page: 'home', id: null };
       setPage(route.page || 'home');
       setOpenId(route.id ?? null);
+      setMoves(n => n + 1);
       const isLegal = LEGAL_PAGES.includes(route.page);
       setLegalState(isLegal ? route.page : null);
       setAuthModeState(route.auth || (route.page && route.page !== 'home' && !isLegal ? 'login' : null));
@@ -54,13 +59,13 @@ export function useAppController(splashMs) {
   }, []);
 
   // Correct the address when it does not show the current state: after logging in from /login,
-  // or for an unknown address. The password reset page keeps its own address, and a ?error=...
+  // for an unknown address, or for / once logged in. The password reset page keeps its own address, and a ?error=...
   // stays until the login form has read it.
   useEffect(() => {
     if (user === undefined || window.location.pathname === '/reset-password') return;
     const path = addressFor({ user, authMode, page, openId, legal });
     if (window.location.pathname !== path) window.history.replaceState(null, '', path + window.location.search);
-  }, [user, authMode, page, openId, legal]);
+  }, [user, authMode, page, openId, legal, moves]);
 
   useEffect(() => { authModel.restoreUser().then(setUser, () => setUser(null)); }, []);
 

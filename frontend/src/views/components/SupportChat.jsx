@@ -35,7 +35,7 @@ export default function SupportChat() {
       </header>
 
       <div className="sup-list" ref={list} role="log" aria-label="Messages" tabIndex={0}>
-        <p className="sup-msg support">Hi! Ask me anything about using CareerPilot. You can type, or press the mic and speak.</p>
+        <p className="sup-msg support">Hi! Ask me anything about using SkillSetu. You can type, or press the mic and speak.</p>
         {!c.messages.length && !c.busy && (
           <div className="sup-examples">
             {supportModel.EXAMPLES.map(q => <button type="button" key={q} onClick={() => c.ask(q)}>{q}</button>)}

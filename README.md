@@ -1,4 +1,4 @@
-# CareerPilot
+# SkillSetu
 
 Upload a resume, compare it with a job, see your skill gaps, follow a learning
 roadmap and practise with an AI interviewer.

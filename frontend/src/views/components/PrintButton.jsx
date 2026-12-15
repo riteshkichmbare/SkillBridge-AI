@@ -7,7 +7,7 @@ import Icon from './Icon';
 export default function PrintButton({ name }) {
   const print = () => {
     const before = document.title;
-    document.title = `CareerPilot - ${name}`;
+    document.title = `SkillSetu - ${name}`;
     window.print();
     document.title = before;
   };

@@ -38,7 +38,7 @@ function trustedOrigins(request) {
 }
 
 export const auth = betterAuth({
-  appName: 'CareerPilot',
+  appName: 'SkillSetu',
   // Links in emails and Google/GitHub redirects go to the frontend, which forwards /api here.
   baseURL: config.appUrl,
   basePath: '/api/auth',
@@ -77,7 +77,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, token }) => {
       sendEmailLater({
         to: user.email,
-        subject: 'Reset your CareerPilot password',
+        subject: 'Reset your SkillSetu password',
         text:
           `Open this link to choose a new password:\n${config.appUrl}/reset-password?token=${token}\n\n` +
           'It works once, for 30 minutes. If you did not ask for it, ignore this email.',
@@ -91,7 +91,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       sendEmailLater({
         to: user.email,
-        subject: 'Confirm your CareerPilot email',
+        subject: 'Confirm your SkillSetu email',
         text: `Open this link to confirm your email and log in:\n${url}\n\nIt works for 1 hour.`,
       })
     },
@@ -105,7 +105,7 @@ export const auth = betterAuth({
   },
   plugins: [
     twoFactor({
-      issuer: 'CareerPilot',
+      issuer: 'SkillSetu',
       // People who only log in with Google or GitHub have no password to type.
       allowPasswordless: true,
     }),

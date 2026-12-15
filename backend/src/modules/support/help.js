@@ -3,7 +3,7 @@
  * change it here too.
  */
 export const HELP = `ABOUT
-CareerPilot is a free website for students and freshers. It compares a resume with a job, shows the missing skills, plans what to learn and gives practice tests. Everything is free: there is no premium or paid plan and nothing to pay for. It is a learning guide, not a recruitment agency: it does not give or promise jobs.
+SkillSetu is a free website for students and freshers. It compares a resume with a job, shows the missing skills, plans what to learn and gives practice tests. Everything is free: there is no premium or paid plan and nothing to pay for. It is a learning guide, not a recruitment agency: it does not give or promise jobs.
 Usual order: upload a resume, match a job, build a roadmap, take practice tests.
 
 ACCOUNT AND LOGIN

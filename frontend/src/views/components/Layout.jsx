@@ -12,7 +12,6 @@ import { jobSearchModel } from '../../models/jobSearchModel';
 import Toaster from './Toaster';
 
 const NAV = [
-  ['home', 'Home', 'home'],
   ['dashboard', 'Dashboard', 'dashboard'],
   ['resumes', 'Resumes', 'resume'],
   ['match', 'Job match', 'target'],
@@ -47,13 +46,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
     setOpen(false);
     go(key);
   };
-  // From the footer: open a page, or a section of the home page.
-  const openFromFooter = (key, section) => {
-    goTo(key);
-    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 50);
-  };
   const search = role => {
-    jobSearchModel.setPending(role, true);
+    jobSearchModel.setPending(role);
     setVisit(v => v + 1);
     goTo('match');
   };
@@ -76,8 +70,8 @@ export default function Layout({ page, go, onLogout, user, children }) {
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); focusPage(); }}>Skip to main content</a>
       <header className="topnav">
         <div className="topbar">
-          <button className="topnav-brand" aria-label="CareerPilot home" onClick={() => goTo('home')}>
-            <Logo alt="" /> <b className="brand-word">Career<span>Pilot</span></b>
+          <button className="topnav-brand" aria-label="SkillSetu dashboard" onClick={() => goTo('dashboard')}>
+            <Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b>
           </button>
           <nav id="main-menu" aria-label="Main" className={open ? 'open' : ''}>
             {NAV.map(([key, label, icon]) => (
@@ -98,24 +92,24 @@ export default function Layout({ page, go, onLogout, user, children }) {
       </header>
       {/* Only on paper and in a saved PDF: whose report it is, and when it was saved. */}
       <div className="print-head" aria-hidden="true">
-        <b>CareerPilot</b>
+        <b>SkillSetu</b>
         <span>{displayName(user)}{user?.email ? ` · ${user.email}` : ''}</span>
         <span>Saved on {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       </div>
-      <main ref={main} id="main" tabIndex={-1} key={`${page}-${visit}`} className={page === 'home' ? 'full' : 'page'}>
+      <main ref={main} id="main" tabIndex={-1} key={`${page}-${visit}`} className="page">
         {/* A crash on one page shows a message there; the menu keeps working. Opening another page starts afresh. */}
         <ErrorBoundary fallback={({ error, reset }) => (
           <CrashMessage error={error} text="This page stopped working. Your saved work is safe. Try again, or open another page.">
             <button className="btn" onClick={reset}><Icon name="retry" size={18} />Try again</button>
-            <button className="btn ghost" onClick={() => goTo(page === 'dashboard' ? 'home' : 'dashboard')}>
-              <Icon name={page === 'dashboard' ? 'home' : 'dashboard'} size={18} />Go to {page === 'dashboard' ? 'Home' : 'Dashboard'}
+            <button className="btn ghost" onClick={() => goTo(page === 'dashboard' ? 'resumes' : 'dashboard')}>
+              <Icon name={page === 'dashboard' ? 'resume' : 'dashboard'} size={18} />Go to {page === 'dashboard' ? 'Resumes' : 'Dashboard'}
             </button>
           </CrashMessage>
         )}>
           {children}
         </ErrorBoundary>
       </main>
-      <SiteFooter user open={openFromFooter} onSearch={search} onLegal={goTo} />
+      <SiteFooter user open={goTo} onSearch={search} onLegal={goTo} />
       <SupportChat />
       <CommandBar open={jump} setOpen={setJump} commands={commands} />
       <Toaster />

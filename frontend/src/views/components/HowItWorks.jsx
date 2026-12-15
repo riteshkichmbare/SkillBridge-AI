@@ -1,20 +1,20 @@
 import { useHowItWorksController } from '../../controllers/useHowItWorksController';
 import Icon from './Icon';
 
-// [title, text, icon, colour, the page it opens once logged in, the button text]
+// [title, text, icon, colour]
 const STEPS = [
-  ['Create your free account', 'Sign up with your email, Google or GitHub. No fees and no trial that runs out.', 'user', 'blue', null, null],
-  ['Upload and improve your resume', 'Get a strength score out of 100. The resume improver checks it like an ATS, rewrites weak lines and writes a tailored resume and cover letter.', 'resume', 'teal', 'resumes', 'Open Resumes'],
-  ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score, how it was worked out, and which skills are missing.', 'target', 'green', 'match', 'Open Job match'],
-  ['Learn on your roadmap', 'A week-by-week plan that fits your hours. Every task has something to read, video lectures and a game that teaches the topic.', 'map', 'amber', 'roadmap', 'Open Roadmap'],
-  ['Practise and prove it', 'Take practice tests, earn a Verified badge for each skill you pass, and share your badges on a public profile.', 'trophy', 'violet', 'results', 'Open Results'],
+  ['Create your free account', 'Sign up with your email, Google or GitHub. No fees and no trial that runs out.', 'user', 'blue'],
+  ['Upload and improve your resume', 'Get a strength score out of 100. The resume improver checks it like an ATS, rewrites weak lines and writes a tailored resume and cover letter.', 'resume', 'teal'],
+  ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score, how it was worked out, and which skills are missing.', 'target', 'green'],
+  ['Learn on your roadmap', 'A week-by-week plan that fits your hours. Every task has something to read, video lectures and a game that teaches the topic.', 'map', 'amber'],
+  ['Practise and prove it', 'Take practice tests, earn a Verified badge for each skill you pass, and share your badges on a public profile.', 'trophy', 'violet'],
 ];
 
 /**
  * "How it works": the steps on the right, and on the left a laptop that shows the screen of the
  * active step. On wide screens scrolling moves through the steps; choosing one jumps to it.
  */
-export default function HowItWorks({ user, go }) {
+export default function HowItWorks() {
   const c = useHowItWorksController(STEPS.length);
   return (
     <section className="hiw" id="how" aria-labelledby="hiw-title">
@@ -28,20 +28,18 @@ export default function HowItWorks({ user, go }) {
         <div className="hiw-stage home-wrap">
           <Laptop active={c.active} />
           <ol className="hiw-steps">
-            {STEPS.map(([title, text, icon, colour, page, action], i) => {
+            {STEPS.map(([title, text, icon, colour], i) => {
               const on = i === c.active;
-              const done = i === 0 && user;
               return (
                 <li key={title} className={`hiw-step${on ? ' on' : ''}`}>
                   <button type="button" className="hiw-pick" aria-current={on ? 'step' : undefined} onClick={() => c.pick(i)}>
-                    <span className={`hiw-icon ${colour}`}><Icon name={done ? 'check' : icon} size={22} /></span>
+                    <span className={`hiw-icon ${colour}`}><Icon name={icon} size={22} /></span>
                     <span className="hiw-text">
-                      <small>{String(i + 1).padStart(2, '0')}{done && ' · Done'}</small>
+                      <small>{String(i + 1).padStart(2, '0')}</small>
                       <b>{title}</b>
                       <span>{text}</span>
                     </span>
                   </button>
-                  {on && user && page && <button className="home-go hiw-go" onClick={() => go(page)}>{action} →</button>}
                 </li>
               );
             })}
@@ -59,7 +57,7 @@ function Laptop({ active }) {
       <div className="hiw-screen">
         <div className="hiw-bezel">
           <span className="hiw-dots"><i /><i /><i /></span>
-          <span className="hiw-url">careerpilot / {['signup', 'resumes', 'match', 'roadmap', 'results'][active]}</span>
+          <span className="hiw-url">skillsetu / {['signup', 'resumes', 'match', 'roadmap', 'results'][active]}</span>
         </div>
         <div className="hiw-view">
           {SCREENS.map((Screen, i) => <div key={i} className={`hiw-pane${i === active ? ' on' : ''}`}><Screen /></div>)}
