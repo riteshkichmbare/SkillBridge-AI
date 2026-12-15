@@ -4,7 +4,7 @@ import Icon from '../components/Icon';
 const UPDATED = '15 December 2026';
 
 // The team's support email, shown in the footer and on the Terms and Privacy pages. Empty hides the contact links.
-export const SUPPORT_EMAIL = 'skillbridgeai821@gmail.com';
+export const SUPPORT_EMAIL = 'skillsetu32@gmail.com';
 export const CONTACT_URL = SUPPORT_EMAIL ? `mailto:${SUPPORT_EMAIL}` : '';
 
 function Contact() {
