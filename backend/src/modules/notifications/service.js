@@ -7,7 +7,7 @@ import { db } from '../../core/db.js'
 import { sendEmailLater } from '../../core/email.js'
 
 /** The pages a notification can open. They have the same address in the frontend (models/routes.js). */
-export const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications', 'postings']
+const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications', 'postings']
 
 /** A page, or one saved item on it, like "postings/4". */
 const isLink = (link) => LINKS.includes(String(link).replace(/\/\d+$/, ''))

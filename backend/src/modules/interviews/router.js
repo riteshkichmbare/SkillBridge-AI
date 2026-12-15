@@ -1,11 +1,11 @@
 /** Multiple-choice mock interview (S11-S15) and the list of results. Owner: Shreya. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
-import { findOwnMatch, Id, matchToJson } from '../matching/service.js'
+import { limitPerUser, toId } from '../../core/requests.js'
+import { findOwnMatch, matchToJson } from '../matching/service.js'
 import { awardBadge, badgeToJson, PASS_MARK } from '../badges/service.js'
 import { notify } from '../notifications/service.js'
 import { findStandard } from '../skills/standard.js'
@@ -52,10 +52,10 @@ const date = (moment) => moment.toISOString().slice(0, 10)
 
 /** The interview in the address, if it belongs to this user. */
 async function findOwnInterview(req) {
-  const id = Id.safeParse(req.params.interviewId)
-  const interview =
-    id.success &&
-    (await db.interview.findFirst({ where: { id: id.data, userId: req.user.id }, include: details }))
+  const interview = await db.interview.findFirst({
+    where: { id: toId(req.params.interviewId), userId: req.user.id },
+    include: details,
+  })
   if (!interview) throw new HttpError(404, 'Interview not found.')
   return interview
 }
@@ -73,25 +73,19 @@ async function findTestableSkill(name) {
   return known.name
 }
 
-/** Writes a test of 10 questions on one skill and saves it. */
-async function createSkillTest(userId, skill) {
-  const questions = await writeQuestions(
-    `${skill} skill test`,
-    Array.from({ length: QUESTION_COUNT }, () => ({ skill, status: 'verify' })),
-  )
-  return db.interview.create({
-    data: { userId, skill, answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) } },
+/** Writes the questions and saves the test. `link` is its `jobId` or its `skill`. */
+async function createTest(userId, title, skills, link) {
+  const questions = await writeQuestions(title, skills)
+  const interview = await db.interview.create({
+    data: { userId, ...link, answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) } },
     include: details,
   })
+  return toJson(interview)
 }
 
-const limitPerUser = (limit, detail) =>
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail },
-  })
+/** A test of 10 questions on one skill. */
+const createSkillTest = (userId, skill) =>
+  createTest(userId, `${skill} skill test`, Array(QUESTION_COUNT).fill({ skill, status: 'verify' }), { skill })
 
 export function interviewsRouter() {
   const router = Router()
@@ -106,43 +100,25 @@ export function interviewsRouter() {
     const skills = pickSkills(gaps, strong)
     if (!skills.length) throw new HttpError(422, 'This match has no skills to ask about.')
 
-    const questions = await writeQuestions(title, skills)
-    const interview = await db.interview.create({
-      data: {
-        userId: req.user.id,
-        jobId: match.jobId,
-        answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) },
-      },
-      include: details,
-    })
-    res.status(201).json(toJson(interview))
+    res.status(201).json(await createTest(req.user.id, title, skills, { jobId: match.jobId }))
   })
 
   // A test on one skill. Passing it with 80% or more earns the skill's badge.
   router.post('/interviews/skill', requireSeeker, limitStarts, async (req, res) => {
     const { skill } = validate(SkillBody, req.body)
-    res.status(201).json(toJson(await createSkillTest(req.user.id, await findTestableSkill(skill))))
+    res.status(201).json(await createSkillTest(req.user.id, await findTestableSkill(skill)))
   })
 
   // A new test on the skills that the user got wrong in a finished test, or a skill test taken again.
   router.post('/interviews/:interviewId/retry', requireSeeker, limitStarts, async (req, res) => {
     const old = await findOwnInterview(req)
     if (old.status !== 'completed') throw new HttpError(409, 'Finish this test first.')
-    if (old.skill) return res.status(201).json(toJson(await createSkillTest(req.user.id, old.skill)))
+    if (old.skill) return res.status(201).json(await createSkillTest(req.user.id, old.skill))
     const { weak } = createReport(old.answers)
     if (!weak.length) throw new HttpError(422, 'You got every skill right. There is nothing to practise again.')
 
     const gaps = weak.map((skill, i) => ({ skill, status: 'weak', rank: i + 1 }))
-    const questions = await writeQuestions(old.job.title, pickSkills(gaps, []))
-    const interview = await db.interview.create({
-      data: {
-        userId: req.user.id,
-        jobId: old.jobId,
-        answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) },
-      },
-      include: details,
-    })
-    res.status(201).json(toJson(interview))
+    res.status(201).json(await createTest(req.user.id, old.job.title, pickSkills(gaps, []), { jobId: old.jobId }))
   })
 
   // Every finished test, newest first, for the results page.

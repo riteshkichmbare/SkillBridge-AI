@@ -2,11 +2,11 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { requireRecruiter } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser } from '../../core/requests.js'
 import { parseJob } from '../matching/extract.js'
 import { toJobSkills } from '../matching/service.js'
 import { notify } from '../notifications/service.js'
@@ -127,11 +127,9 @@ const applicantPage = (application) => ({
 
 export function recruiterRouter() {
   const router = Router()
-  const limit = (max, detail) =>
-    rateLimit({ windowMs: 15 * 60 * 1000, limit: max, keyGenerator: (req) => String(req.user.id), message: { detail } })
-  const limitPosts = limit(60, 'Too many changes to your jobs. Please try again in 15 minutes.')
+  const limitPosts = limitPerUser(60, 'Too many changes to your jobs. Please try again in 15 minutes.')
   // Finding the skills uses AI tokens, which are limited.
-  const limitSkills = limit(15, 'Too many job descriptions. Please try again in 15 minutes.')
+  const limitSkills = limitPerUser(15, 'Too many job descriptions. Please try again in 15 minutes.')
 
   // null until the recruiter has filled it in.
   router.get('/company', requireRecruiter, async (req, res) => {

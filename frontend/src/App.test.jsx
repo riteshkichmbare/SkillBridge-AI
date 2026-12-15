@@ -130,6 +130,7 @@ test('after signing up, asks to confirm the email', async () => {
   type('Password', 'secret123');
   click('Sign up');
   await screen.findByText(detail);
+  screen.getByText('Can’t find the email? Check your Spam folder.');
   screen.getByRole('heading', { name: 'Log in' });
 });
 
@@ -217,6 +218,7 @@ test('asks for a reset link', async () => {
   type('Email', user.email);
   click('Send reset link');
   await screen.findByText(/a reset link is on its way/);
+  screen.getByText('Can’t find the email? Check your Spam folder.');
   expect(sent('POST /api/auth/forgot-password')).toEqual({ email: user.email });
 });
 

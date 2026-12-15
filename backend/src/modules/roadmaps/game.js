@@ -7,7 +7,7 @@ import { generate } from '../../core/llm.js'
 import { isUsable, shuffle } from '../interviews/questions.js'
 import { skillKey } from '../skills/standard.js'
 
-export const PAIR_COUNT = 6
+const PAIR_COUNT = 6
 export const QUESTION_COUNT = 6
 const TERM_MAX = 60
 const MEANING_MAX = 160

@@ -70,6 +70,19 @@ export const Meter = ({ percent, label }) => (
   </div>
 );
 
+/** What each part of a score earned, like "Projects 15/20". */
+export const ScoreParts = ({ parts }) => (
+  <ul className="strength-parts">
+    {parts.map(p => (
+      <li key={p.label}>
+        <span>{p.label}</span>
+        <span className="strength-bar" aria-hidden="true"><i style={{ width: `${(p.got / p.max) * 100}%` }} /></span>
+        <span className="num ta-right">{p.got}<span className="mute">/{p.max}</span></span>
+      </li>
+    ))}
+  </ul>
+);
+
 /** A friendly empty state with an icon and an action. */
 export function Empty({ icon, title, children }) {
   return (

@@ -48,7 +48,7 @@ export function formatDuration(iso) {
 }
 
 /** The YouTube search for a topic, which always works, with or without a key. */
-export const searchLink = (topic) =>
+const searchLink = (topic) =>
   `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${topic} full course for beginners` })}`
 
 async function askYouTube(address) {

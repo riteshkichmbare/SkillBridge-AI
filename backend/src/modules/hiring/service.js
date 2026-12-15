@@ -1,9 +1,10 @@
 /** What the recruiter's and the job seeker's side of hiring share. */
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
+import { toId } from '../../core/requests.js'
 import { verifiedSkills } from '../badges/service.js'
 import { calculateMatch } from '../matching/score.js'
-import { Id, listSkills, withSkills } from '../matching/service.js'
+import { listSkills, withSkills } from '../matching/service.js'
 import { removeContactDetails } from '../resumes/text.js'
 import { CONTACT_STAGES, today } from './schemas.js'
 
@@ -50,12 +51,6 @@ export const companyToJson = ({ name, website, industry, size, city, about, logo
   logo,
   verified,
 })
-
-/** The id in an address, or null when it cannot be one. */
-export function readId(value) {
-  const id = Id.safeParse(value)
-  return id.success ? id.data : null
-}
 
 /** Compares a post with the `{ name, evidence }` skills of a resume or an application. */
 export async function scoreFor(post, skills, userId, verified) {
@@ -122,7 +117,7 @@ export async function findCompany(userId) {
 
 /** The job post with this id, if it belongs to this recruiter. */
 export async function findOwnPost(userId, postId) {
-  const id = readId(postId)
+  const id = toId(postId)
   const post = id && (await db.jobPost.findFirst({ where: { id, company: { userId } }, include: withCompany }))
   if (!post) throw new HttpError(404, 'Job not found.')
   return post
@@ -130,7 +125,7 @@ export async function findOwnPost(userId, postId) {
 
 /** The application with this id, if it is for one of this recruiter's jobs. */
 export async function findOwnApplicant(userId, applicationId) {
-  const id = readId(applicationId)
+  const id = toId(applicationId)
   const application =
     id &&
     (await db.application.findFirst({

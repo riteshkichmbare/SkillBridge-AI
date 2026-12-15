@@ -1,10 +1,10 @@
 /** Job description matching (R11-R15). Owner: Ritesh. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser } from '../../core/requests.js'
 import { verifiedSkills } from '../badges/service.js'
 import { rankGaps } from '../gaps/rank.js'
 import { MAX_JOB_SKILLS, parseJob } from './extract.js'
@@ -64,31 +64,30 @@ const MatchBody = z.object(
 
 const jobToJson = (job) => ({ id: job.id, title: job.title, skills: listSkills(job) })
 
+/** Scores a resume for a job and saves the result. Both come with their skills. */
+async function saveMatch(userId, resume, job) {
+  const { score, details } = calculateMatch(
+    listSkills(job),
+    resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence })),
+    await verifiedSkills(userId),
+  )
+  const match = await db.matchResult.create({
+    data: { resumeId: resume.id, jobId: job.id, score, skillDetails: details, gaps: rankGaps(details) },
+    include: { job: true },
+  })
+  return matchToJson(match)
+}
+
 export function matchingRouter() {
   const router = Router()
 
   // Every new job uses AI tokens, which are limited.
-  const limitJobs = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many job descriptions. Please try again in 15 minutes.' },
-  })
+  const limitJobs = limitPerUser(20, 'Too many job descriptions. Please try again in 15 minutes.')
 
-  const limitSearches = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 40,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many searches. Please try again in 15 minutes.' },
-  })
+  const limitSearches = limitPerUser(40, 'Too many searches. Please try again in 15 minutes.')
 
   // Every match adds rows to the database.
-  const limitMatches = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 60,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many job matches. Please try again in 15 minutes.' },
-  })
+  const limitMatches = limitPerUser(60, 'Too many job matches. Please try again in 15 minutes.')
 
   router.get('/job-search', requireSeeker, limitSearches, async (req, res) => {
     const { q, beginner } = validate(SearchQuery, req.query)
@@ -135,22 +134,7 @@ export function matchingRouter() {
       },
       include: withSkills,
     })
-    const { score, details } = calculateMatch(
-      listSkills(job),
-      resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence })),
-      await verifiedSkills(userId),
-    )
-    const match = await db.matchResult.create({
-      data: {
-        resumeId: resume.id,
-        jobId: job.id,
-        score,
-        skillDetails: details,
-        gaps: rankGaps(details),
-      },
-      include: { job: true },
-    })
-    res.status(201).json(matchToJson(match))
+    res.status(201).json(await saveMatch(userId, resume, job))
   })
 
   // Scores the same resume and job again, with the skills verified since. The old score stays in the
@@ -162,16 +146,7 @@ export function matchingRouter() {
       db.job.findUniqueOrThrow({ where: { id: old.jobId }, include: withSkills }),
       db.resume.findUniqueOrThrow({ where: { id: old.resumeId }, include: { skills: { include: { skill: true } } } }),
     ])
-    const { score, details } = calculateMatch(
-      listSkills(job),
-      resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence })),
-      await verifiedSkills(userId),
-    )
-    const match = await db.matchResult.create({
-      data: { resumeId: resume.id, jobId: job.id, score, skillDetails: details, gaps: rankGaps(details) },
-      include: { job: true },
-    })
-    res.status(201).json(matchToJson(match))
+    res.status(201).json(await saveMatch(userId, resume, job))
   })
 
   return router

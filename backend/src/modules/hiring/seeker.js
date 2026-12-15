@@ -1,9 +1,9 @@
 /** Jobs posted on SkillSetu, as job seekers see them: searching, applying and following an application. Owner: Shreya. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser, toId } from '../../core/requests.js'
 import { verifiedSkills } from '../badges/service.js'
 import { notify } from '../notifications/service.js'
 import { ApplyBody, SearchQuery } from './schemas.js'
@@ -13,7 +13,6 @@ import {
   contactShared,
   openWhere,
   postToJson,
-  readId,
   scoreFor,
   withCompany,
 } from './service.js'
@@ -61,7 +60,7 @@ const resumeSkills = (resume) => resume.skills.map(({ skill, evidence }) => ({ n
 
 /** The post in the address, or null. */
 async function findPost(postId) {
-  const id = readId(postId)
+  const id = toId(postId)
   return id ? db.jobPost.findUnique({ where: { id }, include: withCompany }) : null
 }
 
@@ -69,12 +68,7 @@ const CLOSED = 'This job is closed or does not exist.'
 
 export function seekerRouter() {
   const router = Router()
-  const limitApplications = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many applications. Please try again in 15 minutes.' },
-  })
+  const limitApplications = limitPerUser(20, 'Too many applications. Please try again in 15 minutes.')
 
   // Open jobs, newest first, each with the score of the newest confirmed resume.
   router.get('/openings', requireSeeker, async (req, res) => {
@@ -129,7 +123,7 @@ export function seekerRouter() {
       }))
     // A closed job stays open to the people who applied to it.
     if (!post || (!acceptsApplications(post) && !application)) throw new HttpError(404, CLOSED)
-    const resume = await findResume(userId, readId(req.query.resume_id))
+    const resume = await findResume(userId, toId(req.query.resume_id))
     res.json({
       ...postToJson(post),
       company: companyToJson(post.company),
@@ -192,7 +186,7 @@ export function seekerRouter() {
 
   // Withdrawing deletes the copy of the resume too, so the company no longer sees anything.
   router.delete('/applications/:applicationId', requireSeeker, async (req, res) => {
-    const id = readId(req.params.applicationId)
+    const id = toId(req.params.applicationId)
     const application = id && (await db.application.findFirst({ where: { id, userId: req.user.id } }))
     if (!application) throw new HttpError(404, 'Application not found.')
     // Otherwise someone could apply again after every "no".

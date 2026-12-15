@@ -58,7 +58,7 @@ test('sign up, confirm the email, log out and log in again', async () => {
   // Logging in before confirming sends the link again.
   const early = await withEmails(() => browser.post('/api/auth/login').send(account))
   expect(early.response.status).toBe(403)
-  expect(early.response.body.detail).toBe('Please confirm your email first. We sent you a new link.')
+  expect(early.response.body.detail).toBe('Please confirm your email first. We sent you a new link. Check your Spam folder too.')
   expect(early.emails).toContain('verify-email')
 
   const confirm = await browser.get(confirmLink(early.emails))

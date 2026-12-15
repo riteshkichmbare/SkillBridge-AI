@@ -344,24 +344,21 @@ function SectionHead({ eyebrow, title, sub }) {
   );
 }
 
-/** The search bar under the hero: the job you want and the level. */
+/** The search bar under the hero. Searching needs an account, so it opens the sign-up form. */
 function HeroSearch({ onSearch }) {
-  const [role, setRole] = useState('');
-  const [beginner, setBeginner] = useState(true);
-  const [place, setPlace] = useState('');
   return (
-    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(role || 'Software developer', beginner, place); }}>
+    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(); }}>
       <label className="hs-field">
         <Icon name="search" size={18} />
-        <span><small>Job you want</small><input value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Data analyst" aria-label="Job you want" /></span>
+        <span><small>Job you want</small><input placeholder="e.g. Data analyst" aria-label="Job you want" /></span>
       </label>
       <label className="hs-field">
         <Icon name="chart" size={18} />
         <span>
           <small>Level</small>
-          <select aria-label="Level" value={beginner ? 'entry' : 'any'} onChange={e => setBeginner(e.target.value === 'entry')}>
-            <option value="entry">Entry-level only</option>
-            <option value="any">Any level</option>
+          <select aria-label="Level">
+            <option>Entry-level only</option>
+            <option>Any level</option>
           </select>
         </span>
       </label>
@@ -369,7 +366,7 @@ function HeroSearch({ onSearch }) {
         <Icon name="map" size={18} />
         <span>
           <small>Where</small>
-          <input value={place} onChange={e => setPlace(e.target.value)} placeholder="Anywhere in India" aria-label="Where" list="job-places" maxLength={60} />
+          <input placeholder="Anywhere in India" aria-label="Where" list="job-places" maxLength={60} />
         </span>
       </label>
       <PlaceList />

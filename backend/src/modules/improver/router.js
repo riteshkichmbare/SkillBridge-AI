@@ -1,9 +1,9 @@
 /** The resume improver: better wording, a tailored resume and a cover letter for one job match. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
+import { limitPerUser } from '../../core/requests.js'
 import { findOwnMatch } from '../matching/service.js'
 import { suggestBetterLines, tailorResume, writeCoverLetter } from './writer.js'
 
@@ -27,12 +27,7 @@ export function improverRouter() {
   const router = Router()
 
   // Every request uses AI tokens, which are limited.
-  const limitWriting = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many requests. Please try again in 15 minutes.' },
-  })
+  const limitWriting = limitPerUser(20, 'Too many requests. Please try again in 15 minutes.')
 
   router.post('/matches/:matchId/rewrite', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)

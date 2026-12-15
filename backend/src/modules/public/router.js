@@ -1,16 +1,16 @@
 /** The public profile page at /u/<slug>: off by default, and it shows only what the user chose. Owner: Shreya. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerVisitor } from '../../core/requests.js'
 import { badgeToJson } from '../badges/service.js'
 
 /** The parts a public page can show. The name is always shown; email, phone and resumes never are. */
-export const PARTS = ['photo', 'about', 'goal', 'education', 'city', 'links', 'badges', 'roadmaps', 'tests']
+const PARTS = ['photo', 'about', 'goal', 'education', 'city', 'links', 'badges', 'roadmaps', 'tests']
 /** Turned on the first time, so the page is useful but leaves out the photo and the city. */
-export const DEFAULT_PARTS = ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests']
+const DEFAULT_PARTS = ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests']
 const MAX_TESTS = 5
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/
@@ -130,11 +130,7 @@ const ownPreview = (user, profile) => publicPage(user, { ...(profile ?? {}), pub
 export function publicRouter() {
   const router = Router()
   // Slows down anyone trying link after link.
-  const limitViews = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 300,
-    message: { detail: 'Too many requests. Please try again in 15 minutes.' },
-  })
+  const limitViews = limitPerVisitor(300, 'Too many requests. Please try again in 15 minutes.')
 
   router.get('/users/me/public', requireSeeker, async (req, res) => {
     const user = await db.user.findUnique({ where: { id: req.user.id }, include: { profile: true } })

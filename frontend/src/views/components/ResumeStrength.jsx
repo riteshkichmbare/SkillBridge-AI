@@ -1,6 +1,7 @@
 import { resumeModel } from '../../models/resumeModel';
 import Icon from './Icon';
 import ScoreRing from './ScoreRing';
+import { ScoreParts } from './ui';
 
 /**
  * The resume strength score as a ring, what each part earned, and how to raise it.
@@ -23,15 +24,7 @@ export default function ResumeStrength({ parsed, before }) {
           )}
           <p className="mute small">Updates as you edit.</p>
         </div>
-        <ul className="strength-parts">
-          {parts.map(p => (
-            <li key={p.label}>
-              <span>{p.label}</span>
-              <span className="strength-bar" aria-hidden="true"><i style={{ width: `${(p.got / p.max) * 100}%` }} /></span>
-              <span className="num ta-right">{p.got}<span className="mute">/{p.max}</span></span>
-            </li>
-          ))}
-        </ul>
+        <ScoreParts parts={parts} />
       </div>
       {todo.length > 0 && (
         <div className="strength-tips">
