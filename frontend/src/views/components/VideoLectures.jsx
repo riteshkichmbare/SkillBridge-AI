@@ -3,7 +3,7 @@ import { useVideosController } from '../../controllers/useVideosController';
 import Icon from './Icon';
 
 /** "Video lectures" on a roadmap task: opens a row of full courses on YouTube, with thumbnails. */
-export function VideoButton({ v, topic, panelId }) {
+function VideoButton({ v, topic, panelId }) {
   return (
     <button type="button" className="res-link" aria-expanded={v.open} aria-controls={panelId} aria-label={`Video lectures on ${topic}`}
       onClick={e => { e.preventDefault(); v.toggle(); }}>
@@ -12,7 +12,7 @@ export function VideoButton({ v, topic, panelId }) {
   );
 }
 
-export function VideoRow({ v, topic, id }) {
+function VideoRow({ v, topic, id }) {
   if (!v.open) return null;
   return (
     <div id={id} className="vl no-print" role="region" aria-label={`Video lectures on ${topic}`} aria-busy={v.loading}>

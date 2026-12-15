@@ -1,10 +1,10 @@
 /** Learning roadmap (S6-S10). Owner: Shreya. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser, toId } from '../../core/requests.js'
 import { Gap } from '../gaps/schemas.js'
 import { skillKey } from '../skills/standard.js'
 import { gameFor } from './game.js'
@@ -79,22 +79,20 @@ const toJson = (roadmap, findLink) => ({
   items: roadmap.items.map((item) => itemToJson(item, findLink)),
 })
 
-/** A number from the address. Anything else becomes 0, which no row has. */
-function toId(text) {
-  const number = Number(text)
-  return Number.isInteger(number) && number > 0 && number < 2 ** 31 ? number : 0
+/** The task in the address, if it belongs to this user. */
+async function findOwnItem(req) {
+  const item = await db.roadmapItem.findFirst({
+    where: { id: toId(req.params.itemId), roadmap: { id: toId(req.params.roadmapId), userId: req.user.id } },
+  })
+  if (!item) throw new HttpError(404, 'Task not found.')
+  return item
 }
 
 export function roadmapsRouter() {
   const router = Router()
 
   // Every roadmap uses AI tokens, which are limited.
-  const limitPlans = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many roadmaps. Please try again in 15 minutes.' },
-  })
+  const limitPlans = limitPerUser(10, 'Too many roadmaps. Please try again in 15 minutes.')
 
   router.get('/roadmaps', requireUser, async (req, res) => {
     const roadmaps = await db.roadmap.findMany({
@@ -180,54 +178,26 @@ export function roadmapsRouter() {
   })
 
   // A new game uses AI tokens, so players are limited. A topic played before comes from memory.
-  const limitGames = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many games. Please try again in 15 minutes.' },
-  })
+  const limitGames = limitPerUser(20, 'Too many games. Please try again in 15 minutes.')
 
   // YouTube searches have a small daily limit shared by everyone.
-  const limitVideos = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 60,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many video searches. Please try again in 15 minutes.' },
-  })
+  const limitVideos = limitPerUser(60, 'Too many video searches. Please try again in 15 minutes.')
 
-  /** The topic of one of the user's own tasks, so these routes cannot be used for anything else. */
-  async function findOwnTopic(req) {
-    const item = await db.roadmapItem.findFirst({
-      where: {
-        id: toId(req.params.itemId),
-        roadmap: { id: toId(req.params.roadmapId), userId: req.user.id },
-      },
-      select: { topic: true },
-    })
-    if (!item) throw new HttpError(404, 'Task not found.')
-    return item.topic
-  }
-
-  // Skill Quest, the learning game about the task's topic.
+  // Skill Quest, the learning game about the task's topic. Only the user's own tasks have one, so nobody
+  // can use it to ask the AI about anything else.
   router.post('/roadmaps/:roadmapId/items/:itemId/game', requireUser, limitGames, async (req, res) => {
-    res.json(await gameFor(await findOwnTopic(req)))
+    res.json(await gameFor((await findOwnItem(req)).topic))
   })
 
   // Video lectures about the task's topic, with thumbnails.
   router.get('/roadmaps/:roadmapId/items/:itemId/videos', requireUser, limitVideos, async (req, res) => {
-    res.json(await videosFor(await findOwnTopic(req)))
+    res.json(await videosFor((await findOwnItem(req)).topic))
   })
 
   router.patch('/roadmaps/:roadmapId/items/:itemId', requireUser, async (req, res) => {
     const { done } = validate(ItemBody, req.body)
-    const item = await db.roadmapItem.findFirst({
-      where: {
-        id: toId(req.params.itemId),
-        roadmap: { id: toId(req.params.roadmapId), userId: req.user.id },
-      },
-    })
-    if (!item) throw new HttpError(404, 'Task not found.')
-    const updated = await db.roadmapItem.update({ where: { id: item.id }, data: { completed: done, completedAt: done ? new Date() : null } })
+    const { id } = await findOwnItem(req)
+    const updated = await db.roadmapItem.update({ where: { id }, data: { completed: done, completedAt: done ? new Date() : null } })
     res.json(itemToJson(updated, await loadResources()))
   })
 

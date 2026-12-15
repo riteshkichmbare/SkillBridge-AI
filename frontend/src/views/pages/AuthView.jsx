@@ -1,14 +1,13 @@
 import { useAuthController } from '../../controllers/useAuthController';
 import Icon, { GitHubMark, GoogleMark } from '../components/Icon';
 import Logo from '../components/Logo';
+import { Err, Field, PasswordField, Progress } from '../components/ui';
 
 const PERKS = [
   ['target', 'See your match score for any job'],
   ['map', 'Get a week-by-week learning plan'],
   ['chat', 'Practise with mock interview tests'],
 ];
-import { Err, Field, PasswordField, Progress } from '../components/ui';
-
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification' };
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify' };
 
@@ -27,75 +26,75 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
           <ul>{PERKS.map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
         </div>
       </aside>
-    <main className="auth">
-      <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillSetu home" title="Home"><Logo /></button></h1>
-      <p className="mute">See how your resume fits a job, and what to learn next.</p>
-      <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
-        <h2>{TITLES[mode]}</h2>
-        {mode === 'code' ? (
-          <>
-            <p className="mute">
-              {backup ? 'Enter one of the backup codes you saved. Each one works once.' : 'Open your authenticator app and enter the 6-digit code for SkillSetu.'}
+      <main className="auth">
+        <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillSetu home" title="Home"><Logo /></button></h1>
+        <p className="mute">See how your resume fits a job, and what to learn next.</p>
+        <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
+          <h2>{TITLES[mode]}</h2>
+          {mode === 'code' ? (
+            <>
+              <p className="mute">
+                {backup ? 'Enter one of the backup codes you saved. Each one works once.' : 'Open your authenticator app and enter the 6-digit code for SkillSetu.'}
+              </p>
+              <Field
+                label={backup ? 'Backup code' : '6-digit code'}
+                autoComplete="one-time-code"
+                inputMode={backup ? 'text' : 'numeric'}
+                required
+                autoFocus
+                value={form.code}
+                onChange={e => setField('code', e.target.value)}
+              />
+            </>
+          ) : (
+            <>
+              <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
+              {mode !== 'forgot' && (
+                <PasswordField label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
+              )}
+            </>
+          )}
+          <Err m={err} />
+          {/* Both messages here are about an email we sent. */}
+          {msg && <div role="status"><p>{msg}</p><p className="mute small">Can’t find the email? Check your Spam folder.</p></div>}
+          <Progress on={busy} />
+          <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
+          {mode === 'signup' && (
+            <p className="agree small mute">
+              By signing up, or continuing with Google or GitHub, you agree to the{' '}
+              <button type="button" className="link" onClick={() => onLegal('terms')}>Terms and Conditions</button> and the{' '}
+              <button type="button" className="link" onClick={() => onLegal('privacy')}>Privacy Policy</button>.
             </p>
-            <Field
-              label={backup ? 'Backup code' : '6-digit code'}
-              autoComplete="one-time-code"
-              inputMode={backup ? 'text' : 'numeric'}
-              required
-              autoFocus
-              value={form.code}
-              onChange={e => setField('code', e.target.value)}
-            />
-          </>
-        ) : (
-          <>
-            <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
-            {mode !== 'forgot' && (
-              <PasswordField label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
+          )}
+          {social && (
+            <>
+              <p className="or"><span>or</span></p>
+              <div className="social">
+                {providers.google && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('google')}><GoogleMark />Continue with Google</button>}
+                {providers.github && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('github')}><GitHubMark />Continue with GitHub</button>}
+              </div>
+            </>
+          )}
+          <p className="auth-links">
+            {mode === 'login' && (
+              <>
+                <button type="button" className="link" onClick={() => setMode('signup')}>Create an account</button>
+                {'  |  '}
+                <button type="button" className="link" onClick={() => setMode('forgot')}>Forgot password</button>
+              </>
             )}
-          </>
-        )}
-        <Err m={err} />
-        {/* Both messages here are about an email we sent. */}
-        {msg && <div role="status"><p>{msg}</p><p className="mute small">Can’t find the email? Check your Spam folder.</p></div>}
-        <Progress on={busy} />
-        <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
-        {mode === 'signup' && (
-          <p className="agree small mute">
-            By signing up, or continuing with Google or GitHub, you agree to the{' '}
-            <button type="button" className="link" onClick={() => onLegal('terms')}>Terms and Conditions</button> and the{' '}
-            <button type="button" className="link" onClick={() => onLegal('privacy')}>Privacy Policy</button>.
+            {mode === 'code' && (
+              <>
+                <button type="button" className="link" onClick={() => { setBackup(!backup); setField('code', ''); }}>
+                  {backup ? 'Use the authenticator app' : 'Use a backup code'}
+                </button>
+                {'  |  '}
+              </>
+            )}
+            {mode !== 'login' && <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>}
           </p>
-        )}
-        {social && (
-          <>
-            <p className="or"><span>or</span></p>
-            <div className="social">
-              {providers.google && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('google')}><GoogleMark />Continue with Google</button>}
-              {providers.github && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('github')}><GitHubMark />Continue with GitHub</button>}
-            </div>
-          </>
-        )}
-        <p className="auth-links">
-          {mode === 'login' && (
-            <>
-              <button type="button" className="link" onClick={() => setMode('signup')}>Create an account</button>
-              {'  |  '}
-              <button type="button" className="link" onClick={() => setMode('forgot')}>Forgot password</button>
-            </>
-          )}
-          {mode === 'code' && (
-            <>
-              <button type="button" className="link" onClick={() => { setBackup(!backup); setField('code', ''); }}>
-                {backup ? 'Use the authenticator app' : 'Use a backup code'}
-              </button>
-              {'  |  '}
-            </>
-          )}
-          {mode !== 'login' && <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>}
-        </p>
-      </form>
-    </main>
+        </form>
+      </main>
     </div>
   );
 }

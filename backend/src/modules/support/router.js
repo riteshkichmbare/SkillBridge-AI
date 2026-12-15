@@ -1,14 +1,14 @@
 /** The support chat: short answers about using the app. Nothing is saved, and it cannot see or change any account. */
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { validate } from '../../core/errors.js'
 import { generate } from '../../core/llm.js'
+import { limitPerUser } from '../../core/requests.js'
 import { removeContactDetails } from '../resumes/text.js'
 import { HELP } from './help.js'
 
-export const QUESTIONS = 10
+const QUESTIONS = 10
 const MAX_QUESTION = 500
 const MAX_ANSWER = 800
 // The last three questions and answers, so "how do I do that?" makes sense.
@@ -57,12 +57,7 @@ export function supportRouter() {
   const router = Router()
 
   // The chat shares the AI's free limits with the rest of the app.
-  const limitQuestions = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: QUESTIONS,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: `You have asked ${QUESTIONS} questions. Please try again in 15 minutes, or email us.` },
-  })
+  const limitQuestions = limitPerUser(QUESTIONS, `You have asked ${QUESTIONS} questions. Please try again in 15 minutes, or email us.`)
 
   router.post('/support/ask', requireUser, limitQuestions, async (req, res) => {
     const { question, history } = validate(AskBody, req.body)

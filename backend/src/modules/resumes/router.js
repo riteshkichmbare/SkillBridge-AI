@@ -3,13 +3,13 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import multer from 'multer'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser, toId } from '../../core/requests.js'
 import { skillRows } from '../skills/service.js'
 import { CATEGORIES, MAX_LINE_LENGTH, MAX_LINES, MAX_SKILLS, parseResume } from './extract.js'
 import { fileType, readResume, removePersonalDetails } from './text.js'
@@ -74,9 +74,7 @@ const toJson = ({ id, fileName, confirmed, createdAt, parsedContent }) => ({
 
 /** The resume in the address, if it belongs to this user. */
 async function findOwnResume(req) {
-  const id = Number(req.params.resumeId)
-  const valid = Number.isInteger(id) && id > 0 && id < 2 ** 31
-  const resume = valid && (await db.resume.findFirst({ where: { id, userId: req.user.id } }))
+  const resume = await db.resume.findFirst({ where: { id: toId(req.params.resumeId), userId: req.user.id } })
   if (!resume) throw new HttpError(404, 'Resume not found.')
   return resume
 }
@@ -85,12 +83,7 @@ export function resumesRouter() {
   const router = Router()
 
   // Every upload uses AI tokens, which are limited.
-  const limitUploads = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many uploads. Please try again in 15 minutes.' },
-  })
+  const limitUploads = limitPerUser(10, 'Too many uploads. Please try again in 15 minutes.')
 
   router.get('/resumes', requireUser, async (req, res) => {
     const resumes = await db.resume.findMany({

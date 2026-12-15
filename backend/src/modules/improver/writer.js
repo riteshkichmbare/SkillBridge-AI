@@ -11,7 +11,7 @@ import { removeContactDetails } from '../resumes/text.js'
 const MAX_LINES = 30
 const MAX_LINE = 400
 const MAX_JOB_TEXT = 6000
-export const MAX_SUGGESTIONS = 8
+const MAX_SUGGESTIONS = 8
 
 const HONEST = `Never invent facts. Use only what the resume says: no new numbers, employers, tools, users,
 awards, dates or results. Do not claim any skill or tool that the resume does not list, even when the job

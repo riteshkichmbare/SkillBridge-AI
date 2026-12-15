@@ -4,7 +4,7 @@ import { improverModel } from '../../models/improverModel';
 import Icon from '../components/Icon';
 import PrintButton from '../components/PrintButton';
 import ScoreRing from '../components/ScoreRing';
-import { Empty, Err, PageHeader, Progress } from '../components/ui';
+import { Empty, Err, PageHeader, Progress, ScoreParts } from '../components/ui';
 
 const SECTION_NAMES = { experience: 'Experience', projects: 'Projects' };
 
@@ -91,15 +91,7 @@ function AtsCheck({ c }) {
         <p className="mute">Many companies use an applicant tracking system (ATS) that reads resumes before a person does. It looks for clear sections, the job's keywords and strong lines.</p>
         <div className="strength-body">
           <div className="strength-ring"><ScoreRing percent={percent} label="ATS score" /></div>
-          <ul className="strength-parts">
-            {parts.map(p => (
-              <li key={p.label}>
-                <span>{p.label}</span>
-                <span className="strength-bar" aria-hidden="true"><i style={{ width: `${(p.got / p.max) * 100}%` }} /></span>
-                <span className="num ta-right">{p.got}<span className="mute">/{p.max}</span></span>
-              </li>
-            ))}
-          </ul>
+          <ScoreParts parts={parts} />
         </div>
       </section>
 

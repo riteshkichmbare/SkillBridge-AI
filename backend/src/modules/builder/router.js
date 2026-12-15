@@ -1,11 +1,11 @@
 /** The resume builder: write a resume in the app, download it, and use it for Job match. */
 import { createHash, randomUUID } from 'node:crypto'
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerUser, toId } from '../../core/requests.js'
 import { skillRows } from '../skills/service.js'
 import { ACCENTS, Content, points, startContent, TEMPLATES, toParsed } from './content.js'
 import { improvePoints, writeSummary } from './writer.js'
@@ -47,10 +47,8 @@ const toJson = ({ id, name, template, accent, content, updatedAt }) => ({
 })
 
 /** The draft with this id, if it belongs to this user. */
-async function findOwnDraft(userId, value) {
-  const id = Number(value)
-  const valid = Number.isInteger(id) && id > 0 && id < 2 ** 31
-  const draft = valid && (await db.resumeDraft.findFirst({ where: { id, userId } }))
+async function findOwnDraft(userId, id) {
+  const draft = await db.resumeDraft.findFirst({ where: { id: toId(id), userId } })
   if (!draft) throw new HttpError(404, 'Resume not found.')
   return draft
 }
@@ -66,12 +64,7 @@ export function builderRouter() {
   const router = Router()
 
   // Every request uses AI tokens, which are limited.
-  const limitWriting = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyGenerator: (req) => String(req.user.id),
-    message: { detail: 'Too many requests. Please try again in 15 minutes.' },
-  })
+  const limitWriting = limitPerUser(20, 'Too many requests. Please try again in 15 minutes.')
 
   router.get('/resume-drafts', requireUser, async (req, res) => {
     const drafts = await db.resumeDraft.findMany({

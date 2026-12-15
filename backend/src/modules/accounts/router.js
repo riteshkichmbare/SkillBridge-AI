@@ -2,7 +2,6 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { isAPIError } from 'better-auth/api'
 import { auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
@@ -10,6 +9,7 @@ import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { limitPerVisitor } from '../../core/requests.js'
 
 const CHECK_EMAIL = 'We sent a link to your email. Open it to confirm your email and log in.'
 
@@ -163,19 +163,12 @@ export function accountsRouter() {
   const router = Router()
 
   // Slows down password guessing: 10 failed tries per address every 15 minutes.
-  const limitFailures = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
+  const limitFailures = limitPerVisitor(10, 'Too many attempts. Please try again in 15 minutes.', {
     skipSuccessfulRequests: true,
-    message: { detail: 'Too many attempts. Please try again in 15 minutes.' },
   })
 
   // Stops someone flooding an inbox with reset emails.
-  const limitResetEmails = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 5,
-    message: { detail: 'Too many requests. Please try again in 15 minutes.' },
-  })
+  const limitResetEmails = limitPerVisitor(5, 'Too many requests. Please try again in 15 minutes.')
 
   router.post('/auth/signup', limitFailures, async (req, res) => {
     const { email, password } = validate(SignupBody, req.body)
