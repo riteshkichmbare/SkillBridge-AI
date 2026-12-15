@@ -32,6 +32,7 @@ export const realApi = {
   addTopics: b => http('POST', '/roadmaps/topics', b), dashboard: () => http('GET', '/dashboard'),
   videos: (rid, iid) => http('GET', `/roadmaps/${rid}/items/${iid}/videos`),
   game: (rid, iid) => http('POST', `/roadmaps/${rid}/items/${iid}/game`),
+  askSupport: (question, history) => http('POST', '/support/ask', { question, history }),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
   notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

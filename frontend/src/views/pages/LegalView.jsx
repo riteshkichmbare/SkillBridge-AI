@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Icon from '../components/Icon';
 
-const UPDATED = '10 December 2026';
+const UPDATED = '15 December 2026';
 
 // The team's support email, shown in the footer and on the Terms and Privacy pages. Empty hides the contact links.
 export const SUPPORT_EMAIL = 'skillbridgeai821@gmail.com';
@@ -60,11 +60,13 @@ const PRIVACY = [
   </>],
   ['How AI is used', <>
     <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed.</p>
+    <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],
   ['Other services', <>
     <ul>
       <li><b>Job search:</b> the role you type is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
+      <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
       <li><b>Google and GitHub:</b> only if you choose to log in with them.</li>
       <li><b>Email:</b> to send confirmation and password reset links.</li>
     </ul>

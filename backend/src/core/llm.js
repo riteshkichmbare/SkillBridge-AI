@@ -31,7 +31,7 @@ const openRouter = {
 }
 
 /**
- * Every model has its own free limit, so each task starts with a different one (see TASKS).
+ * Every model has its own free limit, so each big task starts with a different one (see TASKS).
  * Less hidden "thinking" (`reasoning_effort`) saves tokens.
  */
 export const models = [
@@ -70,6 +70,8 @@ export const TASKS = {
   interview: 'gemini',
   improve: 'cloudflare',
   game: 'openrouter',
+  // Shares its model with `resume`: its answers are short, and smaller models answered worse.
+  support: 'gpt-120b',
 }
 
 export function modelsFor(task, available = models) {

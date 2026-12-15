@@ -114,6 +114,7 @@ export const mockApi = {
     const items = gaps.map((g, i) => ({ id: ++db.id, week: Math.floor(i / 2) + 1, topic: g.skill, hours: Math.min(hours, per * 2), task: `Build a small project that uses ${g.skill}`, resource: RES[g.skill] || null, done: false }));
     const rm = { id: ++db.id, match_id, title: m.title, hours: +hours, created: new Date().toISOString().slice(0, 10), target: target_date, note: items.length > 8 ? 'Not everything fits before your target date; the highest-ranked gaps are covered first.' : '', items }; db.roadmaps.unshift(rm); return rm; },
   getRoadmaps: async () => [...db.roadmaps],
+  askSupport: async question => { await wait(700); db.asked = (db.asked || 0) + 1; return { answer: `This is a sample answer to "${question}". With the backend running, the AI answers here in a few short sentences.`, left: Math.max(0, 10 - db.asked) }; },
   // Sample cards: the real ones come from YouTube with thumbnails, when YOUTUBE_API_KEY is set.
   videos: async (rid, iid) => { await wait(500); const topic = db.roadmaps.find(r => r.id === rid).items.find(i => i.id === iid).topic;
     return { search: `https://www.youtube.com/results?search_query=${encodeURIComponent(topic + ' full course for beginners')}`,

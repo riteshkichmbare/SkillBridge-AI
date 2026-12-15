@@ -6,6 +6,7 @@ import Logo from './Logo';
 import NotificationBell from './NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import SiteFooter from './SiteFooter';
+import SupportChat from './SupportChat';
 import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import Toaster from './Toaster';
@@ -115,7 +116,7 @@ export default function Layout({ page, go, onLogout, user, children }) {
         </ErrorBoundary>
       </main>
       <SiteFooter user open={openFromFooter} onSearch={search} onLegal={goTo} />
-      <button className="fab no-print" aria-label="Open quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="spark" size={22} /></button>
+      <SupportChat />
       <CommandBar open={jump} setOpen={setJump} commands={commands} />
       <Toaster />
     </div>

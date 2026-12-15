@@ -1433,3 +1433,59 @@ test('a private or unknown public page says so', async () => {
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByRole('link', { name: 'Go to CareerPilot' }).getAttribute('href')).toBe('/');
 });
+
+/** Opens the support chat of a logged-in user. */
+async function openSupport(ask) {
+  const sent = renderApp({ ...loggedIn, 'POST /api/support/ask': ask });
+  fireEvent.click(await screen.findByRole('button', { name: 'Support' }));
+  return sent;
+}
+
+test('support chat: asks, answers, shows the questions left and reads the answer aloud', async () => {
+  const synth = { speak: vi.fn(), cancel: vi.fn() };
+  vi.stubGlobal('speechSynthesis', synth);
+  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(text) { this.text = text; } });
+  const sent = await openSupport(ok({ answer: 'Open the Resumes page.', left: 9 }));
+  type('Your question', 'How do I start?');
+  fireEvent.keyDown(screen.getByLabelText('Your question'), { key: 'Enter' });
+  await screen.findByText(/Open the Resumes page\./);
+  screen.getByText('9 of 10 questions left');
+  expect(sent('POST /api/support/ask')).toEqual({ question: 'How do I start?', history: [] });
+  expect(screen.getByLabelText('Your question').value).toBe('');
+
+  click('Read aloud');
+  expect(synth.speak.mock.calls[0][0].text).toBe('Open the Resumes page.');
+  click('Stop');
+  click('Read aloud');
+  act(() => synth.speak.mock.calls[1][0].onend());
+  screen.getByRole('button', { name: 'Read aloud' });
+});
+
+test('support chat: the mic writes the question in the box, to check before sending', async () => {
+  let mic;
+  vi.stubGlobal('SpeechRecognition', class { constructor() { mic = this; this.start = vi.fn(); this.abort = vi.fn(); } });
+  await openSupport(ok({ answer: 'Yes.', left: 9 }));
+  click('Speak your question');
+  expect(mic.start).toHaveBeenCalled();
+  act(() => mic.onresult({ results: [[{ transcript: 'is it' }], [{ transcript: ' free' }]] }));
+  act(() => mic.onend());
+  expect(screen.getByLabelText('Your question').value).toBe('is it free');
+  screen.getByRole('button', { name: 'Speak your question' });
+
+  click('Speak your question');
+  act(() => { mic.onerror({ error: 'not-allowed' }); mic.onend(); });
+  expect(screen.getByRole('alert').textContent).toContain('The microphone is blocked');
+  click('Speak your question');
+  click('Close support');
+  expect(mic.abort).toHaveBeenCalled();
+});
+
+test('support chat: without a mic it says so, and a refused question stays in the box', async () => {
+  await openSupport(fail(429, 'You have asked 10 questions. Please try again in 15 minutes, or email us.'));
+  click('Speak your question');
+  expect(screen.getByRole('alert').textContent).toContain('This browser cannot listen');
+  type('Your question', 'One more?');
+  click('Send');
+  await screen.findByText(/You have asked 10 questions/);
+  expect(screen.getByLabelText('Your question').value).toBe('One more?');
+});
