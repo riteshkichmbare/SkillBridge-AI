@@ -162,8 +162,8 @@ test('with 2FA on, asks for the authenticator code or a backup code after the pa
   expect(sent('POST /api/auth/two-factor/verify-backup-code')).toEqual({ code: 'abcde-12345' });
 });
 
-test('shows Google and GitHub buttons only when the server has them', async () => {
-  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+test('shows the Google button only when the server has it, and never GitHub', async () => {
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true }) });
   await openLogin();
   await screen.findByRole('button', { name: 'Continue with Google' });
   expect(screen.queryByRole('button', { name: 'Continue with GitHub' })).toBeNull();
@@ -176,9 +176,9 @@ test('explains a broken confirmation link', async () => {
   expect(window.location.search).toBe('');
 });
 
-test('explains a Google or GitHub login that took too long or was opened twice', async () => {
+test('explains a Google login that took too long or was opened twice', async () => {
   window.history.replaceState(null, '', '/login?error=state_mismatch');
-  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true }) });
   await screen.findByRole('heading', { level: 2, name: 'Log in' });
   expect((await screen.findByRole('alert')).textContent).toMatch('That login took too long or was opened twice.');
   expect(window.location.search).toBe('');
@@ -708,7 +708,7 @@ test('shows the Terms and Privacy Policy to visitors, from the home page and the
 
   click('Sign up');
   await screen.findByRole('heading', { name: 'Create account' });
-  screen.getByText(/By signing up, or continuing with Google or GitHub, you agree to the/);
+  screen.getByText(/By signing up, or continuing with Google, you agree to the/);
   click('Privacy Policy');
   await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
   click('← Back');

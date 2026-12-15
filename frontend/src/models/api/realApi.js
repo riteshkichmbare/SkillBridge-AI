@@ -6,7 +6,7 @@ export const realApi = {
   forgot: e => http('POST', '/auth/forgot-password', { email: e }),
   resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
   providers: () => http('GET', '/auth/providers'),
-  // Better Auth sends the browser to Google or GitHub, which send it back to the app.
+  // Better Auth sends the browser to Google, which sends it back to the app.
   socialLogin: provider => http('POST', '/auth/sign-in/social', { provider, callbackURL: '/', errorCallbackURL: '/', disableRedirect: true }),
   verifyCode: code => http('POST', '/auth/two-factor/verify-totp', { code }),
   verifyBackupCode: code => http('POST', '/auth/two-factor/verify-backup-code', { code }),

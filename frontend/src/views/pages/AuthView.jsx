@@ -1,5 +1,5 @@
 import { useAuthController } from '../../controllers/useAuthController';
-import Icon, { GitHubMark, GoogleMark } from '../components/Icon';
+import Icon, { GoogleMark } from '../components/Icon';
 import Logo from '../components/Logo';
 import { Err, Field, PasswordField, Progress } from '../components/ui';
 
@@ -11,11 +11,11 @@ const PERKS = [
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification' };
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify' };
 
-/* Auth (S1–S3), with 2FA and Google/GitHub login */
+/* Auth (S1–S3), with 2FA and Google login */
 export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
   const { mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin } =
     useAuthController({ onIn, initialMode });
-  const social = (mode === 'login' || mode === 'signup') && (providers.google || providers.github);
+  const social = (mode === 'login' || mode === 'signup') && providers.google;
 
   return (
     <div className="auth-split">
@@ -61,7 +61,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
           <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
           {mode === 'signup' && (
             <p className="agree small mute">
-              By signing up, or continuing with Google or GitHub, you agree to the{' '}
+              By signing up, or continuing with Google, you agree to the{' '}
               <button type="button" className="link" onClick={() => onLegal('terms')}>Terms and Conditions</button> and the{' '}
               <button type="button" className="link" onClick={() => onLegal('privacy')}>Privacy Policy</button>.
             </p>
@@ -70,8 +70,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
             <>
               <p className="or"><span>or</span></p>
               <div className="social">
-                {providers.google && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('google')}><GoogleMark />Continue with Google</button>}
-                {providers.github && <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('github')}><GitHubMark />Continue with GitHub</button>}
+                <button type="button" className="btn social-btn" disabled={busy} onClick={() => socialLogin('google')}><GoogleMark />Continue with Google</button>
               </div>
             </>
           )}

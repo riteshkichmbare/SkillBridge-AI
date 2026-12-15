@@ -17,7 +17,7 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
 - **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
-- **Accounts:** email confirmation, two-step verification, Google and GitHub login, and account deletion.
+- **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
 
 ## Run with Docker
 
@@ -87,11 +87,11 @@ The first run takes longer because it downloads MySQL.
 - Logins are run by [Better Auth](https://better-auth.com), set up in `backend/src/core/auth.js`.
   The accounts module keeps the app's own addresses (`/api/auth/signup`, `/login`, `/logout`, `/me`,
   `/forgot-password`, `/reset-password`), and Better Auth answers the rest of `/api/auth`
-  (two-step verification, Google and GitHub, email links).
+  (two-step verification, Google login, email links).
 - `BETTER_AUTH_SECRET` in `.env` must be set and must never change: it encrypts the 2FA secrets.
 - New accounts must confirm their email before logging in.
 - Two-step verification works with any authenticator app (turned on in Settings), with 10 backup codes.
-- "Continue with Google/GitHub" appears once their keys are in `.env` (see `.env.example`).
+- "Continue with Google" appears once its keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
   Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the

@@ -31,7 +31,7 @@ export const PROFILE_SECTIONS = [
 
 const KEYS = PROFILE_SECTIONS.flatMap(s => s.fields.map(([key]) => key));
 
-const LOGIN_NAMES = { email: 'Email and password', google: 'Google', github: 'GitHub' };
+const LOGIN_NAMES = { email: 'Email and password', google: 'Google' };
 
 export const profileModel = {
   /** { user, details, account } for the profile page. */
@@ -67,7 +67,7 @@ export const profileModel = {
   },
 
   /** "Email and password, Google". */
-  loginNames: logins => logins.map(l => LOGIN_NAMES[l] || l).join(', '),
+  loginNames: logins => logins.map(l => LOGIN_NAMES[l]).filter(Boolean).join(', '),
 
   /** A link shown without https:// and a slash at the end: "github.com/asha". */
   shortLink: url => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),

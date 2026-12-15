@@ -19,15 +19,15 @@ function sixDigits(code) {
   return digits;
 }
 
-// Better Auth sends the browser back with ?error=... when an email link or Google/GitHub login fails.
+// Better Auth sends the browser back with ?error=... when an email link or Google login fails.
 export function takeLoginError() {
   const params = new URLSearchParams(window.location.search);
   const error = params.get('error');
   if (!error) return '';
   window.history.replaceState(null, '', window.location.pathname);
   if (/token/i.test(error)) return 'This confirmation link is not valid or has expired. Log in to get a new one.';
-  // Google or GitHub sent the browser back with a one-time code that was already used or too old.
-  if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" or "Continue with GitHub" again.';
+  // Google sent the browser back with a one-time code that was already used or too old.
+  if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" again.';
   return 'Could not log in with that account. Please try again.';
 }
 
@@ -51,8 +51,8 @@ export const authModel = {
     return (await api.me()).user;
   },
 
-  // Which "Continue with ..." buttons to show.
-  providers: () => api.providers().catch(() => ({ google: false, github: false })),
+  // Whether to show the "Continue with Google" button.
+  providers: () => api.providers().catch(() => ({ google: false })),
 
   async socialLogin(provider) {
     const { url } = await api.socialLogin(provider);

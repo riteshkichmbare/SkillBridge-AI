@@ -7,7 +7,7 @@ SkillSetu is a free website for students and freshers. It compares a resume with
 Usual order: upload a resume, match a job, build a roadmap, take practice tests.
 
 ACCOUNT AND LOGIN
-- Sign up with an email and a password of at least 8 characters. Google or GitHub login also works where its button is shown.
+- Sign up with an email and a password of at least 8 characters. Google login also works where its button is shown.
 - After signing up, open the link in the confirmation email. It works for 1 hour. No email? Check the spam folder, or try to log in: that sends a new link.
 - Forgot or want to change the password: on the login page choose "Forgot password". The emailed link works once, for 30 minutes. To get there when logged in, log out first.
 - After 10 wrong passwords, wait 15 minutes.

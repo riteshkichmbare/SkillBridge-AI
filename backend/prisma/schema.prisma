@@ -16,7 +16,7 @@ model User {
   /// Better Auth needs a name. Email sign-up uses the part of the email before the @.
   name             String   @default("") @db.VarChar(200)
   emailVerified    Boolean  @default(false) @map("email_verified")
-  /// The profile picture from Google or GitHub.
+  /// The profile picture from Google.
   image            String?  @db.Text
   twoFactorEnabled Boolean? @default(false) @map("two_factor_enabled")
   targetRole       String?  @map("target_role") @db.VarChar(200)
@@ -87,7 +87,7 @@ model Session {
   @@map("sessions")
 }
 
-/// A way to log in: "credential" (email and password, with the password hash), "google" or "github".
+/// A way to log in: "credential" (email and password, with the password hash), or "google".
 model Account {
   id                    Int       @id @default(autoincrement())
   accountId             String    @map("account_id") @db.VarChar(255)

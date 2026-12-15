@@ -11,10 +11,10 @@ let createApp, database, db, app, server
 
 beforeAll(async () => {
   database = await startTestDatabase()
-  // Set before loading the app: the test database, and made-up GitHub keys so the GitHub login exists.
+  // Set before loading the app: the test database, and made-up Google keys so the Google login exists.
   process.env.DATABASE_URL = database.url
-  process.env.GITHUB_CLIENT_ID = 'made-up-id'
-  process.env.GITHUB_CLIENT_SECRET = 'made-up-secret'
+  process.env.GOOGLE_CLIENT_ID = 'made-up-id'
+  process.env.GOOGLE_CLIENT_SECRET = 'made-up-secret'
   ;({ createApp } = await import('../src/app.js'))
   ;({ db } = await import('../src/core/db.js'))
 }, 300_000)
@@ -116,21 +116,21 @@ test('2FA codes cannot be guessed over and over', async () => {
 test.each([
   [true, 1],
   [false, 0],
-])('GitHub opens an existing account only if the email is confirmed there (%s)', async (verified, accounts) => {
+])('Google opens an existing account only if the email is confirmed there (%s)', async (verified, accounts) => {
   await signUp(request.agent(app), 'asha@example.com')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const address = String(input?.url ?? input)
-    if (address.includes('access_token')) return Response.json({ access_token: 'made-up', token_type: 'bearer' })
-    if (address.endsWith('/user/emails')) return Response.json([{ email: 'asha@example.com', primary: true, verified }])
-    return Response.json({ id: 7, login: 'someone', name: 'Someone', email: null })
-  })
+  // What Google would answer: a token that says who logged in.
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const profile = { sub: '7', name: 'Someone', email: 'asha@example.com', email_verified: verified }
+  const idToken = `${part({ alg: 'RS256' })}.${part(profile)}.made-up`
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json({ access_token: 'made-up', token_type: 'bearer', id_token: idToken }))
   const stranger = request.agent(app)
-  const start = await stranger.post('/api/auth/sign-in/social').set('Origin', ORIGIN).send({ provider: 'github', callbackURL: ORIGIN })
+  const start = await stranger.post('/api/auth/sign-in/social').set('Origin', ORIGIN).send({ provider: 'google', callbackURL: ORIGIN })
   const state = new URL(start.body.url).searchParams.get('state')
-  await stranger.get('/api/auth/callback/github').query({ state, code: 'made-up' })
-  expect(await db.account.count({ where: { providerId: 'github' } })).toBe(accounts)
+  await stranger.get('/api/auth/callback/google').query({ state, code: 'made-up' })
+  expect(await db.account.count({ where: { providerId: 'google' } })).toBe(accounts)
   expect(Boolean((await stranger.get('/api/auth/me')).body.user)).toBe(verified)
 })
 

@@ -15,13 +15,10 @@ import { HttpError } from './errors.js'
 const SESSION_DAYS = 7
 const appUrl = new URL(config.appUrl)
 
-/** Google and GitHub buttons only appear once their keys are in .env. */
+/** The Google button only appears once its keys are in .env. */
 const socialProviders = {}
 if (config.googleClientId && config.googleClientSecret) {
   socialProviders.google = { clientId: config.googleClientId, clientSecret: config.googleClientSecret }
-}
-if (config.githubClientId && config.githubClientSecret) {
-  socialProviders.github = { clientId: config.githubClientId, clientSecret: config.githubClientSecret }
 }
 
 /**
@@ -39,7 +36,7 @@ function trustedOrigins(request) {
 
 export const auth = betterAuth({
   appName: 'SkillSetu',
-  // Links in emails and Google/GitHub redirects go to the frontend, which forwards /api here.
+  // Links in emails and Google redirects go to the frontend, which forwards /api here.
   baseURL: config.appUrl,
   basePath: '/api/auth',
   // app.js only lets a few addresses through. This closes the riskiest ones a second time, from the inside.
@@ -48,7 +45,7 @@ export const auth = betterAuth({
   database: prismaAdapter(db, { provider: 'mysql' }),
   trustedOrigins,
   telemetry: { enabled: false },
-  // When a Google or GitHub login fails before Better Auth knows where to send the user (such as a
+  // When a Google login fails before Better Auth knows where to send the user (such as a
   // return link opened twice), go to the app's login form, which explains it, not Better Auth's own page.
   onAPIError: { errorURL: `${config.appUrl}/login` },
   advanced: {
@@ -98,22 +95,22 @@ export const auth = betterAuth({
   },
   socialProviders,
   account: {
-    // Logging in with Google or GitHub joins an existing account with the same email, but only if they say
-    // the email is confirmed. Do not add trustedProviders: it skips that check, so a stranger could add
-    // someone's email to a GitHub account and get into their account here.
+    // Logging in with Google joins an existing account with the same email, but only if Google says the
+    // email is confirmed. Do not add trustedProviders: it skips that check, so a stranger could add
+    // someone's email to a Google account and get into their account here.
     accountLinking: { enabled: true },
   },
   plugins: [
     twoFactor({
       issuer: 'SkillSetu',
-      // People who only log in with Google or GitHub have no password to type.
+      // People who only log in with Google have no password to type.
       allowPasswordless: true,
     }),
   ],
 })
 
-/** Which "Log in with ..." buttons to show. */
-export const loginProviders = () => ({ google: 'google' in socialProviders, github: 'github' in socialProviders })
+/** Whether to show the "Continue with Google" button. */
+export const loginProviders = () => ({ google: 'google' in socialProviders })
 
 const DEFAULT_HOURS = 6
 

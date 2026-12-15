@@ -25,7 +25,6 @@ import { supportRouter } from './modules/support/router.js'
 const BETTER_AUTH_ROUTES = new Set([
   'POST /api/auth/sign-in/social',
   'GET /api/auth/callback/google',
-  'GET /api/auth/callback/github',
   'GET /api/auth/verify-email',
   'POST /api/auth/two-factor/enable',
   'POST /api/auth/two-factor/disable',

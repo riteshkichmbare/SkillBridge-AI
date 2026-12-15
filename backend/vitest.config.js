@@ -21,8 +21,6 @@ export default defineConfig({
       APP_URL: 'http://localhost:5173',
       GOOGLE_CLIENT_ID: '',
       GOOGLE_CLIENT_SECRET: '',
-      GITHUB_CLIENT_ID: '',
-      GITHUB_CLIENT_SECRET: '',
       SMTP_HOST: '',
       SMTP_USER: '',
       SMTP_PASS: '',

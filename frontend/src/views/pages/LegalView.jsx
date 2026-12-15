@@ -52,7 +52,7 @@ const TERMS = [
 const PRIVACY = [
   ['What we collect', <>
     <ul>
-      <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google or GitHub, we receive your email, name and profile picture from them.</li>
+      <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google, we receive your email, name and profile picture from it.</li>
       <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
       <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
@@ -67,7 +67,7 @@ const PRIVACY = [
     <ul>
       <li><b>Job search:</b> the role you type is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
       <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
-      <li><b>Google and GitHub:</b> only if you choose to log in with them.</li>
+      <li><b>Google:</b> only if you choose to log in with it.</li>
       <li><b>Email:</b> to send confirmation and password reset links.</li>
     </ul>
     <p>We do not sell your data, show ads, or share it for marketing.</p>

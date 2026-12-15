@@ -8,7 +8,7 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
   const [form, setForm] = useState({ email: '', password: '', code: '' });
   const [backup, setBackup] = useState(false);
   const [msg, setMsg] = useState('');
-  const [providers, setProviders] = useState({ google: false, github: false });
+  const [providers, setProviders] = useState({ google: false });
   const { busy, err, run, setErr } = useTask();
 
   useEffect(() => {

@@ -27,7 +27,7 @@ export default function TwoFactorCard({ user, setUser }) {
       {step === 'password' && (
         <form onSubmit={e => { e.preventDefault(); submitPassword(); }}>
           <PasswordField
-            label="Your password (leave empty if you only log in with Google or GitHub)"
+            label="Your password (leave empty if you only log in with Google)"
             autoComplete="current-password"
             autoFocus
             value={password}

@@ -147,8 +147,8 @@ test("Better Auth's own sign-in and sign-up addresses are turned off", async () 
   expect((await request(app).post('/api/auth/request-password-reset').send(account)).status).toBe(404)
 })
 
-test('shows Google and GitHub buttons only when they are set up', async () => {
-  expect((await request(app).get('/api/auth/providers')).body).toEqual({ google: false, github: false })
+test('shows the Google button only when it is set up', async () => {
+  expect((await request(app).get('/api/auth/providers')).body).toEqual({ google: false })
 })
 
 test('blocks repeated password guesses', async () => {
