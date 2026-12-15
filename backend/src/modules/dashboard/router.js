@@ -4,7 +4,7 @@
  * Has no tables: calculate everything from the other modules' data.
  */
 import { Router } from 'express'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { matchToJson } from '../matching/service.js'
 import { testTitle } from '../interviews/scoring.js'
@@ -42,7 +42,7 @@ function countProgress(roadmap, now = Date.now()) {
   }
 }
 
-router.get('/dashboard', requireUser, async (req, res) => {
+router.get('/dashboard', requireSeeker, async (req, res) => {
   const userId = req.user.id
   const [resumes, rows, roadmap, interviews] = await Promise.all([
     db.resume.count({ where: { userId } }),

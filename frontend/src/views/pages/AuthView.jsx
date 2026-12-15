@@ -1,21 +1,28 @@
 import { useAuthController } from '../../controllers/useAuthController';
 import Icon, { GitHubMark, GoogleMark } from '../components/Icon';
+import AccountTypes from '../components/AccountTypes';
 import Logo from '../components/Logo';
+import { Err, Field, PasswordField, Progress } from '../components/ui';
 
 const PERKS = [
   ['target', 'See your match score for any job'],
   ['map', 'Get a week-by-week learning plan'],
   ['chat', 'Practise with mock interview tests'],
 ];
-import { Err, Field, PasswordField, Progress } from '../components/ui';
+const RECRUITER_PERKS = [
+  ['briefcase', 'Post jobs and internships for free'],
+  ['target', 'See how well each applicant fits'],
+  ['badge', 'Spot skills verified with a test'],
+];
 
 const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification' };
 const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify' };
 
 /* Auth (S1–S3), with 2FA and Google/GitHub login */
 export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
-  const { mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin } =
+  const { accountType, setAccountType, mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin } =
     useAuthController({ onIn, initialMode });
+  const hiring = mode === 'signup' && accountType === 'recruiter';
   const social = (mode === 'login' || mode === 'signup') && (providers.google || providers.github);
 
   return (
@@ -23,13 +30,13 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
       <aside className="auth-brand" aria-hidden="true">
         <div className="auth-brand-in">
           <span className="auth-brand-name"><Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b></span>
-          <p className="auth-quote">Build skills.<br />Unlock opportunities.</p>
-          <ul>{PERKS.map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
+          <p className="auth-quote">{hiring ? <>Find people<br />by their skills.</> : <>Build skills.<br />Unlock opportunities.</>}</p>
+          <ul>{(hiring ? RECRUITER_PERKS : PERKS).map(([icon, text]) => <li key={text}><span><Icon name={icon} size={18} /></span>{text}</li>)}</ul>
         </div>
       </aside>
     <main className="auth">
       <h1><button type="button" className="auth-home" onClick={onBack} aria-label="SkillSetu home" title="Home"><Logo /></button></h1>
-      <p className="mute">See how your resume fits a job, and what to learn next.</p>
+      <p className="mute">{hiring ? 'Post a job and see how well each applicant fits it.' : 'See how your resume fits a job, and what to learn next.'}</p>
       <form className="card auth-card" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h2>{TITLES[mode]}</h2>
         {mode === 'code' ? (
@@ -49,7 +56,8 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
           </>
         ) : (
           <>
-            <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
+            {mode === 'signup' && <AccountTypes value={accountType} onChange={setAccountType} />}
+            <Field label={hiring ? 'Work email' : 'Email'} type="email" autoComplete="email" required value={form.email} onChange={e => setField('email', e.target.value)} />
             {mode !== 'forgot' && (
               <PasswordField label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={form.password} onChange={e => setField('password', e.target.value)} />
             )}

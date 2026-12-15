@@ -7,7 +7,10 @@ import { db } from '../../core/db.js'
 import { sendEmailLater } from '../../core/email.js'
 
 /** The pages a notification can open. They have the same address in the frontend (models/routes.js). */
-export const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile']
+export const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications', 'postings']
+
+/** A page, or one saved item on it, like "postings/4". */
+const isLink = (link) => LINKS.includes(String(link).replace(/\/\d+$/, ''))
 
 /**
  * Saves a notification and emails it if the user turned that on.
@@ -18,7 +21,7 @@ export async function notify(userId, { kind, key, title, body, link = null }) {
   let notification
   try {
     notification = await db.notification.create({
-      data: { userId, kind, dedupeKey: `${kind}:${key}`, title, body, link: LINKS.includes(link) ? link : null },
+      data: { userId, kind, dedupeKey: `${kind}:${key}`, title, body, link: isLink(link) ? link : null },
     })
   } catch (error) {
     if (error.code === 'P2002') return null

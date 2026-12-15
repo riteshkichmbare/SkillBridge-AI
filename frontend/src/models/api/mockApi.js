@@ -1,4 +1,6 @@
 // In-memory mock backend (same shapes as the agreed API).
+import { createMockHiring } from './mockHiring';
+
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], drafts: [], iv: 0, id: 100, byEmail: false,
   // A sample, so the bell has something to show in mock mode.
@@ -59,9 +61,12 @@ function score(resume, skills) {
 }
 
 export const mockApi = {
+  // In mock mode, an email that starts with "hr" opens the Recruiter portal.
+  ...createMockHiring({ db, score, wait }),
   me: async () => ({ user: null }), resetPassword: async () => wait(300),
-  signup: async (email) => { await wait(300); const u = { id: 1, email, preferences: { role: '', hours: 6 } }; db.users[email] = u; return { user: u }; },
-  login: async (email) => { await wait(300); return { user: db.users[email] || { id: 1, email, preferences: { role: '', hours: 6 } } }; },
+  signup: async (email, password, accountType = 'seeker') => { await wait(300); const u = { id: 1, email, accountType, preferences: { role: '', hours: 6 } }; db.users[email] = u; return { user: u }; },
+  login: async (email) => { await wait(300); return { user: db.users[email] ||= { id: 1, email, accountType: /^hr/.test(email) ? 'recruiter' : /^new/.test(email) ? null : 'seeker', preferences: { role: '', hours: 6 } } }; },
+  chooseType: async accountType => { await wait(200); const u = Object.values(db.users)[0]; u.accountType = accountType; return { user: { ...u } }; },
   providers: async () => ({ google: false, github: false }), socialLogin: async () => ({ url: '/' }),
   verifyCode: async () => wait(300), verifyBackupCode: async () => wait(300), disableTwoFactor: async () => wait(300),
   enableTwoFactor: async () => { await wait(300); return { totpURI: 'otpauth://totp/SkillSetu:demo?secret=JBSWY3DPEHPK3PXP&issuer=SkillSetu', backupCodes: ['demo1-code1', 'demo2-code2'] }; },

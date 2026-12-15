@@ -47,7 +47,7 @@ export default function InterviewView({ match, go }) {
         ) : (
           <Empty icon="target" title="No job chosen yet">
             <p>Run a job match first so the questions fit a real job.</p>
-            <button className="btn" onClick={() => go('match')}>Go to job match</button>
+            <button className="btn" onClick={() => go('openings')}>Go to Jobs</button>
           </Empty>
         )}
         <Err m={c.err} />

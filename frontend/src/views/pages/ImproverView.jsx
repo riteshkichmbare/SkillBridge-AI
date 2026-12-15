@@ -31,7 +31,7 @@ export default function ImproverView({ match, go, user }) {
         <div className="card">
           <Empty icon="target" title="Choose a job first">
             <p>The improver works on one job: match your resume with it first.</p>
-            <button className="btn" onClick={() => go('match')}>Match my resume with a job</button>
+            <button className="btn" onClick={() => go('openings')}>Match my resume with a job</button>
           </Empty>
         </div>
       </>
@@ -54,7 +54,7 @@ export default function ImproverView({ match, go, user }) {
       </PageHeader>
       {c.job && c.resume && (
         <p className="lede-small no-print">
-          For <b>{c.job.title}</b>, with <b>{c.resume.filename}</b>. <button className="link" onClick={() => go('match')}>Use another job</button>
+          For <b>{c.job.title}</b>, with <b>{c.resume.filename}</b>. <button className="link" onClick={() => go('openings')}>Use another job</button>
         </p>
       )}
       <Err m={c.loading.err} />

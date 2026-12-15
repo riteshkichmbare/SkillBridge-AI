@@ -14,17 +14,28 @@ import Toaster from './Toaster';
 const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['resumes', 'Resumes', 'resume'],
-  ['match', 'Job match', 'target'],
+  ['openings', 'Jobs', 'briefcase'],
   ['roadmap', 'Roadmap', 'map'],
   ['interview', 'Interview', 'chat'],
   ['results', 'Results', 'trophy'],
 ];
+const RECRUITER_NAV = [
+  ['dashboard', 'Dashboard', 'dashboard'],
+  ['postings', 'My jobs', 'briefcase'],
+  ['postjob', 'Post a job', 'plus'],
+  ['company', 'Company', 'building'],
+];
+// Pages without their own place in the menu light up the section they belong to.
+const PARENT = { applications: 'openings', match: 'openings', applicants: 'postings' };
 
 /* The top bar of a logged-in user: the app's name, the sections, quick jump and the profile menu. */
-export default function Layout({ page, go, onLogout, user, children }) {
+export default function Layout({ page, openId = null, go, onLogout, user, children }) {
+  const recruiter = user?.accountType === 'recruiter';
+  const nav = recruiter ? RECRUITER_NAV : NAV;
+  const section = PARENT[page] || page;
   const [open, setOpen] = useState(false);
   const [jump, setJump] = useState(false);
-  // Changes when the footer starts a job search, so the Job match page opens fresh even if it is already open.
+  // Changes when the footer starts a job search, so the Jobs page opens fresh even if it is already open.
   const [visit, setVisit] = useState(0);
   // After opening another page, keyboard and screen reader users start at its heading,
   // and hear its name, instead of being left on the menu button they pressed.
@@ -40,16 +51,18 @@ export default function Layout({ page, go, onLogout, user, children }) {
     if (!opened.current) { opened.current = true; return; }
     const timer = setTimeout(focusPage);
     return () => clearTimeout(timer);
-  }, [page, visit]);
+  }, [page, openId, visit]);
 
-  const goTo = key => {
+  // A notification can link to one item, like "postings/4".
+  const goTo = link => {
+    const [key, id] = link.split('/');
     setOpen(false);
-    go(key);
+    go(key, id ? Number(id) : null);
   };
   const search = role => {
     jobSearchModel.setPending(role);
     setVisit(v => v + 1);
-    goTo('match');
+    goTo('openings');
   };
 
   // From the bell: "New jobs for you" searches for the user's target role; the rest open their page.
@@ -61,9 +74,13 @@ export default function Layout({ page, go, onLogout, user, children }) {
 
   // Quick jump lists the pages only. Profile, Settings and Log out are in the profile menu.
   const commands = [
-    ...NAV.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
+    ...nav.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
+    ...(recruiter ? [] : [
+    { label: 'Match a job you found', icon: 'target', hint: page === 'match' ? 'You are here' : '', run: () => goTo('match') },
+    { label: 'Go to My applications', icon: 'briefcase', hint: page === 'applications' ? 'You are here' : '', run: () => goTo('applications') },
     { label: 'Go to Resume builder', icon: 'resume', hint: page === 'builder' ? 'You are here' : '', run: () => goTo('builder') },
     { label: 'Go to Resume improver', icon: 'pen', hint: page === 'improve' ? 'You are here' : '', run: () => goTo('improve') },
+    ]),
   ];
 
   return (
@@ -75,15 +92,15 @@ export default function Layout({ page, go, onLogout, user, children }) {
             <Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b>
           </button>
           <nav id="main-menu" aria-label="Main" className={open ? 'open' : ''}>
-            {NAV.map(([key, label, icon]) => (
-              <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => goTo(key)}>
+            {nav.map(([key, label, icon]) => (
+              <button key={key} aria-current={section === key ? 'page' : undefined} onClick={() => goTo(key)}>
                 <Icon name={icon} size={17} />{label}
               </button>
             ))}
           </nav>
           <div className="mast-tools">
             <button className="tool-btn jump-btn" aria-label="Quick jump" title="Quick jump (Ctrl+K)" onClick={() => setJump(true)}><Icon name="search" size={18} /></button>
-            <NotificationBell onOpen={openNotification} onSettings={() => goTo('settings')} />
+            <NotificationBell recruiter={recruiter} onOpen={openNotification} onSettings={() => goTo('settings')} />
             <ProfileMenu user={user} page={page} onGo={goTo} onLogout={onLogout} />
             <button className="topnav-menu" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>
               Menu <Icon name={open ? 'x' : 'menu'} size={18} />
@@ -102,16 +119,16 @@ export default function Layout({ page, go, onLogout, user, children }) {
         <ErrorBoundary fallback={({ error, reset }) => (
           <CrashMessage error={error} text="This page stopped working. Your saved work is safe. Try again, or open another page.">
             <button className="btn" onClick={reset}><Icon name="retry" size={18} />Try again</button>
-            <button className="btn ghost" onClick={() => goTo(page === 'dashboard' ? 'resumes' : 'dashboard')}>
-              <Icon name={page === 'dashboard' ? 'resume' : 'dashboard'} size={18} />Go to {page === 'dashboard' ? 'Resumes' : 'Dashboard'}
+            <button className="btn ghost" onClick={() => goTo(page === 'dashboard' ? nav[1][0] : 'dashboard')}>
+              <Icon name={page === 'dashboard' ? nav[1][2] : 'dashboard'} size={18} />Go to {page === 'dashboard' ? nav[1][1] : 'Dashboard'}
             </button>
           </CrashMessage>
         )}>
           {children}
         </ErrorBoundary>
       </main>
-      <SiteFooter user open={goTo} onSearch={search} onLegal={goTo} />
-      <SupportChat />
+      <SiteFooter user recruiter={recruiter} open={goTo} onSearch={search} onLegal={goTo} />
+      <SupportChat recruiter={recruiter} />
       <CommandBar open={jump} setOpen={setJump} commands={commands} />
       <Toaster />
     </div>

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
+import { findOrCreateSkillIds } from '../skills/service.js'
 
 /** An id from an address or a body. */
 export const Id = z.coerce.number().int().positive().max(2 ** 31 - 1)
@@ -27,3 +28,28 @@ export async function findOwnMatch(userId, matchId) {
   if (!match) throw new HttpError(404, 'Match not found.')
   return match
 }
+
+/** Rows for the job_skills and job_post_skills tables. If two names mean the same skill, "required" wins. */
+export async function toJobSkills(skills) {
+  const ids = await findOrCreateSkillIds(skills)
+  const required = new Map()
+  skills.forEach(({ importance }, i) => {
+    required.set(ids[i], required.get(ids[i]) || importance === 'required')
+  })
+  return [...required].map(([skillId, isRequired]) => ({ skillId, required: isRequired }))
+}
+
+/** Loads a job with its skills, the required ones first. */
+export const withSkills = {
+  skills: {
+    include: { skill: true },
+    orderBy: [{ required: 'desc' }, { skill: { name: 'asc' } }],
+  },
+}
+
+/** The skills of such a job, as `{ name, importance }`. */
+export const listSkills = (job) =>
+  job.skills.map(({ skill, required }) => ({
+    name: skill.name,
+    importance: required ? 'required' : 'preferred',
+  }))

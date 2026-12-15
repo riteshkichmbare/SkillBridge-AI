@@ -5,7 +5,7 @@ import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { isAPIError } from 'better-auth/api'
-import { auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
+import { ACCOUNT_TYPES, auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
@@ -56,7 +56,14 @@ const newPassword = z
   .min(8, 'Use at least 8 characters for the password.')
   .max(128, 'Use at most 128 characters for the password.')
 
-const SignupBody = z.object({ email, password: newPassword }, 'Enter your email and password.')
+const accountType = z.enum(ACCOUNT_TYPES, 'Choose if you are looking for a job or hiring.')
+
+const SignupBody = z.object(
+  { email, password: newPassword, account_type: accountType.default('seeker') },
+  'Enter your email and password.',
+)
+
+const AccountTypeBody = z.object({ account_type: accountType }, 'Choose if you are looking for a job or hiring.')
 
 const ForgotPasswordBody = z.object({ email }, 'Enter your email.')
 
@@ -178,11 +185,13 @@ export function accountsRouter() {
   })
 
   router.post('/auth/signup', limitFailures, async (req, res) => {
-    const { email, password } = validate(SignupBody, req.body)
+    const { email, password, account_type } = validate(SignupBody, req.body)
     checkEmailIsSetUp()
     await callAuth(req, res, (headers) =>
       auth.api.signUpEmail({ body: { email, password, name: email.split('@')[0] }, headers, returnHeaders: true }),
     )
+    // Only a new account. One that already has a type, or is in use, stays as it is.
+    await db.user.updateMany({ where: { email, accountType: null, emailVerified: false }, data: { accountType: account_type } })
     // The same reply when the email already has an account, so nobody can find out who has one.
     // Better Auth then sends no new link.
     res.status(201).json({ user: null, detail: CHECK_EMAIL })
@@ -228,6 +237,17 @@ export function accountsRouter() {
 
   router.get('/auth/providers', (req, res) => {
     res.json(loginProviders())
+  })
+
+  // After a first login with Google or GitHub. It can be chosen once: one email is a job seeker or a recruiter, not both.
+  router.put('/users/me/account-type', requireUser, async (req, res) => {
+    const { account_type } = validate(AccountTypeBody, req.body)
+    const { count } = await db.user.updateMany({
+      where: { id: req.user.id, accountType: null },
+      data: { accountType: account_type },
+    })
+    if (!count) throw new HttpError(409, 'This account already has a type. Use another email for the other one.')
+    res.json({ user: { ...req.user, accountType: account_type } })
   })
 
   router.put('/users/me/preferences', requireUser, async (req, res) => {

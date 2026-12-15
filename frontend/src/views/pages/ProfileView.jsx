@@ -157,7 +157,7 @@ function EditForm({ c }) {
           <div><Field label="Target job" value={c.goal.role} maxLength={200} placeholder="Data Analyst" onChange={e => c.setGoal('role', e.target.value)} /></div>
           <div><Field label="Study time (hours a week)" type="number" min="1" max="60" step="1" inputMode="numeric" value={c.goal.hours} onChange={e => c.setGoal('hours', e.target.value)} /></div>
         </div>
-        <p className="mute small">Job match, your roadmap and the tests use this goal.</p>
+        <p className="mute small">The Jobs page, your roadmap and the tests use this goal.</p>
       </section>
 
       <div className="pf-actions">

@@ -2,7 +2,7 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { findOwnMatch, Id, matchToJson } from '../matching/service.js'
@@ -99,7 +99,7 @@ export function interviewsRouter() {
   const limitStarts = limitPerUser(10, 'Too many interviews. Please try again in 15 minutes.')
   const limitAnswers = limitPerUser(200, 'Too many answers. Please try again in 15 minutes.')
 
-  router.post('/interviews', requireUser, limitStarts, async (req, res) => {
+  router.post('/interviews', requireSeeker, limitStarts, async (req, res) => {
     const { match_id } = validate(StartBody, req.body)
     const match = await findOwnMatch(req.user.id, match_id)
     const { title, gaps, strong } = matchToJson(match)
@@ -119,13 +119,13 @@ export function interviewsRouter() {
   })
 
   // A test on one skill. Passing it with 80% or more earns the skill's badge.
-  router.post('/interviews/skill', requireUser, limitStarts, async (req, res) => {
+  router.post('/interviews/skill', requireSeeker, limitStarts, async (req, res) => {
     const { skill } = validate(SkillBody, req.body)
     res.status(201).json(toJson(await createSkillTest(req.user.id, await findTestableSkill(skill))))
   })
 
   // A new test on the skills that the user got wrong in a finished test, or a skill test taken again.
-  router.post('/interviews/:interviewId/retry', requireUser, limitStarts, async (req, res) => {
+  router.post('/interviews/:interviewId/retry', requireSeeker, limitStarts, async (req, res) => {
     const old = await findOwnInterview(req)
     if (old.status !== 'completed') throw new HttpError(409, 'Finish this test first.')
     if (old.skill) return res.status(201).json(toJson(await createSkillTest(req.user.id, old.skill)))
@@ -146,7 +146,7 @@ export function interviewsRouter() {
   })
 
   // Every finished test, newest first, for the results page.
-  router.get('/interviews', requireUser, async (req, res) => {
+  router.get('/interviews', requireSeeker, async (req, res) => {
     const interviews = await db.interview.findMany({
       where: { userId: req.user.id, status: 'completed' },
       include: details,
@@ -164,12 +164,12 @@ export function interviewsRouter() {
   })
 
   // Lets the user go on after refreshing the page.
-  router.get('/interviews/:interviewId', requireUser, async (req, res) => {
+  router.get('/interviews/:interviewId', requireSeeker, async (req, res) => {
     res.json(toJson(await findOwnInterview(req)))
   })
 
   // An answer can be changed until the test is finished. Nothing tells the user yet if it is right.
-  router.post('/interviews/:interviewId/answers', requireUser, limitAnswers, async (req, res) => {
+  router.post('/interviews/:interviewId/answers', requireSeeker, limitAnswers, async (req, res) => {
     const { question_id, choice } = validate(AnswerBody, req.body)
     const { status, answers } = await findOwnInterview(req)
     const row = answers.find(({ id }) => id === question_id)
@@ -181,7 +181,7 @@ export function interviewsRouter() {
   })
 
   // Asking for the report finishes the test. Questions without an answer count as wrong.
-  router.get('/interviews/:interviewId/report', requireUser, async (req, res) => {
+  router.get('/interviews/:interviewId/report', requireSeeker, async (req, res) => {
     const interview = await findOwnInterview(req)
     const { id, skill, createdAt, status, answers } = interview
     const title = testTitle(interview)

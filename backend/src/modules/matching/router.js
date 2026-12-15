@@ -2,16 +2,15 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { verifiedSkills } from '../badges/service.js'
 import { rankGaps } from '../gaps/rank.js'
-import { findOrCreateSkillIds } from '../skills/service.js'
 import { MAX_JOB_SKILLS, parseJob } from './extract.js'
 import { calculateMatch } from './score.js'
 import { searchJobs } from './search.js'
-import { findOwnMatch, matchToJson } from './service.js'
+import { findOwnMatch, listSkills, matchToJson, toJobSkills, withSkills } from './service.js'
 
 const JobBody = z.object(
   {
@@ -63,29 +62,6 @@ const MatchBody = z.object(
   'Choose a resume and a job.',
 )
 
-/** Rows for the job_skills table. If two names mean the same skill, "required" wins. */
-async function toJobSkills(skills) {
-  const ids = await findOrCreateSkillIds(skills)
-  const required = new Map()
-  skills.forEach(({ importance }, i) => {
-    required.set(ids[i], required.get(ids[i]) || importance === 'required')
-  })
-  return [...required].map(([skillId, isRequired]) => ({ skillId, required: isRequired }))
-}
-
-const withSkills = {
-  skills: {
-    include: { skill: true },
-    orderBy: [{ required: 'desc' }, { skill: { name: 'asc' } }],
-  },
-}
-
-const listSkills = (job) =>
-  job.skills.map(({ skill, required }) => ({
-    name: skill.name,
-    importance: required ? 'required' : 'preferred',
-  }))
-
 const jobToJson = (job) => ({ id: job.id, title: job.title, skills: listSkills(job) })
 
 export function matchingRouter() {
@@ -114,12 +90,12 @@ export function matchingRouter() {
     message: { detail: 'Too many job matches. Please try again in 15 minutes.' },
   })
 
-  router.get('/job-search', requireUser, limitSearches, async (req, res) => {
+  router.get('/job-search', requireSeeker, limitSearches, async (req, res) => {
     const { q, beginner } = validate(SearchQuery, req.query)
     res.json(await searchJobs(q, beginner === 'true'))
   })
 
-  router.post('/jobs', requireUser, limitJobs, async (req, res) => {
+  router.post('/jobs', requireSeeker, limitJobs, async (req, res) => {
     const { text } = validate(JobBody, req.body)
     const userId = req.user.id
 
@@ -139,7 +115,7 @@ export function matchingRouter() {
   })
 
   // The user has corrected the job's skills. Save them, then compare them with the resume.
-  router.post('/matches', requireUser, limitMatches, async (req, res) => {
+  router.post('/matches', requireSeeker, limitMatches, async (req, res) => {
     const body = validate(MatchBody, req.body)
     const userId = req.user.id
     const resume = await db.resume.findFirst({
@@ -179,7 +155,7 @@ export function matchingRouter() {
 
   // Scores the same resume and job again, with the skills verified since. The old score stays in the
   // history, so the progress chart shows the change.
-  router.post('/matches/:matchId/recheck', requireUser, limitMatches, async (req, res) => {
+  router.post('/matches/:matchId/recheck', requireSeeker, limitMatches, async (req, res) => {
     const userId = req.user.id
     const old = await findOwnMatch(userId, req.params.matchId)
     const [job, resume] = await Promise.all([

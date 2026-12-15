@@ -1,7 +1,6 @@
 import { useMatchController } from '../../controllers/useMatchController';
-import { useJobSearchController } from '../../controllers/useJobSearchController';
-import JobSearch from '../components/JobSearch';
 import Icon from '../components/Icon';
+import JobTabs from '../components/JobTabs';
 import { VerifiedTag } from '../components/SkillBadges';
 import PrintButton from '../components/PrintButton';
 import { Chip, CountUp, Empty, Err, Meter, PageHeader, Progress, tone, VERDICTS } from '../components/ui';
@@ -21,17 +20,19 @@ function Steps({ at }) {
   );
 }
 
+const SUB = 'Match your resume with a job from the list, or with one you found somewhere else.';
+
 /* Match and gaps (R11–R20) */
 export default function MatchView({ go, openId, setMatch, prefs }) {
-  const search = useJobSearchController({ prefs });
-  const c = useMatchController({ go, openId, setMatch, role: search.role });
+  const c = useMatchController({ go, openId, setMatch, role: prefs?.role });
 
   if (c.result) return <MatchResult c={c} go={go} />;
 
   if (!c.resumes.length && !c.busy) {
     return (
       <>
-        <PageHeader icon="target" title="Job match" sub="Compare your resume with a real job." />
+        <PageHeader icon="briefcase" title="Jobs" sub={SUB} />
+        <JobTabs page="match" go={go} />
         <div className="card">
           <Empty icon="resume" title="Confirm a resume first">
             <p className="mute">Upload and check your resume, then come back here.</p>
@@ -39,24 +40,23 @@ export default function MatchView({ go, openId, setMatch, prefs }) {
           </Empty>
           <Err m={c.err} />
         </div>
-        <JobSearch s={search} />
       </>
     );
   }
 
   return (
     <>
-      <PageHeader icon="target" title="Job match" sub="Find a job or paste one, check its skills, and see how well you fit." />
+      <PageHeader icon="briefcase" title="Jobs" sub={SUB} />
+      <JobTabs page="match" go={go} />
       <Steps at={c.job ? 1 : 0} />
-      {!c.picked && !c.job && <JobSearch s={search} onPick={c.pickJob} />}
       <div className="card">
-        <h2 className="card-title"><Icon name="resume" />{c.picked ? c.picked.title : 'Or paste a job description'}</h2>
+        <h2 className="card-title"><Icon name="resume" />{c.picked ? c.picked.title : 'Paste a job description'}</h2>
         <label htmlFor="match-resume">Resume</label>
         <select id="match-resume" value={c.resumeId} onChange={e => c.setResumeId(e.target.value)}>
           {c.resumes.map(r => <option key={r.id} value={r.id}>{r.filename}</option>)}
         </select>
-        <label>Job description</label>
-        <textarea rows={9} value={c.text} onChange={e => c.setText(e.target.value)} placeholder="Paste the job description here" disabled={!!c.job} />
+        <label htmlFor="match-text">Job description</label>
+        <textarea id="match-text" rows={9} value={c.text} onChange={e => c.setText(e.target.value)} placeholder="Paste the job description here" disabled={!!c.job} />
         {!c.job && (
           <div className="row" style={{ marginTop: '.8rem' }}>
             <button className="btn" disabled={c.busy} onClick={c.extractJob}><Icon name="spark" size={18} />Find job skills</button>
@@ -64,7 +64,7 @@ export default function MatchView({ go, openId, setMatch, prefs }) {
         )}
         {(c.picked || c.job) && (
           <div className="row" style={{ marginTop: '.8rem' }}>
-            <button className="btn ghost" disabled={c.busy} onClick={c.reset}>Choose another job</button>
+            <button className="btn ghost" disabled={c.busy} onClick={() => (c.picked ? go('openings') : c.reset())}>Choose another job</button>
           </div>
         )}
       </div>
@@ -79,7 +79,7 @@ function JobSkills({ c }) {
   return (
     <div className="card">
       <h2 className="card-title"><Icon name="spark" />Skills in this job</h2>
-      <p className="mute">The AI found these. Fix, add or remove skills, then calculate your score.</p>
+      <p className="mute">{c.picked?.skills ? 'The company asks for these.' : 'The AI found these.'} Fix, add or remove skills, then calculate your score.</p>
       {!c.job.skills.length && <p className="note">No skills were found. Add some below to see a score.</p>}
       {c.job.skills.map((s, i) => (
         <div className="row skill-row" key={i}>
@@ -106,6 +106,7 @@ function MatchResult({ c, go }) {
   const t = tone(result.score);
   return (
     <>
+      <JobTabs page="match" go={go} />
       <Steps at={3} />
       <div className="card score-hero">
         <div className="score-main">

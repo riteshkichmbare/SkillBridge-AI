@@ -1,8 +1,22 @@
 import { http } from './httpClient';
 
 export const realApi = {
+  // Recruiter portal
+  getCompany: () => http('GET', '/company'), saveCompany: b => http('PUT', '/company', b),
+  recruiterDashboard: () => http('GET', '/recruiter/dashboard'),
+  listPostings: () => http('GET', '/postings'), getPosting: id => http('GET', `/postings/${id}`),
+  addPosting: b => http('POST', '/postings', b), savePosting: (id, b) => http('PUT', `/postings/${id}`, b),
+  setPostingStatus: (id, status) => http('PATCH', `/postings/${id}/status`, { status }), deletePosting: id => http('DELETE', `/postings/${id}`),
+  findPostingSkills: text => http('POST', '/postings/skills', { text }),
+  getApplicant: id => http('GET', `/applicants/${id}`), setStage: (id, b) => http('PATCH', `/applicants/${id}/stage`, b),
+  saveApplicantNote: (id, note) => http('PUT', `/applicants/${id}/note`, { note }), applicantResumeUrl: id => `/api/applicants/${id}/resume`,
+  // Jobs on SkillSetu, for job seekers
+  listOpenings: query => http('GET', `/openings${query ? `?${query}` : ''}`), getOpening: (id, resumeId) => http('GET', `/openings/${id}${resumeId ? `?resume_id=${resumeId}` : ''}`),
+  applyTo: (id, b) => http('POST', `/openings/${id}/apply`, b),
+  listApplications: () => http('GET', '/applications'), withdraw: id => http('DELETE', `/applications/${id}`),
   me: () => http('GET', '/auth/me'),
-  signup: (e, p) => http('POST', '/auth/signup', { email: e, password: p }), login: (e, p) => http('POST', '/auth/login', { email: e, password: p }),
+  signup: (e, p, type = 'seeker') => http('POST', '/auth/signup', { email: e, password: p, account_type: type }),
+  chooseType: type => http('PUT', '/users/me/account-type', { account_type: type }), login: (e, p) => http('POST', '/auth/login', { email: e, password: p }),
   forgot: e => http('POST', '/auth/forgot-password', { email: e }),
   resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
   providers: () => http('GET', '/auth/providers'),

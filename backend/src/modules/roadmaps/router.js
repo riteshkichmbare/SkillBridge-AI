@@ -2,7 +2,7 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { Gap } from '../gaps/schemas.js'
@@ -96,7 +96,7 @@ export function roadmapsRouter() {
     message: { detail: 'Too many roadmaps. Please try again in 15 minutes.' },
   })
 
-  router.get('/roadmaps', requireUser, async (req, res) => {
+  router.get('/roadmaps', requireSeeker, async (req, res) => {
     const roadmaps = await db.roadmap.findMany({
       where: { userId: req.user.id },
       include: withItems,
@@ -107,7 +107,7 @@ export function roadmapsRouter() {
   })
 
   // Plans the gaps of a match, the most important first (S6, S7).
-  router.post('/roadmaps', requireUser, limitPlans, async (req, res) => {
+  router.post('/roadmaps', requireSeeker, limitPlans, async (req, res) => {
     const body = validate(CreateBody, req.body)
     const match = await db.matchResult.findFirst({
       where: { id: body.match_id, resume: { userId: req.user.id }, job: { userId: req.user.id } },
@@ -144,7 +144,7 @@ export function roadmapsRouter() {
   })
 
   // Adds weak topics from an interview after the last task, even if that is past the target date.
-  router.post('/roadmaps/topics', requireUser, async (req, res) => {
+  router.post('/roadmaps/topics', requireSeeker, async (req, res) => {
     const { roadmap_id, topics } = validate(TopicsBody, req.body)
     const roadmap = await db.roadmap.findFirst({
       where: { userId: req.user.id, ...(roadmap_id && { id: roadmap_id }) },
@@ -209,16 +209,16 @@ export function roadmapsRouter() {
   }
 
   // Skill Quest, the learning game about the task's topic.
-  router.post('/roadmaps/:roadmapId/items/:itemId/game', requireUser, limitGames, async (req, res) => {
+  router.post('/roadmaps/:roadmapId/items/:itemId/game', requireSeeker, limitGames, async (req, res) => {
     res.json(await gameFor(await findOwnTopic(req)))
   })
 
   // Video lectures about the task's topic, with thumbnails.
-  router.get('/roadmaps/:roadmapId/items/:itemId/videos', requireUser, limitVideos, async (req, res) => {
+  router.get('/roadmaps/:roadmapId/items/:itemId/videos', requireSeeker, limitVideos, async (req, res) => {
     res.json(await videosFor(await findOwnTopic(req)))
   })
 
-  router.patch('/roadmaps/:roadmapId/items/:itemId', requireUser, async (req, res) => {
+  router.patch('/roadmaps/:roadmapId/items/:itemId', requireSeeker, async (req, res) => {
     const { done } = validate(ItemBody, req.body)
     const item = await db.roadmapItem.findFirst({
       where: {

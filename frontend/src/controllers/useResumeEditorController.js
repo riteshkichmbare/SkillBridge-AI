@@ -17,7 +17,7 @@ export function useResumeEditorController({ resume, onDone, go }) {
 
   const save = confirmed => run(async () => {
     await resumeModel.save(resume.id, parsed, confirmed);
-    if (confirmed) go('match');
+    if (confirmed) go('openings');
     else onDone();
   });
 

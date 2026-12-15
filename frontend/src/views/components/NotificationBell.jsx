@@ -6,7 +6,7 @@ import Icon from './Icon';
  * The bell at the top right: a red count of unread notifications, and a menu that lists them.
  * Opening one marks it read and goes to its page.
  */
-export default function NotificationBell({ onOpen, onSettings }) {
+export default function NotificationBell({ recruiter, onOpen, onSettings }) {
   const c = useNotificationsController({ onOpen });
   const label = c.unread ? `Notifications, ${c.unread} unread` : 'Notifications';
 
@@ -39,7 +39,7 @@ export default function NotificationBell({ onOpen, onSettings }) {
               ))}
             </ul>
           ) : (
-            <p className="bell-empty"><Icon name="check" size={20} />You're all caught up. New jobs, study reminders and test results show up here.</p>
+            <p className="bell-empty"><Icon name="check" size={20} />You're all caught up. {recruiter ? 'New applicants show up here.' : 'New jobs, application updates, study reminders and test results show up here.'}</p>
           )}
           <footer className="bell-foot">
             <button className="link" onClick={() => { c.close(); onSettings(); }}><Icon name="mail" size={16} />Email settings</button>

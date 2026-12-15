@@ -1,13 +1,13 @@
 # SkillSetu
 
 Upload a resume, compare it with a job, see your skill gaps, follow a learning
-roadmap and practise with an AI interviewer.
+roadmap and practise with an AI interviewer. Recruiters post jobs and see how well each applicant fits.
 
 Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 
 **Status:** accounts (sign-up with email confirmation, login, two-step verification, Google and GitHub login,
 password reset, preferences, deleting an account), resume upload, job match,
-skill gaps, roadmap, interview, dashboard and notifications (the bell, and optional emails) work.
+skill gaps, roadmap, interview, dashboard, notifications (the bell, and optional emails) and the Recruiter portal work.
 
 ## Run with Docker
 
@@ -63,8 +63,10 @@ The first run takes longer because it downloads MySQL.
 
 ## Login
 
-- A new endpoint that needs a logged-in user takes `requireUser` before its handler,
-  which then reads `req.user.id`.
+- A new endpoint takes `requireSeeker` (job seekers) or `requireRecruiter` before its handler, or `requireUser`
+  when both may use it. The handler then reads `req.user.id`.
+- An account is for a job seeker or a recruiter (`users.account_type`). It is chosen when signing up and cannot be
+  changed. It is empty only for someone new from Google or GitHub, who is asked first.
 - Logins are run by [Better Auth](https://better-auth.com), set up in `backend/src/core/auth.js`.
   The accounts module keeps the app's own addresses (`/api/auth/signup`, `/login`, `/logout`, `/me`,
   `/forgot-password`, `/reset-password`), and Better Auth answers the rest of `/api/auth`
@@ -92,14 +94,29 @@ The first run takes longer because it downloads MySQL.
 
 ## Job match
 
+- Job match is part of the Jobs page: "Match with my resume" on a job, or the "Match a job" tab for pasted text.
 - "Find jobs" shows remote jobs open to people in India from [Himalayas](https://himalayas.app/api), which
   works without a key. A free key in `HIMALAYAS_API_KEY` gives a higher limit. Their terms ask for a visible link to them and for their own "Apply" links.
   LinkedIn and Naukri have no open API for job listings, so the app only links to their search pages.
+- The Jobs page shows the jobs from Himalayas in one list with the jobs that recruiters post. If Himalayas is down, the recruiters' jobs still show.
 - The AI only lists the job's skills, and the user corrects them. The score is plain arithmetic in
   `backend/src/modules/matching/score.js`: required skills weigh 2 and preferred skills 1. A skill
   counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
+
+## Recruiter portal
+
+- A recruiter fills in the company, posts jobs and moves applicants from Applied to Shortlisted, Interview, and Selected
+  or Rejected. Job seekers find these jobs on the Jobs page. The code is in `backend/src/modules/hiring/`
+  (`recruiter.js` and `seeker.js`) and `frontend/src/views/recruiter/`.
+- The score is the same arithmetic as in Job match. It only sorts the applicants: nobody is rejected automatically.
+- **Contact details:** the email, phone number and resume file leave the server only for the stages in
+  `CONTACT_STAGES` (`hiring/schemas.js`). Before that they are also taken out of the resume text and the message.
+  Keep every new endpoint on `applicantToJson`, which does this.
+- A new company shows "Not verified". There is no admin page yet, so after checking a company, set `verified` to 1 in
+  the `companies` table (for example with `npx prisma studio`). Changing the company's name or website turns it off again.
+- To see it with sample data, set `VITE_USE_MOCK=true` and log in with an email that starts with `hr`.
 
 ## Roadmaps
 
@@ -160,6 +177,7 @@ Each module has a folder in `backend/src/modules/`.
 | `roadmaps` | S6-S10 | Shreya |
 | `interviews` | S11-S15 | Shreya |
 | `dashboard` | S16-S20 | Shreya |
+| `hiring` | Recruiter portal | Shreya |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.

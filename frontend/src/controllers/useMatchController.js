@@ -5,7 +5,7 @@ import { matchModel } from '../models/matchModel';
 import { resumeModel } from '../models/resumeModel';
 import { useTask } from './useTask';
 
-// `role` is the "Role or skill" from the job search. It names a pasted job that has no title.
+// `role` is the role in the user's goal. It names a pasted job that has no title.
 export function useMatchController({ go, openId, setMatch, role = '' }) {
   const [resumes, setResumes] = useState([]);
   const [resumeId, setResumeId] = useState('');
@@ -23,18 +23,27 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
   };
 
   useEffect(() => {
+    let confirmed = [];
     run(async () => {
-      const confirmed = await resumeModel.listConfirmed();
+      confirmed = await resumeModel.listConfirmed();
       setResumes(confirmed);
       if (confirmed[0]) setResumeId(confirmed[0].id);
       if (openId) showResult(await matchModel.get(openId));
+    }).then(() => {
+      // Without a resume it waits until one is confirmed.
+      const chosen = !openId && confirmed[0] && jobSearchModel.takePendingJob();
+      if (chosen) pickJob(chosen);
     });
   }, []);
 
-  const extract = (jobText, knownTitle) => {
+  // A recruiter's job comes with its own skills, so they are used instead of the ones the AI finds.
+  const extract = (jobText, knownTitle, skills) => {
     const problem = matchModel.validateJobText(jobText);
     if (problem) { setErr(problem); return; }
-    run(async () => setJob(await matchModel.extractJob(jobText, knownTitle)));
+    run(async () => {
+      const found = await matchModel.extractJob(jobText, knownTitle);
+      setJob(skills ? { ...found, title: knownTitle, skills } : found);
+    });
   };
   const extractJob = () => extract(text, role.trim());
 
@@ -43,7 +52,7 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     setPicked(found);
     setText(jobText);
     window.scrollTo(0, 0);
-    extract(jobText, found.title);
+    extract(jobText, found.title, found.skills);
   };
 
   const setSkills = skills => setJob({ ...job, skills });

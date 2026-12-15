@@ -1,7 +1,7 @@
 /** The resume improver: better wording, a tailored resume and a cover letter for one job match. */
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { requireUser } from '../../core/auth.js'
+import { requireSeeker } from '../../core/auth.js'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { findOwnMatch } from '../matching/service.js'
@@ -34,19 +34,19 @@ export function improverRouter() {
     message: { detail: 'Too many requests. Please try again in 15 minutes.' },
   })
 
-  router.post('/matches/:matchId/rewrite', requireUser, limitWriting, async (req, res) => {
+  router.post('/matches/:matchId/rewrite', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)
     const hasLines = ['experience', 'projects'].some((s) => (parsed[s] || []).some((t) => String(t).trim()))
     if (!hasLines) throw new HttpError(422, 'Add some experience or project lines to your resume first.')
     res.json({ suggestions: await suggestBetterLines(parsed, job) })
   })
 
-  router.post('/matches/:matchId/tailor', requireUser, limitWriting, async (req, res) => {
+  router.post('/matches/:matchId/tailor', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)
     res.json(await tailorResume(parsed, job))
   })
 
-  router.post('/matches/:matchId/cover-letter', requireUser, limitWriting, async (req, res) => {
+  router.post('/matches/:matchId/cover-letter', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)
     res.json({ letter: await writeCoverLetter(parsed, job) })
   })

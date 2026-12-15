@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { dashboardModel } from '../models/dashboardModel';
 import { profileModel } from '../models/profileModel';
+import { recruiterModel } from '../models/recruiterModel';
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -9,7 +10,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input, select, textarea, [ta
  * so they are never out of date. Escape closes it, Tab stays inside it, and focus goes back to
  * the profile button afterwards.
  */
-export function useProfilePanelController() {
+export function useProfilePanelController(recruiter) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState(null);
   const panel = useRef(null);
@@ -18,9 +19,11 @@ export function useProfilePanelController() {
   useEffect(() => {
     if (!open) return undefined;
     let live = true;
+    const show = next => { if (live) setData(next); };
     // The profile is only for the "% complete" hint, so the numbers still show without it.
-    Promise.all([dashboardModel.load(), profileModel.load().catch(() => null)]).then(([dashboard, profile]) => {
-      if (live) setData({ ...dashboardModel.summary(dashboard), complete: profile && profileModel.completeness(profile.user, profile.details) });
+    if (recruiter) recruiterModel.dashboard().then(show, () => {});
+    else Promise.all([dashboardModel.load(), profileModel.load().catch(() => null)]).then(([dashboard, profile]) => {
+      show({ ...dashboardModel.summary(dashboard), complete: profile && profileModel.completeness(profile.user, profile.details) });
     }, () => {});
 
     const onKey = e => {
@@ -45,7 +48,7 @@ export function useProfilePanelController() {
       document.body.style.overflow = overflow;
       back?.focus();
     };
-  }, [open]);
+  }, [open, recruiter]);
 
   return {
     open,

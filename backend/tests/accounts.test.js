@@ -43,7 +43,7 @@ const confirmLink = (emails) => {
   return url.pathname + url.search
 }
 
-const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, twoFactor: false, preferences: { role: '', hours: 6 } }
+const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, accountType: 'seeker', twoFactor: false, preferences: { role: '', hours: 6 } }
 
 test('sign up, confirm the email, log out and log in again', async () => {
   const browser = request.agent(app)
