@@ -1,5 +1,6 @@
 /** Turns an uploaded file into text, and removes personal details before the AI sees it (Q3). */
-import { Worker } from 'node:worker_threads'
+import { fork } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { HttpError } from '../../core/errors.js'
 
 const MIN_LENGTH = 50
@@ -16,36 +17,39 @@ export function fileType(buffer) {
 const READ_TIMEOUT_MS = 20_000
 const READ_MEMORY_MB = 256
 
+const READER = fileURLToPath(new URL('./read-file.js', import.meta.url))
+
 /**
- * Reads the file in a separate thread with its own time and memory limits. A file made to be slow or huge
- * then only stops that thread, and everyone else can keep using the app.
+ * Reads the file in a separate process with its own time and memory limits. A file made to be slow or huge
+ * then only stops that process, and everyone else can keep using the app. A worker thread is not enough:
+ * when one runs out of memory, it can take the whole server down with it.
  */
-function readInWorker(buffer, type) {
+function readSafely(buffer, type) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./read-file.js', import.meta.url), {
-      workerData: { buffer, type },
-      resourceLimits: { maxOldGenerationSizeMb: READ_MEMORY_MB },
+    const reader = fork(READER, {
+      execArgv: [`--max-old-space-size=${READ_MEMORY_MB}`],
+      // Sends the file as it is, not as JSON.
+      serialization: 'advanced',
+      // It needs none of the app's keys. Windows needs SystemRoot to start a program.
+      env: { SystemRoot: process.env.SystemRoot },
       // A PDF library may print warnings about the file. They can hold personal data, so they are dropped.
-      stdout: true,
-      stderr: true,
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      timeout: READ_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
     })
-    const timer = setTimeout(() => {
-      reject(new Error('Reading the file took too long.'))
-      worker.terminate()
-    }, READ_TIMEOUT_MS)
-    worker.once('message', resolve)
-    worker.once('error', reject)
-    worker.once('exit', () => {
-      clearTimeout(timer)
-      reject(new Error('The file could not be read.'))
-    })
+    reader.once('message', resolve)
+    reader.once('error', reject)
+    // After a message this does nothing. Without one, the process crashed or was stopped.
+    reader.once('close', () => reject(new Error('The file could not be read.')))
+    // If it stops before it gets the file, "close" reports that.
+    reader.send({ buffer, type }, () => {})
   })
 }
 
 export async function readResume(buffer, type) {
   let text
   try {
-    text = await readInWorker(buffer, type)
+    text = await readSafely(buffer, type)
   } catch {
     throw new HttpError(422, 'This file could not be read. It may be damaged or password-protected.')
   }

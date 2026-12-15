@@ -1,5 +1,4 @@
-/** Runs in its own thread (see readInWorker in text.js): gets the text out of one PDF or Word file. */
-import { parentPort, workerData } from 'node:worker_threads'
+/** Runs as its own process (see readSafely in text.js): gets the text out of one PDF or Word file. */
 import JSZip from 'jszip'
 import mammoth from 'mammoth'
 import { extractText, getDocumentProxy } from 'unpdf'
@@ -39,5 +38,8 @@ async function readDocx(buffer) {
   return (await mammoth.extractRawText({ buffer })).value
 }
 
-const buffer = Buffer.from(workerData.buffer)
-parentPort.postMessage(await (workerData.type === 'pdf' ? readPdf(buffer) : readDocx(buffer)))
+// Any error ends this process without a reply, which the app reports as a file that cannot be read.
+process.once('message', async ({ buffer, type }) => {
+  const text = await (type === 'pdf' ? readPdf(buffer) : readDocx(buffer))
+  process.send(text, () => process.exit())
+})
