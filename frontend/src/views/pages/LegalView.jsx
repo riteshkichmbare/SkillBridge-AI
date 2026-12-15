@@ -54,12 +54,12 @@ const PRIVACY = [
     <ul>
       <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google or GitHub, we receive your email, name and profile picture from them.</li>
       <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
-      <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them.</li>
+      <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
     </ul>
   </>],
   ['How AI is used', <>
-    <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed.</p>
+    <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed. In the resume builder, text is sent only when you ask the AI for a summary or better wording, without the name and contact details at the top of your resume.</p>
     <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],

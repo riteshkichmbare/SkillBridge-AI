@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
 // Runs an async action while tracking its busy and error state.
-export function useTask() {
-  const [busy, setBusy] = useState(false);
+// `startBusy` is for pages that load something as soon as they open, so their buttons wait from the first moment.
+export function useTask(startBusy = false) {
+  const [busy, setBusy] = useState(startBusy);
   const [err, setErr] = useState('');
 
   const run = async action => {

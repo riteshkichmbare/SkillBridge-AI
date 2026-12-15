@@ -11,6 +11,7 @@ export const PATHS = {
   settings: '/settings',
   profile: '/profile',
   improve: '/improve',
+  builder: '/builder',
   terms: '/terms',
   privacy: '/privacy',
 };
@@ -24,10 +25,13 @@ const ALIASES = { '/home': 'home' };
 // Forms for visitors who are not logged in.
 export const AUTH_PATHS = { login: '/login', signup: '/signup' };
 
-/** The address of a page; a saved match has its own, like /match/9. */
+// Pages where one saved item has its own address, like /match/9 or /builder/4.
+const WITH_ID = ['match', 'builder'];
+
+/** The address of a page, or of one saved item on it. */
 export function pathFor(page, id = null) {
   const path = PATHS[page] || '/';
-  return page === 'match' && id ? `${path}/${id}` : path;
+  return WITH_ID.includes(page) && id ? `${path}/${id}` : path;
 }
 
 /**
@@ -39,8 +43,8 @@ export function parsePath(pathname) {
   const auth = Object.keys(AUTH_PATHS).find(mode => AUTH_PATHS[mode] === path);
   if (auth) return { auth };
   if (ALIASES[path]) return { page: ALIASES[path], id: null };
-  const matchPage = /^\/match\/(\d+)$/.exec(path);
-  if (matchPage) return { page: 'match', id: Number(matchPage[1]) };
+  const [, itemPage, id] = /^\/(\w+)\/(\d+)$/.exec(path) || [];
+  if (WITH_ID.includes(itemPage)) return { page: itemPage, id: Number(id) };
   const page = Object.keys(PATHS).find(key => PATHS[key] === path);
   return page ? { page, id: null } : null;
 }

@@ -9,6 +9,7 @@ import { handleError, HttpError } from './core/errors.js'
 import { accountsRouter } from './modules/accounts/router.js'
 import { router as dashboard } from './modules/dashboard/router.js'
 import { router as gaps } from './modules/gaps/router.js'
+import { builderRouter } from './modules/builder/router.js'
 import { badgesRouter } from './modules/badges/router.js'
 import { publicRouter } from './modules/public/router.js'
 import { improverRouter } from './modules/improver/router.js'
@@ -73,7 +74,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), badgesRouter(), publicRouter(), supportRouter())
+  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

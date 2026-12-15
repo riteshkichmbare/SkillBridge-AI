@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import ErrorBoundary, { CrashMessage } from './views/components/ErrorBoundary';
 import App from './App';
 import PublicProfileView from './views/pages/PublicProfileView';
+import { builderModel } from './models/builderModel';
 import { resumeModel } from './models/resumeModel';
 import { roadmapModel } from './models/roadmapModel';
 
@@ -1231,6 +1232,101 @@ test('the resume improver asks for a job match first', async () => {
   await screen.findByRole('heading', { name: 'Choose a job first' });
   click('Match my resume with a job');
   expect(window.location.pathname).toBe('/match');
+});
+
+// ---- Resume builder ----
+const emptyResume = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
+const draftOf = (content, rest) => ({ id: 5, name: 'My resume', template: 'modern', accent: 'blue', content: { ...emptyResume, ...content }, updated_at: '2026-12-14T10:00:00Z', ...rest });
+const step = name => fireEvent.click(within(screen.getByRole('navigation', { name: 'Steps' })).getByRole('button', { name: new RegExp(`^${name}`) }));
+const openBuilder = (content, replies) => {
+  window.history.replaceState(null, '', '/builder/5');
+  return renderApp({ ...loggedIn, 'GET /api/resume-drafts/5': ok(draftOf(content)), 'PUT /api/resume-drafts/5': ok(draftOf(content)), ...replies });
+};
+
+test('starts a resume from the profile and opens it', async () => {
+  window.history.replaceState(null, '', '/builder');
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/resume-drafts': ok([]),
+    'POST /api/resume-drafts': ok(draftOf({ name: 'Asha Verma' })),
+    'GET /api/resume-drafts/5': ok(draftOf({ name: 'Asha Verma' })),
+  });
+  const start = await screen.findByRole('button', { name: /Start from my profile/ });
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  await waitFor(() => expect(screen.getByLabelText('Full name').value).toBe('Asha Verma'));
+  expect(sent('POST /api/resume-drafts')).toEqual({ from: 'profile' });
+  expect(window.location.pathname).toBe('/builder/5');
+});
+
+test('the resume shows what is typed, and saves by itself', async () => {
+  const sent = openBuilder({});
+  await screen.findByLabelText('Full name');
+  type('Full name', 'Asha Verma');
+  step('Projects');
+  click('Add a project');
+  type('Project name', 'Quiz app');
+  type('What you made', '- Built a quiz for 200 students\nTested it');
+  step('Skills');
+  const box = screen.getByLabelText('Add a skill');
+  fireEvent.change(box, { target: { value: 'SQL, React, sql' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  click('Template: Modern');
+  click('Classic');
+
+  const paper = within(screen.getByRole('region', { name: 'Preview' }));
+  paper.getByRole('heading', { name: 'Asha Verma' });
+  paper.getByText('Built a quiz for 200 students');
+  paper.getByText('SQL, React');
+  screen.getByText('Saving…');
+  await screen.findByText('All changes saved', {}, { timeout: 3000 });
+  expect(sent('PUT /api/resume-drafts/5')).toMatchObject({ template: 'classic', content: { name: 'Asha Verma', skills: ['SQL', 'React'], projects: [{ name: 'Quiz app' }] } });
+});
+
+test('a change that could not be saved is not lost', async () => {
+  let reply = fail(503, 'The database is not available.');
+  openBuilder({}, { 'PUT /api/resume-drafts/5': () => reply() });
+  await screen.findByLabelText('Full name');
+  type('Full name', 'Asha');
+  await screen.findByText('The database is not available.', {}, { timeout: 3000 });
+  screen.getByText('Not saved');
+  reply = ok(draftOf({ name: 'Asha' }));
+  click('Save again');
+  await screen.findByText('All changes saved');
+});
+
+test('the AI suggestion changes the resume only when it is used', async () => {
+  const project = { name: 'Quiz app', tools: 'React', link: '', details: 'Worked on a quiz' };
+  const sent = openBuilder({ projects: [project] }, { 'POST /api/resume-builder/points': ok({ points: ['Built a quiz'] }) });
+  await screen.findByLabelText('Full name');
+  step('Projects');
+  click('Improve the wording');
+  await screen.findByText('Built a quiz');
+  expect(sent('POST /api/resume-builder/points')).toEqual({ title: 'Quiz app React', details: 'Worked on a quiz' });
+  expect(screen.getByLabelText('What you made').value).toBe('Worked on a quiz');
+  click('Use this');
+  expect(screen.getByLabelText('What you made').value).toBe('Built a quiz');
+});
+
+test('the last step says what to fix, and sends the resume to Job match', async () => {
+  const sent = openBuilder({ name: 'Asha', skills: ['SQL'], projects: [{ name: 'Quiz', tools: '', link: '', details: 'Worked on a quiz' }] }, {
+    'POST /api/resume-drafts/5/use': ok({ resume_id: 8 }),
+    'GET /api/resumes': ok([{ ...resume, confirmed: true, filename: 'My resume' }]),
+  });
+  await screen.findByLabelText('Full name');
+  step('Finish');
+  screen.getByText('You have 1. Add tools you have really used.');
+  click('Fix Points start with an action');
+  screen.getByLabelText('What you made');
+  step('Finish');
+  click('Match it with a job');
+  await waitFor(() => expect(window.location.pathname).toBe('/match'));
+  expect(() => sent('PUT /api/resume-drafts/5')).toThrow();
+});
+
+test('a link on the resume can never run script', () => {
+  expect(builderModel.href('github.com/asha')).toBe('https://github.com/asha');
+  expect(builderModel.href('javascript:alert(1)')).toBe('https://javascript:alert(1)');
 });
 
 // ---- Skill badges ----

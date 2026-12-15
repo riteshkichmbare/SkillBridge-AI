@@ -101,7 +101,8 @@ test('wrong passwords lock out the visitor who typed them, and nobody else', asy
   // Made-up addresses in front do not help: only the last one, added by our own server, counts.
   expect(await login('198.51.100.1, 203.0.113.5')).toBe(429)
   expect(await login('203.0.113.6')).toBe(401)
-})
+  // Every guess hashes a password, which is slow on purpose.
+}, 20000)
 
 test('2FA codes cannot be guessed over and over', async () => {
   const browser = request.agent(app)

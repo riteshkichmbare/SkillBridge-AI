@@ -54,5 +54,8 @@ const bySpelling = new Map(
 /** The standard `{ name, category }` for any spelling of a common skill, or undefined. */
 export const findStandard = (name) => bySpelling.get(simplify(name))
 
+/** The names of the common skills. */
+export const STANDARD_NAMES = STANDARD.map(([name]) => name)
+
 /** Two names with the same key are the same skill. */
 export const skillKey = (name) => simplify(findStandard(name)?.name ?? name)

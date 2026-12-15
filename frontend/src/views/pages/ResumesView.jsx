@@ -29,6 +29,7 @@ export default function ResumesView({ go }) {
   return (
     <>
       <PageHeader icon="resume" title="Resumes" sub="Upload your resume, then check the skills the AI found.">
+        <button className="btn" onClick={() => go('builder')}><Icon name="plus" size={18} />Build a resume</button>
         <button className="btn ghost" onClick={() => go('improve')}><Icon name="pen" size={18} />Resume improver</button>
       </PageHeader>
       <div className="card">
@@ -53,7 +54,7 @@ export default function ResumesView({ go }) {
       </div>
       <div className="card">
         <h2 className="card-title"><Icon name="resume" />Your versions</h2>
-        {!list.length && <Empty icon="resume"><p>Nothing uploaded yet.</p></Empty>}
+        {!list.length && <Empty icon="resume"><p>Nothing uploaded yet.</p><p>No resume? <button className="link" onClick={() => go('builder')}>Build one here</button>.</p></Empty>}
         <ul className="files">
           {list.map((r, i) => {
             const score = resumeModel.strength(r.parsed).percent;

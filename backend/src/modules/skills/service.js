@@ -27,3 +27,12 @@ export async function findOrCreateSkillIds(skills) {
   }
   return ids
 }
+
+/** The `{ skillId, evidence }` rows to save for a resume's skills. */
+export async function skillRows(skills) {
+  const ids = await findOrCreateSkillIds(skills)
+  const evidence = new Map()
+  // Two names can mean the same skill. Keep one, with evidence if there is any.
+  skills.forEach((skill, i) => evidence.set(ids[i], evidence.get(ids[i]) || skill.evidence || null))
+  return [...evidence].map(([skillId, text]) => ({ skillId, evidence: text }))
+}

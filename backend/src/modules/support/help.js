@@ -21,6 +21,13 @@ RESUMES (Resumes page)
 - Resume strength is out of 100. Five parts count: skills listed, skills backed by a project or job, work experience, projects and education. Each missing point has a tip.
 - The Resume improver (a button on the Resumes page) needs a job match first. It checks the resume like an ATS, suggests better wording, and writes a tailored version and a cover letter.
 
+RESUME BUILDER (the "Build a resume" button on the Resumes page)
+- Writes a resume step by step, from the profile or from nothing. It saves by itself, and a preview shows the result. Up to 20 resumes can be kept.
+- "Template" above the preview shows 9 designs, and the dots beside it change the colour. The Sidebar design has two columns, which some job sites read badly.
+- The AI can write the summary or improve the wording. Check its text before using it.
+- "Download PDF" opens the print window: choose "Save as PDF" there. A short resume is spread out to fill its page.
+- In the Finish step, "Match it with a job" uses the resume for a job match.
+
 JOB MATCH (Job match page)
 - Paste a full job description, or search remote jobs open to people in India. Check the skills that were found, then choose "Calculate match".
 - How the score works: required skills count double. A skill that a project or job proves counts fully, a skill that is only listed counts half, and a missing skill counts zero. It is plain arithmetic, not an AI opinion.
