@@ -6,7 +6,7 @@ import { useTask } from './useTask';
 // The list of resumes made in the builder.
 export function useBuilderController({ go }) {
   const [drafts, setDrafts] = useState([]);
-  const { busy, err, run } = useTask();
+  const { busy, err, run } = useTask(true);
 
   useEffect(() => { run(async () => setDrafts(await builderModel.list())); }, []);
 

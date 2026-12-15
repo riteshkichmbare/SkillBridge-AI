@@ -42,6 +42,7 @@ test.each([
   ['post', '/api/interviews/1/answers'],
   ['get', '/api/interviews/1/report'],
   ['get', '/api/dashboard'],
+  ['post', '/api/support/ask'],
   ['put', '/api/users/me/preferences'],
   ['delete', '/api/users/me'],
 ])('%s %s refuses logged-out users', async (method, path) => {

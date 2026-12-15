@@ -90,7 +90,9 @@ test('each task starts with its own model and can use all the others', () => {
     expect(order[0]).toBe(TASKS[task])
     expect(order.toSorted()).toEqual(all.map(({ name }) => name).toSorted())
   }
-  expect(new Set(Object.values(TASKS)).size).toBe(Object.keys(TASKS).length)
+  // Only the support chat, with its short answers, may share a model.
+  const { support: _, ...big } = TASKS
+  expect(new Set(Object.values(big)).size).toBe(Object.keys(big).length)
   // Without the first choice's key, the task still works.
   expect(modelsFor('interview', [{ name: 'spare' }])).toEqual([{ name: 'spare' }])
   expect(() => modelsFor('typo', all)).toThrow('Unknown AI task')

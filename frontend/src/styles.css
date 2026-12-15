@@ -1640,3 +1640,40 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
   .rb-paper.t-sidebar::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 62mm; background: var(--accent) }
   .t-sidebar .rbp-main, .t-sidebar .rbp-aside { position: relative }
 }
+
+/* ==== Support chat: the round button opens a window above the page ==== */
+.sup { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 46; display: flex; flex-direction: column; width: min(390px, calc(100vw - 2rem)); height: min(580px, calc(100dvh - 6rem)); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); box-shadow: 0 30px 70px -20px rgb(8 22 58 / 45%); overflow: hidden; animation: settle .25s ease-out both }
+.sup-head { display: flex; justify-content: space-between; align-items: center; padding: .9rem 1.1rem; background: var(--pri-deep); color: #fff }
+.sup-head h2 { margin: 0; font-size: 1.1rem; color: #fff }
+.sup-head p { margin: .1rem 0 0; font-size: .85rem; color: #c4d3f5 }
+.sup-x { all: unset; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px }
+.sup-x:hover { background: rgb(255 255 255 / 14%) }
+.sup-x:focus-visible { outline: 2px solid #fff }
+.sup-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .7rem; padding: 1rem; background: var(--bg) }
+.sup-list:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px }
+.sup-msg { margin: 0; max-width: 86%; padding: .65rem .9rem; border-radius: 16px; font-size: .95rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; animation: settle .25s ease-out both }
+.sup-msg.support { align-self: flex-start; background: var(--surf); border: 1px solid var(--line); border-bottom-left-radius: 5px }
+.sup-msg.user { align-self: flex-end; background: var(--pri); color: #fff; border-bottom-right-radius: 5px }
+.sup-voice { all: unset; cursor: pointer; display: flex; align-items: center; gap: .35rem; width: fit-content; min-height: 28px; margin-top: .35rem; color: var(--pri); font-size: .85rem; font-weight: 650; border-radius: 6px }
+.sup-voice:hover { text-decoration: underline }
+.sup-voice:focus-visible { outline: 2px solid var(--pri); outline-offset: 3px }
+.sup-examples { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem }
+.sup-examples button { all: unset; cursor: pointer; padding: .5rem .9rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--surf); color: var(--pri); font-size: .9rem; font-weight: 600 }
+.sup-examples button:hover { background: var(--pri-soft) }
+.sup-examples button:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+.sup-wait { display: flex; gap: .3rem; padding: 1rem }
+.sup-wait i { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); animation: live 1s ease-in-out infinite }
+.sup-wait i:nth-of-type(2) { animation-delay: .15s } .sup-wait i:nth-of-type(3) { animation-delay: .3s }
+.sup-err { margin: 0; padding: .6rem 1rem; background: var(--badbg); color: var(--bad); font-size: .9rem; font-weight: 600 }
+.sup-form { display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem .4rem; border-top: 1px solid var(--line) }
+.sup-form textarea { flex: 1; min-width: 0; min-height: 0; height: 52px; resize: none; padding: .5rem .7rem; font-size: 1rem; line-height: 1.35 }
+.sup-mic, .sup-send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: var(--surf); color: var(--pri); cursor: pointer }
+.sup-mic:hover:not(:disabled) { background: var(--pri-soft) }
+.sup-mic.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: sup-pulse 1.4s ease-out infinite }
+.sup-mic.on:hover:not(:disabled) { background: #962c22 }
+@keyframes sup-pulse { from { box-shadow: 0 0 0 0 rgb(179 55 43 / 45%) } to { box-shadow: 0 0 0 12px rgb(179 55 43 / 0%) } }
+.sup-send { background: var(--pri); border-color: var(--pri); color: #fff }
+.sup-mic:disabled, .sup-send:disabled { opacity: .45; cursor: not-allowed }
+.sup-mic:focus-visible, .sup-send:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+.sup-foot { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: 0 1rem .7rem; color: var(--mute); font-size: .83rem }
+@media (max-width: 560px) { .sup { right: .5rem; left: .5rem; bottom: .5rem; width: auto; height: min(640px, calc(100dvh - 5rem)) } }
