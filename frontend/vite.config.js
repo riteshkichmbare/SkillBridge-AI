@@ -13,7 +13,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     headers,
-    proxy: { '/api': process.env.API_URL || 'http://127.0.0.1:8000' },
+    // xfwd tells the API each visitor's address, for its limits on wrong passwords.
+    proxy: { '/api': { target: process.env.API_URL || 'http://127.0.0.1:8000', xfwd: true } },
   },
   preview: { headers },
   test: { environment: 'jsdom' },

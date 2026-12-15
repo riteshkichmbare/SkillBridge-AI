@@ -33,5 +33,7 @@ export const config = {
   uploadDir: process.env.UPLOAD_DIR || fileURLToPath(new URL('../../uploads', import.meta.url)),
   host: process.env.HOST || '127.0.0.1',
   port: Number(process.env.PORT) || 8000,
+  // The servers in front of this one, whose word on the visitor's address is believed. Never use "true".
+  trustProxy: process.env.TRUST_PROXY || 'loopback',
   production: process.env.NODE_ENV === 'production',
 }

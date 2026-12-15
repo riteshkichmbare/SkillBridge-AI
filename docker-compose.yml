@@ -21,6 +21,8 @@ services:
     environment:
       DATABASE_URL: mysql://skillbridge:skillbridge@db:3306/skillbridge
       HOST: 0.0.0.0
+      # The frontend's container is on Docker's private network.
+      TRUST_PROXY: loopback, uniquelocal
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}

@@ -106,6 +106,14 @@ export function matchingRouter() {
     message: { detail: 'Too many searches. Please try again in 15 minutes.' },
   })
 
+  // Every match adds rows to the database.
+  const limitMatches = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    keyGenerator: (req) => String(req.user.id),
+    message: { detail: 'Too many job matches. Please try again in 15 minutes.' },
+  })
+
   router.get('/job-search', requireUser, limitSearches, async (req, res) => {
     const { q, beginner } = validate(SearchQuery, req.query)
     res.json(await searchJobs(q, beginner === 'true'))
@@ -131,7 +139,7 @@ export function matchingRouter() {
   })
 
   // The user has corrected the job's skills. Save them, then compare them with the resume.
-  router.post('/matches', requireUser, async (req, res) => {
+  router.post('/matches', requireUser, limitMatches, async (req, res) => {
     const body = validate(MatchBody, req.body)
     const userId = req.user.id
     const resume = await db.resume.findFirst({
@@ -171,7 +179,7 @@ export function matchingRouter() {
 
   // Scores the same resume and job again, with the skills verified since. The old score stays in the
   // history, so the progress chart shows the change.
-  router.post('/matches/:matchId/recheck', requireUser, async (req, res) => {
+  router.post('/matches/:matchId/recheck', requireUser, limitMatches, async (req, res) => {
     const userId = req.user.id
     const old = await findOwnMatch(userId, req.params.matchId)
     const [job, resume] = await Promise.all([

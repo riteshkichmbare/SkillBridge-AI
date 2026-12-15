@@ -42,6 +42,8 @@ export const auth = betterAuth({
   // Links in emails and Google/GitHub redirects go to the frontend, which forwards /api here.
   baseURL: config.appUrl,
   basePath: '/api/auth',
+  // app.js only lets a few addresses through. This closes the riskiest ones a second time, from the inside.
+  disabledPaths: ['/sign-in/email', '/sign-up/email', '/request-password-reset', '/send-verification-email', '/update-user', '/delete-user'],
   secret: config.authSecret || undefined,
   database: prismaAdapter(db, { provider: 'mysql' }),
   trustedOrigins,
@@ -96,8 +98,10 @@ export const auth = betterAuth({
   },
   socialProviders,
   account: {
-    // Logging in with Google or GitHub joins an existing account with the same email.
-    accountLinking: { enabled: true, trustedProviders: ['google', 'github'] },
+    // Logging in with Google or GitHub joins an existing account with the same email, but only if they say
+    // the email is confirmed. Do not add trustedProviders: it skips that check, so a stranger could add
+    // someone's email to a GitHub account and get into their account here.
+    accountLinking: { enabled: true },
   },
   plugins: [
     twoFactor({

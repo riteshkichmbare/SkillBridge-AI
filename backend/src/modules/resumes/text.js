@@ -1,6 +1,5 @@
 /** Turns an uploaded file into text, and removes personal details before the AI sees it (Q3). */
-import mammoth from 'mammoth'
-import { extractText, getDocumentProxy } from 'unpdf'
+import { Worker } from 'node:worker_threads'
 import { HttpError } from '../../core/errors.js'
 
 const MIN_LENGTH = 50
@@ -14,18 +13,39 @@ export function fileType(buffer) {
   return null
 }
 
-async function readPdf(buffer) {
-  const pdf = await getDocumentProxy(new Uint8Array(buffer))
-  const { text } = await extractText(pdf, { mergePages: false })
-  return text.join('\n')
-}
+const READ_TIMEOUT_MS = 20_000
+const READ_MEMORY_MB = 256
 
-const readDocx = async (buffer) => (await mammoth.extractRawText({ buffer })).value
+/**
+ * Reads the file in a separate thread with its own time and memory limits. A file made to be slow or huge
+ * then only stops that thread, and everyone else can keep using the app.
+ */
+function readInWorker(buffer, type) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./read-file.js', import.meta.url), {
+      workerData: { buffer, type },
+      resourceLimits: { maxOldGenerationSizeMb: READ_MEMORY_MB },
+      // A PDF library may print warnings about the file. They can hold personal data, so they are dropped.
+      stdout: true,
+      stderr: true,
+    })
+    const timer = setTimeout(() => {
+      reject(new Error('Reading the file took too long.'))
+      worker.terminate()
+    }, READ_TIMEOUT_MS)
+    worker.once('message', resolve)
+    worker.once('error', reject)
+    worker.once('exit', () => {
+      clearTimeout(timer)
+      reject(new Error('The file could not be read.'))
+    })
+  })
+}
 
 export async function readResume(buffer, type) {
   let text
   try {
-    text = await (type === 'pdf' ? readPdf(buffer) : readDocx(buffer))
+    text = await readInWorker(buffer, type)
   } catch {
     throw new HttpError(422, 'This file could not be read. It may be damaged or password-protected.')
   }
