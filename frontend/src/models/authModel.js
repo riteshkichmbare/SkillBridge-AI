@@ -106,5 +106,7 @@ export const authModel = {
     return canvas.toDataURL('image/jpeg', 0.85);
   },
 
+  /** { date, sections } of everything saved about the user: see the backend's export/service.js. */
+  exportData: () => api.exportData(),
   deleteAccount: () => api.deleteAccount(),
 };

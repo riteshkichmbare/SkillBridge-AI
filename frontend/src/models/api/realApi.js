@@ -30,6 +30,7 @@ export const realApi = {
   logOutOtherDevices: () => http('DELETE', '/activity/devices'),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p), saveProfile: b => http('PUT', '/users/me/profile', b),
+  exportData: () => http('GET', '/users/me/export'),
   getProfile: () => http('GET', '/users/me/profile'),
   getPublicSettings: () => http('GET', '/users/me/public'), savePublicSettings: b => http('PUT', '/users/me/public', b),
   publicProfile: slug => http('GET', `/public/${encodeURIComponent(slug)}`),

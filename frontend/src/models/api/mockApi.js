@@ -82,6 +82,15 @@ export const mockApi = {
   login: async (email) => { await wait(300); return { user: db.users[email] ||= { id: 1, email, accountType: /^hr/.test(email) ? 'recruiter' : /^new/.test(email) ? null : 'seeker', preferences: { role: '', hours: 6 } } }; },
   chooseType: async accountType => { await wait(200); const u = Object.values(db.users)[0]; u.accountType = accountType; return { user: { ...u } }; },
   providers: async () => ({ google: false }), socialLogin: async () => ({ url: '/' }),
+  exportData: async () => {
+    await wait(300);
+    return { date: new Date().toISOString(), sections: [
+      { title: 'Account and profile', items: [{ title: 'Account', rows: [['Name', 'Asha Verma'], ['Email', 'asha@example.com'], ['Logs in with', ['Email and password']], ['Member since', { date: minutesAgo(90000) }]] }] },
+      { title: 'Uploaded resumes', items: [{ title: 'Asha resume.pdf', rows: [['Uploaded', { date: minutesAgo(9000) }], ['Education', SAMPLE_RESUME.education.map(e => `${e.degree}, ${e.school}`)], ['Skills', SAMPLE_RESUME.skills]] }] },
+      { title: 'Learning roadmaps', items: [{ title: 'Data analyst', rows: [['Hours a week', 6]], table: { columns: ['Week', 'Topic', 'Task', 'Hours', 'Done'], rows: Array.from({ length: 40 }, (_, i) => [i + 1, 'SQL', 'Practise joins and group by on a sample shop database', 3, i ? 'No' : { date: minutesAgo(500) }]) } }] },
+      { title: 'Login history', items: [{ rows: [], table: { columns: ['Time', 'What', 'Device', 'IP address'], rows: activity.history.map(h => [{ date: h.date }, { activity: h.kind }, h.device, h.ip]) } }] },
+    ] };
+  },
   activity: async () => { await wait(200); return { ...activity }; },
   logOutDevice: id => mockLogOut(d => d.id === id), logOutOtherDevices: () => mockLogOut(() => true),
   verifyCode: async () => wait(300), verifyBackupCode: async () => wait(300), disableTwoFactor: async () => wait(300),
@@ -198,7 +207,7 @@ export const mockApi = {
   listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, skill, date, correct, total, percent } = mockReport(i); return { id, title, skill, date, correct, total, percent }; }),
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);
-    return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title } : null,
+    return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title, radar: m.details.slice(0, 8).map(d => ({ skill: d.skill, level: d.value, required: d.importance === 'required' })).sort((a, b) => b.required - a.required) } : null,
       progress: { percent: items.length ? Math.round(items.filter(i => i.done).length / items.length * 100) : 0, next: (items.find(i => !i.done) || {}).task || null,
         week: items.length ? 1 : null, weeks: Math.max(0, ...items.map(i => i.week)), due: items.filter(i => !i.done && i.week <= 1).length, dueHours: items.filter(i => !i.done && i.week <= 1).reduce((a, i) => a + i.hours, 0) },
       interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent, date: i.date })), resumes: db.resumes.length }; },

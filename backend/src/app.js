@@ -13,6 +13,7 @@ import { router as dashboard } from './modules/dashboard/router.js'
 import { router as gaps } from './modules/gaps/router.js'
 import { builderRouter } from './modules/builder/router.js'
 import { badgesRouter } from './modules/badges/router.js'
+import { exportRouter } from './modules/export/router.js'
 import { publicRouter } from './modules/public/router.js'
 import { recruiterRouter } from './modules/hiring/recruiter.js'
 import { seekerRouter } from './modules/hiring/seeker.js'
@@ -79,7 +80,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), activityRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter())
+  app.use('/api', accountsRouter(), activityRouter(), exportRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

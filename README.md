@@ -19,9 +19,10 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
 - **Feedback:** a star rating and a message from any logged-in user, saved and emailed to the team.
-- **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
+- **Dashboard and notifications:** a skill radar chart against the newest matched job, progress over time, and reminders in the bell or by email.
 - **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
 - **Login activity:** the devices that are logged in now, and a history with device, IP address and time.
+- **Your data:** everything saved about a user on one page, which they can save as a PDF.
 
 ## Run with Docker
 
@@ -102,6 +103,8 @@ The first run takes longer because it downloads MySQL.
 - Login activity (Settings) lists those sessions and the `activity` table, which is kept for 90 days. The code is in
   `backend/src/modules/activity/`. Call `record(userId, kind)` to add a line, and give the new kind its text in
   `frontend/src/models/activityModel.js`.
+- "Download your data" (Settings) shows what `backend/src/modules/export/service.js` collects. **When a new table holds
+  user data, add it there:** a test fails until you do. The browser makes the PDF, like the other reports.
 - Behind another proxy, set `TRUST_PROXY` to its address, or every login shows the proxy's IP address.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
   Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the
@@ -259,6 +262,7 @@ Each module has a folder in `backend/src/modules/`.
 | `support` | added later | Ritesh |
 | `safety` | added later | Ritesh |
 | `activity` | added later | Ritesh |
+| `export` | added later | Ritesh |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.

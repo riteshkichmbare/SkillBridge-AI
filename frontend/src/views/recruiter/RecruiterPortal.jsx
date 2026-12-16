@@ -3,6 +3,7 @@ import Layout from '../components/Layout';
 import { Err, Progress } from '../components/ui';
 import FeedbackView from '../pages/FeedbackView';
 import LegalView from '../pages/LegalView';
+import MyDataView from '../pages/MyDataView';
 import SettingsView from '../pages/SettingsView';
 import ApplicantView from './ApplicantView';
 import CompanyView from './CompanyView';
@@ -34,7 +35,8 @@ export default function RecruiterPortal({ user, setUser, page, openId, go, onLog
 
   return (
     <Layout page={page} openId={openId} go={go} onLogout={onLogout} user={user}>
-      {page === 'settings' ? <SettingsView user={user} setUser={setUser} onOut={onOut} />
+      {page === 'settings' ? <SettingsView user={user} setUser={setUser} go={go} onOut={onOut} />
+        : page === 'mydata' ? <MyDataView go={go} />
         : page === 'feedback' ? <FeedbackView go={go} />
           : page === 'terms' || page === 'privacy' ? <LegalView doc={page} onSwitch={go} />
             : hiring()}

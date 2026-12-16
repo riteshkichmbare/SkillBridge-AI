@@ -14,6 +14,7 @@ import InterviewView from './views/pages/InterviewView';
 import JobCheckView from './views/pages/JobCheckView';
 import LegalView from './views/pages/LegalView';
 import MatchView from './views/pages/MatchView';
+import MyDataView from './views/pages/MyDataView';
 import OpeningView from './views/pages/OpeningView';
 import OpeningsView from './views/pages/OpeningsView';
 import ResetPasswordView from './views/pages/ResetPasswordView';
@@ -61,7 +62,8 @@ export default function App({ splashMs = 1500 }) {
       {(page === 'improve' || page === 'letter') && <ImproverView key={page} match={match} setMatch={setMatch} startTab={page === 'letter' ? 'letter' : 'ats'} go={go} user={user} />}
       {page === 'builder' && <BuilderView key={openId || 'list'} openId={openId} go={go} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
-      {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
+      {page === 'settings' && <SettingsView user={user} setUser={setUser} go={go} onOut={clear} />}
+      {page === 'mydata' && <MyDataView go={go} />}
       {page === 'feedback' && <FeedbackView go={go} />}
       {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}
     </Layout>

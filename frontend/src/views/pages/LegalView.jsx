@@ -111,6 +111,7 @@ const PRIVACY = [
     <ul>
       <li>See and correct what was read from your resume on the Resumes page.</li>
       <li>Change your name, photo and goals in Settings.</li>
+      <li>See everything we have saved about you and download it as a PDF: choose “Download your data” in Settings.</li>
       <li>Delete resumes, or your whole account, at any time.</li>
     </ul>
     <p>For any other request about your personal data, <Contact />.</p>

@@ -13,6 +13,7 @@ const KINDS = {
   '2fa_off': { text: 'Two-step verification turned off', icon: 'shield', warn: true },
   password_changed: { text: 'Password changed', icon: 'lock', warn: true },
   device_out: { text: 'Logged out other devices', icon: 'logout' },
+  data_copy: { text: 'Opened a copy of all your data', icon: 'download', warn: true },
   logout: { text: 'Logged out', icon: 'logout' },
 };
 

@@ -1853,3 +1853,45 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .activity li > div > span:not(.pill) { display: block }
 .activity-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--surf2); color: var(--mute) }
 .activity .warn .activity-icon { background: var(--warnbg); color: var(--warn) }
+
+/* Your data: everything saved, also as a PDF */
+.mydata-item + .mydata-item { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line) }
+.mydata h3 { margin: 0 0 .5rem; overflow-wrap: anywhere }
+.mydata dl { margin: 0 }
+.mydata dl > div { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: .2rem 1rem; padding: .35rem 0 }
+.mydata dt { color: var(--mute) }
+.mydata dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line }
+.mydata dd ul { margin: 0; padding-left: 1.1rem }
+.mydata dd img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover }
+.mydata-scroll { overflow-x: auto; margin-top: .6rem }
+.mydata table { width: 100%; border-collapse: collapse; font-size: .9rem }
+.mydata th, .mydata td { padding: .45rem .6rem .45rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+.mydata td { min-width: 4rem; overflow-wrap: anywhere }
+@media (max-width: 600px) { .mydata dl > div { grid-template-columns: 1fr } .mydata table { min-width: 34rem } }
+@media print {
+  .mydata .card { break-inside: auto; border: 0; padding: 0; margin: 0 0 1.4rem }
+  .mydata h2, .mydata h3 { break-after: avoid }
+  .mydata tr { break-inside: avoid }
+  .mydata .page-head .mute { display: none }
+  .mydata-scroll { overflow: visible }
+  .mydata dl > div { grid-template-columns: 11rem 1fr }
+  .mydata table { min-width: 0; font-size: .8rem }
+}
+
+/* Skill radar on the dashboard */
+.radar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; margin: .6rem 0 1.2rem }
+.radar figure { margin: 0 }
+.radar svg { display: block; width: 100%; max-width: 480px; margin: 0 auto }
+.radar text { fill: var(--ink); font: 600 13px var(--sans) }
+.radar-grid { fill: none; stroke: var(--line) }
+.radar-need { fill: none; stroke: var(--mute); stroke-width: 2; stroke-linejoin: round }
+.radar-you { fill: var(--pri); fill-opacity: .14; stroke: var(--pri); stroke-width: 2.5; stroke-linejoin: round }
+.radar-dot { fill: var(--pri); stroke: var(--surf); stroke-width: 2 }
+.radar figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; font-size: .9rem }
+.radar-key { width: 18px; height: 3px; border-radius: 2px; background: var(--mute) }
+.radar-key.you { background: var(--pri) }
+.radar-key.need { margin-left: .8rem }
+.radar ul { list-style: none; margin: 0; padding: 0 }
+.radar li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.radar li:last-child { border-bottom: 0 }
+@media (max-width: 700px) { .radar { grid-template-columns: 1fr } }

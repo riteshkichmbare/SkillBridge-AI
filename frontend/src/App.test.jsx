@@ -801,6 +801,47 @@ test('notification emails are turned on in Settings', async () => {
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
 });
 
+test('Download your data opens a page with everything, to save as a PDF', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const sections = [
+    { title: 'Account and profile', items: [{ title: 'Account', rows: [['Name', 'Asha'], ['Logs in with', ['Google']]] }] },
+    { title: 'Login history', items: [{ rows: [], table: { columns: ['What', 'Time'], rows: [[{ activity: 'wrong_password' }, { date: '2026-12-16T10:12:00Z' }]] } }] },
+  ];
+  renderApp({ ...loggedIn, 'GET /api/users/me/export': ok({ date: '2026-12-16T10:12:00Z', sections }) });
+  fireEvent.click(await screen.findByRole('button', { name: 'Download your data' }));
+  await screen.findByRole('heading', { level: 1, name: 'Your data' });
+  expect(window.location.pathname).toBe('/my-data');
+  await screen.findByRole('cell', { name: 'Wrong password' });
+  screen.getByText('Google');
+  const print = vi.fn(() => expect(document.title).toBe('SkillSetu - My data, 2026-12-16'));
+  vi.stubGlobal('print', print);
+  click('Save as PDF');
+  expect(print).toHaveBeenCalledOnce();
+});
+
+test('the dashboard draws a radar chart of the skills once there are three', async () => {
+  const radar = [
+    { skill: 'React', level: 1, required: true }, { skill: 'Object-oriented programming', level: 0.5, required: true }, { skill: 'Docker', level: 0, required: false },
+  ];
+  const replies = skills => ({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }], skills: { title: 'Web Intern', strong: 1, weak: 1, missing: 8, radar: skills } }) });
+  renderApp(replies(radar));
+  const chart = await screen.findByRole('img', { name: /Your skills compared/ });
+  // Proven: on the outer line, at the top. Missing: in the middle.
+  const dots = [...chart.querySelectorAll('circle')].map(c => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]);
+  expect(dots[0]).toEqual([200, 45]);
+  expect(dots[2]).toEqual([200, 150]);
+  within(chart).getByText('Object-oriente…');
+  const row = screen.getByText('Object-oriented programming').closest('li');
+  expect(row.textContent).toMatch(/Must have.*weak/i);
+  screen.getByText(/the 3 most important of 10 skills/);
+  cleanup();
+
+  renderApp(replies(radar.slice(0, 2)));
+  await screen.findByRole('heading', { name: 'Skills for Web Intern' });
+  screen.getByText(/Match a job that asks for 3 or more skills/);
+  expect(screen.queryByRole('img', { name: /Your skills compared/ })).toBeNull();
+});
+
 test('Settings shows the login activity and logs out another device', async () => {
   window.history.replaceState(null, '', '/settings');
   const date = '2026-12-16T10:12:00Z';
