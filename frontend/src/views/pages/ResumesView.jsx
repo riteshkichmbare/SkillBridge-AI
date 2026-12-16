@@ -31,6 +31,7 @@ export default function ResumesView({ go }) {
       <PageHeader icon="resume" title="Resumes" sub="Upload your resume, then check the skills the AI found.">
         <button className="btn" onClick={() => go('builder')}><Icon name="plus" size={18} />Build a resume</button>
         <button className="btn ghost" onClick={() => go('improve')}><Icon name="pen" size={18} />Resume improver</button>
+        <button className="btn ghost" onClick={() => go('letter')}><Icon name="mail" size={18} />Cover letter</button>
       </PageHeader>
       <div className="card">
         <h2 className="card-title"><Icon name="upload" />Upload a resume</h2>

@@ -42,6 +42,7 @@ model User {
   resumeDrafts  ResumeDraft[]
   company       Company?
   applications  Application[]
+  feedback      Feedback[]
 
   @@map("users")
 }
@@ -493,6 +494,25 @@ model Application {
   @@index([userId])
   @@index([resumeId])
   @@map("applications")
+}
+
+// ---- support ----
+
+/// What a user says about the app. The team also gets it by email (support/router.js).
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// 1 to 5 stars.
+  rating    Int
+  /// "idea", "problem", "like" or "other".
+  topic     String   @db.VarChar(20)
+  message   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("feedback")
 }
 
 // ---- notifications ----

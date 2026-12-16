@@ -6,7 +6,7 @@ const ROLES = ['Frontend developer', 'Backend developer', 'Data analyst', 'Softw
 const SKILLS = ['Python', 'SQL', 'JavaScript', 'React', 'Excel', 'Git', 'Java', 'Node.js', 'Power BI', 'Docker', 'Figma', 'AWS', 'Linux', 'Communication'];
 // [link text, the page it opens once logged in]
 const RECRUITER_FEATURES = [['Dashboard', 'dashboard'], ['My jobs', 'postings'], ['Post a job', 'postjob'], ['Company details', 'company']];
-const FEATURES = [['Resume strength', 'resumes'], ['Find and match jobs', 'openings'], ['Learning roadmap', 'roadmap'], ['Mock interview', 'interview'], ['Progress charts', 'results']];
+const FEATURES = [['Resume strength', 'resumes'], ['Find and match jobs', 'openings'], ['Fake job detector', 'jobcheck'], ['Learning roadmap', 'roadmap'], ['Mock interview', 'interview'], ['Progress charts', 'results']];
 
 /**
  * The big footer. Visitors see it under the home page, with links to its sections; logged-in users
@@ -76,6 +76,7 @@ export default function SiteFooter({ user, recruiter, open, onSearch, onSignup, 
           {!user && <a href="#how">About</a>}
           {!user && <button onClick={onHire}>I'm hiring</button>}
           {SUPPORT_EMAIL && <a href={CONTACT_URL}>Contact</a>}
+          {user && <button onClick={() => open('feedback')}>Feedback</button>}
           <button onClick={() => onLegal('terms')}>Terms and Conditions</button>
           <button onClick={() => onLegal('privacy')}>Privacy Policy</button>
         </nav>

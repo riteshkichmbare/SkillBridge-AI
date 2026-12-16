@@ -90,8 +90,8 @@ test('each task starts with its own model and can use all the others', () => {
     expect(order[0]).toBe(TASKS[task])
     expect(order.toSorted()).toEqual(all.map(({ name }) => name).toSorted())
   }
-  // Only the support chat, with its short answers, may share a model.
-  const { support: _, ...big } = TASKS
+  // Only the support chat and the job check, with their short answers, may share a model.
+  const { support: _, safety: __, ...big } = TASKS
   expect(new Set(Object.values(big)).size).toBe(Object.keys(big).length)
   // Without the first choice's key, the task still works.
   expect(modelsFor('interview', [{ name: 'spare' }])).toEqual([{ name: 'spare' }])

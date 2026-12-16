@@ -15,7 +15,7 @@ export const tone = score => (score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad
 export const VERDICTS = { good: 'Strong fit', warn: 'Getting close', bad: 'Room to grow' };
 
 /** The title of a page, with a short line under it and optional buttons on the right. */
-const SECTIONS = { dashboard: 'Overview', resume: 'Your documents', target: 'Matching', map: 'Learning', chat: 'Practice', trophy: 'Results', user: 'Account', briefcase: 'Jobs', users: 'Applicants', building: 'Company' };
+const SECTIONS = { dashboard: 'Overview', resume: 'Your documents', target: 'Matching', map: 'Learning', chat: 'Practice', trophy: 'Results', user: 'Account', briefcase: 'Jobs', users: 'Applicants', building: 'Company', star: 'Help us improve' };
 
 export function PageHeader({ icon, title, sub, children }) {
   return (

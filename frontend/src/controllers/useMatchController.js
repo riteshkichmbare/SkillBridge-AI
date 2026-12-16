@@ -105,6 +105,11 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     go('improve');
   };
 
+  const writeLetter = () => {
+    setMatch(result);
+    go('letter');
+  };
+
   const reset = () => {
     setResult(null);
     setJob(null);
@@ -120,7 +125,7 @@ export function useMatchController({ go, openId, setMatch, role = '' }) {
     gaps: result ? result.gaps.filter(g => !known.includes(g.skill)) : [],
     canCalculate: !busy && !!job?.skills.some(s => s.name.trim()),
     extractJob, pickJob, updateSkill, removeSkill, addSkill, calculate,
-    markKnown, buildRoadmap, practiseInterview, improveResume, reset,
+    markKnown, buildRoadmap, practiseInterview, improveResume, writeLetter, reset,
     badges, newBadges: badgeModel.newSince(result, badges), verify, recheck, rechecked,
   };
 }

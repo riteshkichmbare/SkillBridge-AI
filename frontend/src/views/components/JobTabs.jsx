@@ -1,4 +1,4 @@
-const TABS = [['openings', 'Find jobs'], ['match', 'Match a job'], ['applications', 'My applications']];
+const TABS = [['openings', 'Find jobs'], ['match', 'Match a job'], ['applications', 'My applications'], ['jobcheck', 'Fake job check']];
 
 /** The pages of the Jobs section. */
 export default function JobTabs({ page, go }) {

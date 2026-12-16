@@ -155,7 +155,8 @@ test('blocks repeated password guesses', async () => {
   const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'a guess!' })
   for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401)
   expect((await guess()).status).toBe(429)
-})
+  // Every guess hashes a password, which is slow on purpose.
+}, 20000)
 
 test('remembers preferences after a refresh and a new login', async () => {
   const browser = request.agent(app)

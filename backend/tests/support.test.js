@@ -6,6 +6,9 @@ import { signUp } from './users.js'
 // The AI is replaced, so tests use no tokens.
 const generate = vi.hoisted(() => vi.fn())
 vi.mock('../src/core/llm.js', async (original) => ({ ...(await original()), generate }))
+// Emails are only counted, not sent or printed.
+const sendEmailLater = vi.hoisted(() => vi.fn())
+vi.mock('../src/core/email.js', async (original) => ({ ...(await original()), sendEmailLater }))
 
 let createApp, database, db, app, browser
 
@@ -27,6 +30,7 @@ beforeEach(async () => {
   browser = request.agent(app)
   await signUp(browser, 'asha@example.com')
   generate.mockReset().mockResolvedValue({ answer: 'Open the Resumes page.' })
+  sendEmailLater.mockReset()
 })
 
 const ask = (body, agent = browser) => agent.post('/api/support/ask').send(body)
@@ -78,3 +82,46 @@ test('cuts a long answer at the end of a sentence', async () => {
   expect(answer.length).toBeLessThanOrEqual(800)
   expect(answer.endsWith('sentence.')).toBe(true)
 })
+
+const feedback = (body, agent = browser) => agent.post('/api/support/feedback').send(body)
+
+test('saves feedback and emails it to the team', async () => {
+  expect((await feedback({ rating: 4, topic: 'idea', message: ' Add a dark mode ' })).status).toBe(201)
+  // Stars alone are enough.
+  expect((await feedback({ rating: 5, topic: 'like' })).status).toBe(201)
+  const saved = await db.feedback.findMany({ orderBy: { id: 'asc' }, include: { user: true } })
+  expect(saved.map(({ rating, topic, message, user }) => [rating, topic, message, user.email])).toEqual([
+    [4, 'idea', 'Add a dark mode', 'asha@example.com'],
+    [5, 'like', null, 'asha@example.com'],
+  ])
+  expect(sendEmailLater).toHaveBeenCalledTimes(2)
+  const { subject, text } = sendEmailLater.mock.calls[0][0]
+  expect(subject).toBe('SkillSetu feedback: 4 of 5 stars')
+  expect(text).toBe('From: asha@example.com (seeker)\nAbout: An idea\n\nAdd a dark mode')
+
+  // Deleting the account deletes it too.
+  await db.user.deleteMany()
+  expect(await db.feedback.count()).toBe(0)
+})
+
+test('refuses feedback that is wrong, from a visitor, or too much at once', async () => {
+  for (const body of [
+    undefined,
+    { rating: 0, topic: 'idea' },
+    { rating: 6, topic: 'idea' },
+    { rating: 4.5, topic: 'idea' },
+    { rating: 4, topic: 'spam' },
+    { rating: 1, topic: 'problem', message: '  ' },
+    { rating: 4, topic: 'idea', message: 'a'.repeat(1001) },
+  ]) {
+    const agent = request.agent(createApp())
+    await agent.post('/api/auth/login').send({ email: 'asha@example.com', password: 'correct horse' })
+    expect((await feedback(body, agent)).status).toBe(422)
+  }
+  expect((await feedback({ rating: 4, topic: 'idea' }, request(app))).status).toBe(401)
+  expect(await db.feedback.count()).toBe(0)
+  expect(sendEmailLater).not.toHaveBeenCalled()
+
+  for (let i = 0; i < 5; i++) expect((await feedback({ rating: 5, topic: 'like' })).status).toBe(201)
+  expect((await feedback({ rating: 5, topic: 'like' })).status).toBe(429)
+}, 20000)

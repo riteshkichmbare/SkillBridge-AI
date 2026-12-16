@@ -20,6 +20,7 @@ import { matchingRouter } from './modules/matching/router.js'
 import { notificationsRouter } from './modules/notifications/router.js'
 import { resumesRouter } from './modules/resumes/router.js'
 import { roadmapsRouter } from './modules/roadmaps/router.js'
+import { safetyRouter } from './modules/safety/router.js'
 import { supportRouter } from './modules/support/router.js'
 
 // The only addresses of Better Auth that the app uses. Everything else it offers stays closed, such as its
@@ -75,7 +76,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), seekerRouter(), recruiterRouter())
+  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

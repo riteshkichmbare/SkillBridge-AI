@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Icon from '../components/Icon';
 
-const UPDATED = '15 December 2026';
+const UPDATED = '16 December 2026';
 
 // The team's support email, shown in the footer and on the Terms and Privacy pages. Empty hides the contact links.
 export const SUPPORT_EMAIL = 'skillsetu32@gmail.com';
@@ -72,6 +72,7 @@ const PRIVACY = [
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
       <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, the match score, and the stage of your application.</li>
       <li><b>Recruiters:</b> your name, job title, work email and phone number, your company's details and logo, the jobs you post, and your notes about applicants.</li>
+      <li><b>Feedback:</b> the stars, topic and message you send on the Feedback page. We save it with your account and email it to our team with your email address.</li>
     </ul>
   </>],
   ['What companies see', <>
@@ -87,6 +88,7 @@ const PRIVACY = [
   ['How AI is used', <>
     <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed. In the resume builder, text is sent only when you ask the AI for a summary or better wording, without the name and contact details at the top of your resume.</p>
     <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
+    <p>Text you paste in the fake job detector is sent to the AI service too, after email addresses, phone numbers and links are removed. We do not save it. The result is a guide: it can miss a scam or be wrong about an honest job.</p>
     <p>When a recruiter asks for it, the AI also finds the skills in their job description. Applications are not sent to the AI: the match score is simple arithmetic, and no one is rejected automatically.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],
@@ -103,7 +105,7 @@ const PRIVACY = [
     <p>We use one login cookie so you stay logged in, for up to 7 days. It is needed for the site to work. We do not use advertising or tracking cookies.</p>
   </>],
   ['How long we keep data', <>
-    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account.</p>
+    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account. Feedback you sent is also in our email inbox: ask us if you want it deleted there too.</p>
   </>],
   ['Your choices and rights', <>
     <ul>

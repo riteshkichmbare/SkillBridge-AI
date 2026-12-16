@@ -7,9 +7,11 @@ import AuthView from './views/pages/AuthView';
 import BuilderView from './views/pages/BuilderView';
 import ChooseTypeView from './views/pages/ChooseTypeView';
 import DashboardView from './views/pages/DashboardView';
+import FeedbackView from './views/pages/FeedbackView';
 import HomeView from './views/pages/HomeView';
 import ImproverView from './views/pages/ImproverView';
 import InterviewView from './views/pages/InterviewView';
+import JobCheckView from './views/pages/JobCheckView';
 import LegalView from './views/pages/LegalView';
 import MatchView from './views/pages/MatchView';
 import OpeningView from './views/pages/OpeningView';
@@ -51,14 +53,16 @@ export default function App({ splashMs = 1500 }) {
       {page === 'resumes' && <ResumesView go={go} />}
       {page === 'openings' && (openId ? <OpeningView key={openId} id={openId} user={user} go={go} /> : <OpeningsView go={go} prefs={user.preferences} />)}
       {page === 'applications' && <ApplicationsView go={go} />}
+      {page === 'jobcheck' && <JobCheckView go={go} />}
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}
       {page === 'results' && <ResultsView go={go} />}
-      {page === 'improve' && <ImproverView match={match} go={go} user={user} />}
+      {(page === 'improve' || page === 'letter') && <ImproverView key={page} match={match} setMatch={setMatch} startTab={page === 'letter' ? 'letter' : 'ats'} go={go} user={user} />}
       {page === 'builder' && <BuilderView key={openId || 'list'} openId={openId} go={go} />}
       {page === 'profile' && <ProfileView user={user} setUser={setUser} go={go} />}
       {page === 'settings' && <SettingsView user={user} setUser={setUser} onOut={clear} />}
+      {page === 'feedback' && <FeedbackView go={go} />}
       {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}
     </Layout>
   );

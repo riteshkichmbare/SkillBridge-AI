@@ -51,6 +51,8 @@ export const realApi = {
   videos: (rid, iid) => http('GET', `/roadmaps/${rid}/items/${iid}/videos`),
   game: (rid, iid) => http('POST', `/roadmaps/${rid}/items/${iid}/game`),
   askSupport: (question, history) => http('POST', '/support/ask', { question, history }),
+  checkJob: text => http('POST', '/job-check', { text }),
+  sendFeedback: b => http('POST', '/support/feedback', b),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
   notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

@@ -1202,6 +1202,35 @@ test('the cover letter is signed with the name in the browser, and can be edited
   expect(box.value).toBe('Dear Hiring Manager,\n\nHello.');
 });
 
+test('a cover letter can be written for another matched job', async () => {
+  window.history.replaceState(null, '', '/resumes');
+  const history = [{ id: 3, title: 'Web Developer', score: 50, date: '2026-12-10' }, { id: 2, title: 'Data Analyst', score: 40, date: '2026-12-09' }];
+  renderApp({
+    ...withMatch,
+    'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history }),
+    'GET /api/matches/2/gaps': ok({ ...jobMatch, match_id: 2, title: 'Data Analyst' }),
+    'POST /api/matches/3/cover-letter': ok({ letter: 'For the web job' }),
+    'POST /api/matches/2/cover-letter': ok({ letter: 'For the data job' }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Cover letter' }));
+  await screen.findByRole('tab', { name: 'Cover letter', selected: true });
+  expect(window.location.pathname).toBe('/cover-letter');
+  click('Write a cover letter');
+  expect((await screen.findByLabelText(/^Your cover letter/)).value).toBe('For the web job');
+
+  // Changing the job asks first, because the letter is cleared.
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  type('Job', '2');
+  expect(screen.getByLabelText(/^Your cover letter/).value).toBe('For the web job');
+  confirm.mockReturnValue(true);
+  type('Job', '2');
+  await screen.findByText('Data Analyst', { selector: 'b' });
+  expect(screen.queryByLabelText(/^Your cover letter/)).toBeNull();
+  click('Write a cover letter');
+  expect((await screen.findByLabelText(/^Your cover letter/)).value).toBe('For the data job');
+});
+
 test('the resume improver asks for a job match first', async () => {
   window.history.replaceState(null, '', '/improve');
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]) });
@@ -1562,4 +1591,65 @@ test('support chat: without a mic it says so, and a refused question stays in th
   click('Send');
   await screen.findByText(/You have asked 10 questions/);
   expect(screen.getByLabelText('Your question').value).toBe('One more?');
+});
+
+// ---- Feedback ----
+test('sends feedback with stars, a topic and a message', async () => {
+  const sent = renderApp({ ...loggedIn, 'POST /api/support/feedback': ok({ detail: 'Thank you for your feedback.' }) });
+  await screen.findByRole('heading', DASH);
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Feedback' }));
+  await screen.findByRole('heading', { level: 1, name: 'Feedback' });
+  expect(window.location.pathname).toBe('/feedback');
+
+  click('Send feedback');
+  expect((await screen.findByRole('alert')).textContent).toBe('Choose a rating from 1 to 5 stars.');
+  fireEvent.click(screen.getByRole('radio', { name: '2 of 5: Bad' }));
+  type('What is it about?', 'problem');
+  click('Send feedback');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Tell us what is not working, so we can fix it.'));
+  type('What is not working?', 'The timer stops.');
+  click('Send feedback');
+  await screen.findByRole('heading', { name: 'Thank you for your feedback' });
+  expect(sent('POST /api/support/feedback')).toEqual({ rating: 2, topic: 'problem', message: 'The timer stops.' });
+});
+
+test('keeps the message when feedback could not be sent', async () => {
+  window.history.replaceState(null, '', '/feedback');
+  renderApp({ ...loggedIn, 'POST /api/support/feedback': fail(500, 'Something went wrong.') });
+  fireEvent.click(await screen.findByRole('radio', { name: '5 of 5: Great' }));
+  type('Your message (optional)', 'I like the roadmap.');
+  click('Send feedback');
+  await screen.findByRole('alert');
+  expect(screen.getByLabelText('Your message (optional)').value).toBe('I like the roadmap.');
+});
+
+// ---- Fake job detector ----
+test('the fake job detector shows the warning signs with the exact words', async () => {
+  window.history.replaceState(null, '', '/job-check');
+  const why = 'A real company never takes a fee.';
+  const signs = [{ sign: 'money', strong: true, title: 'It asks you for money', why, quotes: ['Pay Rs 999 for your ID card'] }];
+  const sent = renderApp({ ...loggedIn, 'POST /api/job-check': ok({ risk: 'high', signs, used_ai: false }) });
+  await screen.findByRole('heading', { level: 1, name: 'Fake job detector' });
+  click('Check for warning signs');
+  expect((await screen.findByRole('alert')).textContent).toMatch('Paste the whole job post');
+  type('Job post or message', 'Work from home. Pay Rs 999 for your ID card today.');
+  click('Check for warning signs');
+  await screen.findByRole('heading', { name: 'High risk: this looks like a scam' });
+  expect(sent('POST /api/job-check')).toEqual({ text: 'Work from home. Pay Rs 999 for your ID card today.' });
+  screen.getByText('Pay Rs 999 for your ID card');
+  screen.getByText(why);
+  screen.getByText(/The AI was busy/);
+  // Another text needs another check.
+  type('Job post or message', 'Something else');
+  expect(screen.queryByRole('heading', { name: /High risk/ })).toBeNull();
+});
+
+test('finding no warning signs never says that a job is real', async () => {
+  window.history.replaceState(null, '', '/job-check');
+  renderApp({ ...loggedIn, 'POST /api/job-check': ok({ risk: 'none', signs: [], used_ai: true }) });
+  await screen.findByRole('heading', { level: 1, name: 'Fake job detector' });
+  type('Job post or message', 'Junior developer at Acme. Two interviews in Pune.');
+  click('Check for warning signs');
+  await screen.findByRole('heading', { name: 'No warning signs found' });
+  screen.getByText(/This does not prove that the job is real/);
 });

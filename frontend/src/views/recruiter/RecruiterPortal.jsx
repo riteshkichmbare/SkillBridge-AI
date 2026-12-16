@@ -1,6 +1,7 @@
 import { useCompanyController } from '../../controllers/useCompanyController';
 import Layout from '../components/Layout';
 import { Err, Progress } from '../components/ui';
+import FeedbackView from '../pages/FeedbackView';
 import LegalView from '../pages/LegalView';
 import SettingsView from '../pages/SettingsView';
 import ApplicantView from './ApplicantView';
@@ -34,8 +35,9 @@ export default function RecruiterPortal({ user, setUser, page, openId, go, onLog
   return (
     <Layout page={page} openId={openId} go={go} onLogout={onLogout} user={user}>
       {page === 'settings' ? <SettingsView user={user} setUser={setUser} onOut={onOut} />
-        : page === 'terms' || page === 'privacy' ? <LegalView doc={page} onSwitch={go} />
-          : hiring()}
+        : page === 'feedback' ? <FeedbackView go={go} />
+          : page === 'terms' || page === 'privacy' ? <LegalView doc={page} onSwitch={go} />
+            : hiring()}
     </Layout>
   );
 }

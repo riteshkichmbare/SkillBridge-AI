@@ -12,11 +12,13 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Resume improver:** an ATS-style check, better wording, a tailored resume and a cover letter for one job.
 - **Jobs:** jobs from recruiters and remote jobs open to India in one list. Match any job, or a pasted one, with a resume, and see a score that can be checked line by line.
 - **Recruiter portal:** post jobs, see applicants sorted by match, shortlist them and set interviews.
+- **Fake job detector:** paste a job post or message and see its scam warning signs, with the exact words.
 - **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
 - **Practice tests:** 10-question tests on a job's skills, with every result saved.
 - **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
+- **Feedback:** a star rating and a message from any logged-in user, saved and emailed to the team.
 - **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
 - **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
 
@@ -134,6 +136,13 @@ The first run takes longer because it downloads MySQL.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
 
+## Fake job detector
+
+- `backend/src/modules/safety/signs.js` has the list of signs and the rules that find the common ones. The AI adds signs
+  written in other words or in Hindi. What it finds is only used if its quote is really in the text.
+- One serious sign, or three others, is a high risk. The result never says that a job is safe.
+- Without the AI, the rules still work and the page says so. Nothing is saved.
+
 ## Recruiter portal
 
 - A recruiter fills in the company, posts jobs and moves applicants from Applied to Shortlisted, Interview, and Selected
@@ -183,6 +192,12 @@ The first run takes longer because it downloads MySQL.
 - Each user can ask 10 questions in 15 minutes. Chats are not saved.
 - The mic and read-aloud use the browser's own speech tools, so they need no key.
 
+## Feedback
+
+- The Feedback page saves to the `feedback` table and emails a copy to the app's own address (`EMAIL_FROM`, or
+  `SMTP_USER` when that is empty). Without SMTP the copy is printed in the backend terminal.
+- There is no page to read it yet. The admin portal can list the table.
+
 ## Notifications
 
 - The backend looks for new jobs and sends study reminders while it runs. Emails for them can be turned off in Settings.
@@ -201,6 +216,7 @@ so each big task starts with a different one. If that fails, the other models ar
 | `improve` (improver and builder) | gpt-oss-120b on Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
 | `game` (Skill Quest) | nemotron-3.5-super-vl | `OPENROUTER_API_KEY` |
 | `support` | gpt-oss-120b | `GROQ_API_KEY` |
+| `safety` (fake job detector) | gpt-oss-120b | `GROQ_API_KEY` |
 
 Use your own keys. More keys from the same account do not raise its limits. Test them with:
 
@@ -236,6 +252,7 @@ Each module has a folder in `backend/src/modules/`.
 | `public` | added later | Shreya |
 | `notifications` | added later | Ritesh |
 | `support` | added later | Ritesh |
+| `safety` | added later | Ritesh |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.

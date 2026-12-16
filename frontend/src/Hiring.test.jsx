@@ -371,3 +371,18 @@ test('writes pay and places the way people read them', () => {
   expect(hiringModel.place({ workplace: 'hybrid', city: 'Pune' })).toBe('Hybrid, Pune');
   expect(hiringModel.place({ workplace: 'remote', city: null })).toBe('Remote');
 });
+
+test('recruiters can open the feedback page, even before adding a company', async () => {
+  open('/feedback', { ...hiring, 'GET /api/company': ok({ company: null }) });
+  await screen.findByRole('heading', { level: 1, name: 'Feedback' });
+  expect(window.location.pathname).toBe('/feedback');
+});
+
+test('a job on SkillSetu can be checked for warning signs from its page', async () => {
+  const server = open('/openings/4', { ...looking, 'GET /api/openings/4': ok(opening), 'POST /api/job-check': ok({ risk: 'none', signs: [], used_ai: true }) });
+  fireEvent.click(await screen.findByRole('button', { name: 'Check for warning signs' }));
+  await screen.findByRole('heading', { name: 'No warning signs found' });
+  expect(window.location.pathname).toBe('/job-check');
+  const { text } = server.sent('POST /api/job-check');
+  for (const part of [post.title, company.name, description, about]) expect(text).toContain(part);
+});

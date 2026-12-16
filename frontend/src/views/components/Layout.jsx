@@ -26,7 +26,7 @@ const RECRUITER_NAV = [
   ['company', 'Company', 'building'],
 ];
 // Pages without their own place in the menu light up the section they belong to.
-const PARENT = { applications: 'openings', match: 'openings', applicants: 'postings' };
+const PARENT = { applications: 'openings', jobcheck: 'openings', match: 'openings', applicants: 'postings' };
 
 /* The top bar of a logged-in user: the app's name, the sections, quick jump and the profile menu. */
 export default function Layout({ page, openId = null, go, onLogout, user, children }) {
@@ -78,8 +78,10 @@ export default function Layout({ page, openId = null, go, onLogout, user, childr
     ...(recruiter ? [] : [
     { label: 'Match a job you found', icon: 'target', hint: page === 'match' ? 'You are here' : '', run: () => goTo('match') },
     { label: 'Go to My applications', icon: 'briefcase', hint: page === 'applications' ? 'You are here' : '', run: () => goTo('applications') },
+    { label: 'Go to Fake job detector', icon: 'shield', hint: page === 'jobcheck' ? 'You are here' : '', run: () => goTo('jobcheck') },
     { label: 'Go to Resume builder', icon: 'resume', hint: page === 'builder' ? 'You are here' : '', run: () => goTo('builder') },
     { label: 'Go to Resume improver', icon: 'pen', hint: page === 'improve' ? 'You are here' : '', run: () => goTo('improve') },
+    { label: 'Go to Cover letter', icon: 'mail', hint: page === 'letter' ? 'You are here' : '', run: () => goTo('letter') },
     ]),
   ];
 

@@ -21,6 +21,7 @@ RESUMES (Resumes page)
 - After uploading, choose Review, correct the skills the AI found, and confirm. Only confirmed resumes can be matched.
 - Resume strength is out of 100. Five parts count: skills listed, skills backed by a project or job, work experience, projects and education. Each missing point has a tip.
 - The Resume improver (a button on the Resumes page) needs a job match first. It checks the resume like an ATS, suggests better wording, and writes a tailored version and a cover letter.
+- Cover letter: the "Cover letter" button on the Resumes page or under a match score. Pick one of the matched jobs, choose "Write a cover letter", edit it, then "Save as PDF" or copy it. It is not kept after leaving the page, so save it first.
 
 RESUME BUILDER (the "Build a resume" button on the Resumes page)
 - Writes a resume step by step, from the profile or from nothing. It saves by itself, and a preview shows the result. Up to 20 resumes can be kept.
@@ -36,6 +37,11 @@ JOBS (Jobs page, for job seekers)
 - The company sees the name, score, skills, education, experience, projects, Verified badges and message. The email, phone number and resume file are shown only after it shortlists the person. Practice test scores are never shown.
 - "My applications" shows the stage: Applied, Shortlisted, Interview, Selected or Not selected. The bell tells about each change. "Withdraw" deletes the application.
 - "Not verified" means the SkillSetu team has not checked the company. Never pay for a job. "Report this job" on the job's page sends an email to the team.
+
+FAKE JOB DETECTOR (the "Fake job check" tab on the Jobs page, for job seekers)
+- Paste a job post, email or WhatsApp message in English, Hindi or Hinglish. It shows High risk, Be careful, or No warning signs found, with the exact words and why they matter. A job on SkillSetu has a "Check for warning signs" button on its page.
+- It looks for things like asking for money or an OTP, paid "like and review" tasks, jobs without an interview, free email addresses and pressure to hurry. It is a guide: "No warning signs found" does not prove that a job is real. The text is not saved.
+- Someone who already paid should call their bank and the cyber crime helpline 1930.
 
 FOR RECRUITERS
 - After signing up with "I'm hiring", fill in the company details once. They can be changed on the Company page.
@@ -69,6 +75,9 @@ NOTIFICATIONS
 
 PRIVACY
 - Email addresses, phone numbers, links and the name on the first line are removed from a resume before the AI reads it. This is a best effort. The Privacy Policy is in the footer.
+
+FEEDBACK
+- "Send feedback" in the menu at the top right, or "Feedback" at the bottom of every page: choose 1 to 5 stars and a topic, and write a message. The team reads it. For a question that needs an answer, use "Email a person" instead.
 
 PROBLEMS
 - "The AI is busy": the free AI limit was reached. Wait a minute and try again.

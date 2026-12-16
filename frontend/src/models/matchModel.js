@@ -7,6 +7,9 @@ export const matchModel = {
   // Scores the same resume and job again, with the skills verified since. Returns a new match.
   recheck: id => api.recheckMatch(id),
 
+  // Every match as { id, title, score, date }, newest first.
+  history: async () => (await api.dashboard()).history || [],
+
   // The newest match, or null. The dashboard lists matches newest first.
   async latest() {
     const { history } = await api.dashboard();

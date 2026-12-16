@@ -4,7 +4,7 @@ import { improverModel } from '../../models/improverModel';
 import Icon from '../components/Icon';
 import PrintButton from '../components/PrintButton';
 import ScoreRing from '../components/ScoreRing';
-import { Empty, Err, PageHeader, Progress, ScoreParts } from '../components/ui';
+import { Empty, Err, PageHeader, Progress, ScoreParts, SelectField } from '../components/ui';
 
 const SECTION_NAMES = { experience: 'Experience', projects: 'Projects' };
 
@@ -21,8 +21,8 @@ const FillIn = ({ text }) =>
   ) : null;
 
 /* The resume improver: get the resume past automatic job filters, then in front of a person. */
-export default function ImproverView({ match, go, user }) {
-  const c = useImproverController({ match, user });
+export default function ImproverView({ match, setMatch, startTab = 'ats', go, user }) {
+  const c = useImproverController({ match, setMatch, user, startTab });
   const back = <button className="link back-link" onClick={() => go('resumes')}>← Resumes</button>;
 
   if (!match?.match_id) {
@@ -55,6 +55,17 @@ export default function ImproverView({ match, go, user }) {
       <PageHeader icon="resume" title="Resume improver" sub="Check your resume against a job, then make it stronger.">
         {c.job && <button className="btn ghost" onClick={() => go('match', c.job.match_id)}><Icon name="back" size={18} />Match report</button>}
       </PageHeader>
+      {c.jobs.length > 1 && c.job && (
+        <div className="imp-job no-print">
+          <SelectField
+            label="Job"
+            options={c.jobs.map(j => [j.id, `${j.title} (${j.score}% match, ${j.date})`])}
+            value={c.job.match_id}
+            disabled={c.picking}
+            onChange={e => c.pickJob(Number(e.target.value))}
+          />
+        </div>
+      )}
       {c.job && c.resume && (
         <p className="lede-small no-print">
           For <b>{c.job.title}</b>, with <b>{c.resume.filename}</b>. <button className="link" onClick={() => go('openings')}>Use another job</button>

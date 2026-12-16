@@ -201,11 +201,20 @@ test('knows a student from the education year, and refuses a letter that calls t
   const { stillStudying } = await import('../src/modules/improver/writer.js')
   expect(stillStudying({ education: ['BCA, 2027'] }, 2026)).toBe(true)
   expect(stillStudying({ education: ['BCA, 2019 - 2022'] }, 2026)).toBe(false)
-  const long = 'Word '.repeat(90)
+  const long = `${'Word '.repeat(90)}\n\nYours sincerely,\n[Your name]`
   const replies = [{ letter: `As a recent BCA graduate, I apply. ${long}` }, { letter: `As a BCA student, I apply. ${long}` }]
   generate.mockImplementation(async (task, instructions, data, schema) => replies.map((r) => schema.safeParse(r)).find((r) => r.success).data)
   const student = await createMatch(browser.userId, { ...PARSED, education: [`BCA, ${new Date().getFullYear() + 1}`] })
   const { body } = await browser.post(`/api/matches/${student.id}/cover-letter`)
   expect(body.letter).toMatch(/^As a BCA student/)
   expect(sentData().still_studying).toBe(true)
+})
+
+test('a letter that stops halfway is not used, and a student may say when they will graduate', async () => {
+  const letter = (text) => ({ letter: `Dear Hiring Manager,\n\n${text} ${'Word '.repeat(90)}\n\nYours sincerely,\n[Your name]` })
+  generate.mockResolvedValue(letter('Hello.'))
+  await browser.post(`/api/matches/${match.id}/cover-letter`)
+  const schema = generate.mock.calls[0][3]
+  expect(schema.safeParse(letter('I will graduate in 2099.')).success).toBe(true)
+  expect(schema.safeParse({ letter: `Dear Hiring Manager,\n\n${'Word '.repeat(90)}and this web-based tool` }).success).toBe(false)
 })
