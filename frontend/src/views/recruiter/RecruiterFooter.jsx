@@ -43,10 +43,10 @@ export default function RecruiterFooter({ open }) {
             </div>
           )}
         </div>
-        <nav className="foot-col" aria-label="Hiring"><h3>Hiring</h3>{links(HIRING)}</nav>
-        <nav className="foot-col" aria-label="Your company"><h3>Your company</h3>{links(ACCOUNT)}</nav>
+        <nav className="foot-col" aria-label="Hiring"><h2>Hiring</h2>{links(HIRING)}</nav>
+        <nav className="foot-col" aria-label="Your company"><h2>Your company</h2>{links(ACCOUNT)}</nav>
         <nav className="foot-col" aria-label="Help and rules">
-          <h3>Help and rules</h3>
+          <h2>Help and rules</h2>
           <button onClick={openRules}>Rules for recruiters</button>
           <button onClick={() => open('feedback')}>Feedback</button>
           <button onClick={() => open('terms')}>Terms and Conditions</button>
@@ -55,7 +55,7 @@ export default function RecruiterFooter({ open }) {
       </div>
 
       <div className="home-wrap foot-how">
-        <h3>How hiring works</h3>
+        <h2>How hiring works</h2>
         <ol>{STEPS.map(([name, text]) => <li key={name}><b>{name}</b><span>{text}</span></li>)}</ol>
       </div>
 

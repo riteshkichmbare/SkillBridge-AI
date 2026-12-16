@@ -165,7 +165,7 @@ test('pauses and closes a job, and says why a job cannot be opened again', async
 test('filters applicants, and compares two side by side', async () => {
   open('/postings/4', hiring);
   await screen.findByText('3 of 3 applicants');
-  const shown = () => screen.getAllByRole('heading', { level: 2 }).map(h => h.querySelector('button')?.textContent).filter(Boolean);
+  const shown = () => within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map(h => h.querySelector('button')?.textContent).filter(Boolean);
   expect(shown()).toEqual(['Asha Verma', 'Rohan Mehta', 'Karan Patel']);
   type('Stage', 'applied');
   expect(shown()).toEqual(['Asha Verma', 'Rohan Mehta']);
@@ -246,7 +246,7 @@ test('finds jobs, sorts them by match and searches', async () => {
   const replies = { ...looking, 'GET /api/openings?q=cobol': ok({ has_resume: true, jobs: [] }), 'GET /api/job-search?q=cobol&beginner=true': ok([]) };
   open('/openings', replies);
   await screen.findByText('2 jobs');
-  const titles = () => screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent);
+  const titles = () => within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map(h => h.textContent);
   expect(titles()).toEqual(['Junior web developer', 'Data intern']);
   screen.getByText('You applied');
   type(/Sort by/, 'match');
@@ -269,7 +269,7 @@ test('shows jobs from recruiters and other websites in one list', async () => {
     'POST /api/jobs': ok({ id: 5, title: webJob.title, skills: [{ name: 'React', importance: 'required' }] }),
   });
   await screen.findByText(/^3 jobs/);
-  const titles = () => screen.queryAllByRole('heading', { level: 2 }).map(h => h.textContent);
+  const titles = () => within(screen.getByRole('main')).queryAllByRole('heading', { level: 2 }).map(h => h.textContent);
   expect(titles()).toEqual(['Remote web developer', 'Junior web developer', 'Data intern']);
   type(/Sort by/, 'match');
   expect(titles()).toEqual(['Data intern', 'Junior web developer', 'Remote web developer']);

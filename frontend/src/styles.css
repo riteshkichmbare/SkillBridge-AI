@@ -873,14 +873,14 @@ mark.ph { padding: 0 .2rem; border-radius: 4px; background: var(--warnbg); color
 .foot-pill { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.1rem; border: 1px solid rgb(255 255 255 / 20%); border-radius: 14px; color: #fff; text-decoration: none; font-weight: 600 }
 .foot-pill:hover { background: rgb(255 255 255 / 8%); border-color: rgb(255 255 255 / 35%) }
 .foot-col { display: grid; align-content: start; gap: .8rem }
-.foot-col h3, .foot-chips h3 { color: #fff; font-size: 1.02rem; margin: 0 0 .3rem }
+.foot-col h2, .foot-chips h2 { color: #fff; font-size: 1.02rem; margin: 0 0 .3rem }
 .foot-col a, .foot-col button, .foot-legal button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; color: #b9c4dd; font-size: .95rem }
 .foot-col a:hover, .foot-col button:hover, .foot-legal button:hover { color: #fff }
 .foot-chips { padding-top: 2rem; padding-bottom: 2rem; border-top: 1px solid rgb(255 255 255 / 10%) }
 .foot-chips p { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0 }
 .foot-chips button { padding: .45rem 1rem; border: 1px solid rgb(255 255 255 / 18%); border-radius: 999px; background: transparent; color: #dfe6f7; font: inherit; font-size: .92rem; cursor: pointer }
 .foot-how { padding-top: 2rem; padding-bottom: 2.2rem; border-top: 1px solid rgb(255 255 255 / 10%) }
-.foot-how h3 { color: #fff; font-size: 1.02rem; margin: 0 0 1.2rem }
+.foot-how h2 { color: #fff; font-size: 1.02rem; margin: 0 0 1.2rem }
 .foot-how ol { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem 2rem }
 .foot-how li { counter-increment: step; display: grid; align-content: start; grid-template-columns: auto 1fr; gap: .2rem .8rem; font-size: .9rem; line-height: 1.5 }
 .foot-how li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / 10%); color: #fff; font: 700 .95rem/1 var(--head) }

@@ -43,20 +43,20 @@ export default function SiteFooter({ user, open, onSearch, onHire, onLegal }) {
         </div>
         {!user && (
           <nav className="foot-col" aria-label="Explore">
-            <h3>Explore</h3>
+            <h2>Explore</h2>
             {EXPLORE.map(([href, text]) => <a key={href} href={href}>{text}</a>)}
           </nav>
         )}
         <nav className="foot-col" aria-label="Features">
-          <h3>Features</h3>
+          <h2>Features</h2>
           {FEATURES.map(([text, page]) => <button key={text} onClick={() => open(page)}>{text}</button>)}
         </nav>
         <nav className="foot-col" aria-label="Jobs">
-          <h3>Jobs</h3>
+          <h2>Jobs</h2>
           {ROLES.map(role => <button key={role} onClick={() => onSearch(role)}>{role}</button>)}
         </nav>
         <nav className="foot-col" aria-label="Company">
-          <h3>Company</h3>
+          <h2>Company</h2>
           {!user && <button onClick={onHire}>I'm hiring</button>}
           {SUPPORT_EMAIL && <a href={CONTACT_URL}>Contact</a>}
           {user && <button onClick={() => open('feedback')}>Feedback</button>}
@@ -66,7 +66,7 @@ export default function SiteFooter({ user, open, onSearch, onHire, onLegal }) {
       </div>
 
       <div className="home-wrap foot-chips">
-        <h3>Find jobs by skill</h3>
+        <h2>Find jobs by skill</h2>
         <p>{SKILLS.map(s => <button key={s} onClick={() => onSearch(s)}>{s}</button>)}</p>
       </div>
 
