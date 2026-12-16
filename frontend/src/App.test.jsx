@@ -1210,6 +1210,14 @@ test('the resume improver asks for a job match first', async () => {
   expect(window.location.pathname).toBe('/openings');
 });
 
+test.each(['/improve', '/builder'])('%s has a way back to the resumes', async path => {
+  window.history.replaceState(null, '', path);
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]), 'GET /api/resume-drafts': ok([]) });
+  fireEvent.click(await screen.findByRole('button', { name: '← Resumes' }));
+  await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+  expect(window.location.pathname).toBe('/resumes');
+});
+
 // ---- Resume builder ----
 const emptyResume = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
 const draftOf = (content, rest) => ({ id: 5, name: 'My resume', template: 'modern', accent: 'blue', content: { ...emptyResume, ...content }, updated_at: '2026-12-14T10:00:00Z', ...rest });

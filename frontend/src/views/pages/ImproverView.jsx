@@ -23,10 +23,12 @@ const FillIn = ({ text }) =>
 /* The resume improver: get the resume past automatic job filters, then in front of a person. */
 export default function ImproverView({ match, go, user }) {
   const c = useImproverController({ match, user });
+  const back = <button className="link back-link" onClick={() => go('resumes')}>← Resumes</button>;
 
   if (!match?.match_id) {
     return (
       <>
+        {back}
         <PageHeader icon="resume" title="Resume improver" sub="Check your resume against a job, then make it stronger." />
         <div className="card">
           <Empty icon="target" title="Choose a job first">
@@ -49,6 +51,7 @@ export default function ImproverView({ match, go, user }) {
 
   return (
     <div className="imp-page">
+      {back}
       <PageHeader icon="resume" title="Resume improver" sub="Check your resume against a job, then make it stronger.">
         {c.job && <button className="btn ghost" onClick={() => go('match', c.job.match_id)}><Icon name="back" size={18} />Match report</button>}
       </PageHeader>

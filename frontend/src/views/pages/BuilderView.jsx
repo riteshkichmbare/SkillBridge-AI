@@ -16,6 +16,7 @@ function Drafts({ go }) {
   const { drafts, busy, err, create, remove } = useBuilderController({ go });
   return (
     <>
+      <button className="link back-link" onClick={() => go('resumes')}>← Resumes</button>
       <PageHeader icon="resume" title="Resume builder" sub="Write your resume step by step, see it as you type, and download it as a PDF." />
       <h2 className="sr-only">Start a resume</h2>
       <div className="rb-starts">
