@@ -1,126 +1,49 @@
-import { useRef, useState } from 'react';
-import { useScrollReveal } from '../../controllers/useScrollReveal';
-import HeroArt from '../components/HeroArt';
+import { HOME_FAQ } from '../../models/homeModel';
+import BothSides from '../components/BothSides';
+import HiringDemo from '../components/HiringDemo';
 import HowItWorks from '../components/HowItWorks';
 import Icon from '../components/Icon';
-import PlaceList from '../components/PlaceList';
 import Logo from '../components/Logo';
-import ScrollProgress from '../components/ScrollProgress';
 import SiteFooter from '../components/SiteFooter';
+import SkillBridge from '../components/SkillBridge';
 
-// The quick starts under the headline: [label, icon].
-const STARTS = [
-  ['Check my resume', 'resume'],
-  ['Match a job', 'target'],
-  ['Take a practice test', 'chat'],
-];
-
-const MYTHS = [
-  ['“I need work experience before I apply.”', 'Most entry-level jobs ask for skills, not years. A project that shows a skill counts as proof.'],
-  ['“I have to learn everything in the job post.”', 'Required skills matter most. Your roadmap starts with those and leaves the nice-to-haves for later.'],
-  ['“A low score means I am not good enough.”', 'It means you know what to learn next. Most people raise their score within a few weeks.'],
-];
-
-const FIRST_TEN = [
-  'Upload your resume and see its strength score, with tips for every missing point.',
-  'Paste a job you like. You get a match score and your skill gaps, most important first.',
-  'Pick your hours per week, and get a plan you can start today.',
-];
-
-const TRUST = [
-  ['check', 'Scores you can check', 'The AI only reads your resume and the job. The score is simple arithmetic that you can see line by line.'],
-  ['lock', 'Your data stays yours', 'Names, emails, phone numbers and links are removed before the AI reads your resume. Delete everything at any time.'],
-  ['gift', 'Free for students', 'No fees and no trial that runs out. You only need an account so your work is saved.'],
-  ['compass', 'Made for beginners', 'Roadmaps and practice tests start from the basics of what you are missing.'],
-];
-
-// [role to search, icon, color, what the job is, its most asked-for skills]
-const PATHS = [
-  ['Frontend developer', 'code', 'blue', 'Build the screens people use, in the browser and on phones.', ['HTML', 'CSS', 'JavaScript', 'React']],
-  ['Backend developer', 'database', 'teal', 'Build the servers, data and APIs behind an app.', ['Node.js', 'SQL', 'Python', 'Git']],
-  ['Data analyst', 'chart', 'amber', 'Turn data into answers with spreadsheets, SQL and charts.', ['Excel', 'SQL', 'Power BI', 'Python']],
-  ['Software tester', 'bug', 'rose', 'Find bugs before users do, by hand and with automated tests.', ['Testing', 'Selenium', 'SQL', 'Jira']],
-  ['UI/UX designer', 'pen', 'violet', 'Design screens that are easy and pleasant to use.', ['Figma', 'Wireframes', 'User research', 'Prototyping']],
-  ['Cloud engineer', 'cloud', 'sky', 'Run apps on the cloud and keep them fast and safe.', ['Linux', 'AWS', 'Docker', 'Networking']],
-];
-
-// A made-up example, so visitors can see what a result looks like before they sign up.
-const SAMPLE = {
-  strength: 72,
-  parts: [['Skills listed', 25, 25], ['Skills backed by proof', 15, 25], ['Work experience', 12, 20], ['Projects', 20, 20]],
-  match: 64,
-  gaps: [['SQL', 'missing'], ['Docker', 'missing'], ['React', 'weak']],
-  week: ['SQL basics: SELECT, JOIN, GROUP BY', 'Build a small database for your todo app', 'Docker: run your app in a container'],
-};
-
-const FAQ = [
-  ['How is the resume strength worked out?', 'Five parts add up to 100: how many skills you list, how many of them a project or job backs up, your work experience, your projects and your education. Every missing point comes with a tip, and the score updates as you edit.'],
-  ['Is it really free?', 'Yes. You need an account so your resumes, matches and roadmaps are saved, and you can delete all of it at any time.'],
-  ['Which jobs can I match against?', 'Any job: paste its description. You can also search remote jobs open to people in India, and apply to jobs that companies post on SkillSetu.'],
-  ['Do I need experience to use it?', 'No. It is made for students and freshers. Projects count as proof of a skill, and roadmaps start from the basics.'],
-];
-
-const FAQ_MORE = [
-  ['How do the practice tests work?', 'Each test has ten multiple-choice questions on the skills from one of your job matches. You get a score straight away, the skills you got wrong, and a button to practise only those again.'],
-  ['What is in a roadmap task?', 'Something to read, a row of full video courses on the topic, and Skill Quest: a short game where you match key terms, then answer quick questions that explain each answer.'],
-  ['What is a Verified skill badge?', 'Take a ten-question test on one skill. Score 80% or more and the skill is Verified: it shows on your profile and counts as proven in new job matches.'],
-  ['What does a company see when I apply?', 'Your name, match score, skills, education, experience, projects and Verified badges. Your email, phone number and resume file open only if they shortlist you. Practice test scores stay private.'],
-  ['Are my results saved?', 'Yes. Every match and test is saved on your Results page, with a chart of your scores over time, so you can see yourself improve.'],
-];
-
-// The tabs in "Pick a starting point": [tab, eyebrow, heading, text, button, list title, items].
-const STARTING_POINTS = [
-  ['From your resume', 'Start with your resume', 'A score out of 100, with a tip for every missing point.', 'Upload a PDF or Word file. SkillSetu finds your skills, checks which ones a project or job backs up, and tells you what to add.', 'Check my resume', 'Example tips', [
-    'Add a project that uses SQL, so the skill has proof.',
-    'Say what your internship changed, with a number.',
-    'List the tools you used in your final-year project.',
-  ]],
-  ['From a job description', 'Start with a job you like', 'Your match and skill gaps for that exact role.', 'Paste any job description, or search remote jobs open in India. You see your score, how it was worked out, and what is missing, most important first.', 'Match a job now', 'Example gaps for a data analyst job', [
-    'SQL: asked for, but not on your resume.',
-    'Power BI: on your resume, but nothing shows you used it.',
-    'Excel: you are ready.',
-  ]],
-  ['From a skill gap', 'Start with what you are missing', 'Practice tests and a weekly plan for your weak skills.', 'Turn a match into a week-by-week roadmap that fits your hours, then take a ten-question test on the same skills to check you are ready.', 'Plan my learning', 'Example practice questions', [
-    'Which SQL clause filters groups after GROUP BY?',
-    'In Git, what does a pull request ask for?',
-    'In React, what makes a component draw itself again?',
-  ]],
-];
+const LINKS = [['#how', 'For job seekers'], ['#hiring', 'For recruiters'], ['#sides', 'Applying'], ['#paths', 'Career paths'], ['#faq', 'Questions']];
 
 const HIRING = [
-  ['spark', 'Skills picked out for you', 'Paste the job description. The AI lists the skills, and you decide which are must-haves.'],
-  ['target', 'Applicants sorted by fit', 'See matched and missing skills with the proof behind them, and compare two or three people side by side.'],
-  ['badge', 'Skills checked by a test', 'A Verified badge means the applicant scored 80% or more on that skill.'],
+  ['Describe the work, not the keywords.', 'The AI finds the skills in your description. You choose which ones are a must.'],
+  ['Ask what a resume cannot tell you.', 'Add up to five questions, or a ten-question skill test.'],
+  ['Find people who have not applied.', 'See who fits your job among people who agreed to be found, and invite them.'],
+  ['Keep the whole conversation here.', 'Shortlist, chat, set interviews and answer everyone, with ready messages.'],
 ];
 
-const AUDIENCE = [
-  ['Final-year students', 'Get ready for campus placements: know which skills the companies visiting your college ask for.'],
-  ['Freshers', 'Looking for a first job? Turn projects into proof and apply where your match is strongest.'],
-  ['Career switchers', 'Moving into tech from another field? See what carries over and what to learn first.'],
-  ['Back after a break', 'Returning to work? Find out what changed in your field and catch up at your own pace.'],
+// [role, what the job is, its most asked-for skills]
+const PATHS = [
+  ['Frontend developer', 'Build the screens people use, in the browser and on phones.', ['HTML', 'CSS', 'JavaScript', 'React']],
+  ['Backend developer', 'Build the servers, data and APIs behind an app.', ['Node.js', 'SQL', 'Python', 'Git']],
+  ['Data analyst', 'Turn data into answers with spreadsheets, SQL and charts.', ['Excel', 'SQL', 'Power BI', 'Python']],
+  ['Software tester', 'Find bugs before users do, by hand and with automated tests.', ['Testing', 'Selenium', 'SQL', 'Jira']],
+  ['UI/UX designer', 'Design screens that are easy and pleasant to use.', ['Figma', 'Wireframes', 'User research', 'Prototyping']],
+  ['Cloud engineer', 'Run apps on the cloud and keep them fast and safe.', ['Linux', 'AWS', 'Docker', 'Networking']],
 ];
 
-/** The home page, for visitors only: every button leads to signing up or logging in. */
+const FAIR = [
+  ['Nobody is rejected by a machine', 'The score is simple arithmetic on skills that you can check line by line. A person always decides.'],
+  ['Contact details stay closed', 'A company sees an email, phone number or resume file only after it shortlists the person.'],
+  ['Free on both sides', 'No fee to learn, apply or post a job. Never pay anyone who promises you a job.'],
+  ['Your data stays yours', 'Before the AI reads a resume, we remove emails, phone numbers, links and the name on the first line. Delete your account at any time.'],
+];
+
+/** The home page, for visitors only. `onSignup` opens the sign-up form for job seekers, `onHire` the one for recruiters. */
 export default function HomeView({ onLogin, onSignup, onHire, onLegal }) {
-  const root = useRef(null);
-  useScrollReveal(root);
-
   return (
-    <div className="home" ref={root}>
-      <ScrollProgress />
+    <div className="home">
       <a className="skip-link" href="#top" onClick={e => { e.preventDefault(); const h = document.querySelector('#top h1'); h?.setAttribute('tabindex', '-1'); h?.focus(); }}>
         Skip to main content
       </a>
       <header className="home-top">
         <div className="home-wrap home-bar">
           <a className="home-brand" href="#top" aria-label="SkillSetu"><Logo alt="" /> <b className="brand-word">Skill<span>Setu</span></b></a>
-          <nav className="home-links" aria-label="Sections">
-            <a href="#how">How it works</a>
-            <a href="#paths">Career paths</a>
-            <a href="#sample">Sample result</a>
-            <a href="#faq">Questions</a>
-            <a href="#hiring">For recruiters</a>
-          </nav>
+          <nav className="home-links" aria-label="Sections">{LINKS.map(([href, text]) => <a key={href} href={href}>{text}</a>)}</nav>
           <div className="row">
             <button className="btn text" onClick={onLogin}>Log in</button>
             <button className="btn dark" onClick={onSignup}>Sign up</button>
@@ -129,347 +52,90 @@ export default function HomeView({ onLogin, onSignup, onHire, onLegal }) {
       </header>
 
       <main id="top">
-        <section className="home-wrap hero-shell">
-          <div className="hero-grid">
-            <div className="hero-panel">
-              <p className="hero-badge"><Icon name="check" size={16} />Build Skills. Unlock Opportunities.</p>
-              <h1>Find out what to learn for <em>the job you want.</em></h1>
-              <p className="hero-lead">
-                Upload your resume and a job description. SkillSetu shows how well you match, which
-                skills are missing, and builds a weekly plan to close the gap.
-              </p>
-              <ul className="hero-checks">
-                <li><Icon name="check" size={16} />Resume strength score</li>
-                <li><Icon name="check" size={16} />Skill gaps, ranked</li>
-                <li><Icon name="check" size={16} />Week-by-week plan</li>
-              </ul>
-              <div className="row hero-cta">
-                <button className="btn light big" onClick={onSignup}>Get started free</button>
-                <a className="btn outline-light big" href="#how">See how it works ↓</a>
-              </div>
-              <p className="hero-small">Not sure where to start?</p>
-              <div className="hero-starts">
-                {STARTS.map(([label, icon]) => (
-                  <button key={label} className="start-chip" onClick={onSignup}><Icon name={icon} size={16} />{label}</button>
-                ))}
-                <a className="start-chip ghosty" href="#paths"><Icon name="compass" size={16} />Browse career paths</a>
-              </div>
-            </div>
-            <div className="hero-visual">
-              <HeroPreview />
-              <div className="hero-float">
-                <span className="hero-float-icon"><Icon name="clock" size={18} /></span>
-                <span><b>Learn at your pace</b><span>2 to 20 hours a week</span></span>
-              </div>
+        <section className="hero">
+          <div className="home-wrap hero-text">
+            <h1><span>Skills on one side. Jobs on the other.</span> <span>We build the bridge.</span></h1>
+            <p>Students and freshers see what a job needs and learn what is missing. Companies find them by what they can do.</p>
+            <div className="hero-cta">
+              <button className="btn big" onClick={onSignup}>Find a job</button>
+              <button className="btn big ghost" onClick={onHire}>Hire people</button>
             </div>
           </div>
-          <HeroSearch onSearch={onSignup} />
+          <SkillBridge />
         </section>
 
-        <section className="home-wrap home-section">
-          <div className="panel">
-            <p className="eyebrow">Before you start</p>
-            <h2 className="home-h2 left">A few things worth knowing</h2>
-            <div className="myths">
-              {MYTHS.map(([myth, truth]) => (
-                <div key={myth} className="myth"><p className="myth-q">{myth}</p><p>{truth}</p></div>
-              ))}
+        <HowItWorks onSignup={onSignup} />
+
+        <section className="hiring" id="hiring">
+          <div className="home-wrap hiring-in">
+            <div>
+              <h2 className="home-h2">Hiring? See who can do the job before you open a resume.</h2>
+              <p className="home-sub">Post a job or an internship. Every applicant arrives already compared with the skills you asked for.</p>
+              <button className="btn light big" onClick={onHire}>Post a job for free</button>
             </div>
-            <div className="first-ten">
-              <div>
-                <h3><Icon name="clock" size={18} />Your first 10 minutes</h3>
-                <ol className="num-list">{FIRST_TEN.map(text => <li key={text}>{text}</li>)}</ol>
-              </div>
-              <aside className="soft-card">
-                <h3><Icon name="compass" size={18} />Not sure what to aim for?</h3>
-                <p className="mute small">Start from a role many students pick first.</p>
-                <ul className="link-list">
-                  {PATHS.slice(0, 3).map(([role]) => (
-                    <li key={role}><button onClick={onSignup}>{role}<Icon name="arrow" size={16} /></button></li>
-                  ))}
-                </ul>
-                <a className="see-all" href="#paths">See all paths <Icon name="arrow" size={16} /></a>
-              </aside>
-            </div>
+            <HiringDemo />
+            <dl>{HIRING.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
           </div>
         </section>
 
-        <section className="home-wrap home-section trust-row">
-          <div className="panel trust">
-            {TRUST.map(([icon, title, text]) => (
-              <div key={title} className="trust-item">
-                <span className="icon-tile blue"><Icon name={icon} size={20} /></span>
-                <div><h3>{title}</h3><p className="mute">{text}</p></div>
-              </div>
-            ))}
+        <section className="home-wrap home-section" id="sides">
+          <div className="section-head">
+            <h2 className="home-h2">One application, seen from both sides</h2>
+            <p className="home-sub">No silence and no guessing. Choose a stage to see what each person sees.</p>
           </div>
-          <aside className="panel cta-card">
-            <h2>Start with your resume, <em>no pressure.</em></h2>
-            <p className="mute">See your strength score in about a minute. Nothing is shared, and you can delete it any time.</p>
-            <button className="btn big" onClick={onSignup}>Try it with my resume<Icon name="arrow" size={18} /></button>
-          </aside>
+          <BothSides />
         </section>
 
-        <HowItWorks />
-
-        <StartingPoints onSignup={onSignup} />
+        <section className="home-wrap home-section fair">
+          <h2 className="home-h2">Fair to both sides</h2>
+          <dl>{FAIR.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
+        </section>
 
         <section className="home-wrap home-section" id="paths">
-          <SectionHead eyebrow="Career paths" title="Choose the path that fits." sub="Each role asks for different skills. Start with the one that sounds closest to what you want." />
-          <ul className="paths">
-            {PATHS.map(([role, icon, color, text, skills]) => (
-              <li key={role} className="tile path">
-                <span className={`icon-tile ${color}`}><Icon name={icon} size={20} /></span>
-                <h3>{role}</h3>
-                <p className="mute">{text}</p>
-                <p className="skill-chips">{skills.map(s => <span key={s}>{s}</span>)}</p>
-                <button className="home-go" onClick={onSignup}>Find {role.toLowerCase()} jobs <Icon name="arrow" size={16} /></button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="home-wrap home-section" id="sample">
-          <SectionHead eyebrow="A sample result" title="See exactly where you stand" sub="This is what one resume and one job description turn into. The numbers here are an example." />
-          <div className="sample-grid">
-            <article className="tile sample-card">
-              <h3>Resume strength</h3>
-              <p className="sample-big">{SAMPLE.strength}<span>%</span></p>
-              <ul className="sample-parts">
-                {SAMPLE.parts.map(([label, got, max]) => (
-                  <li key={label}>
-                    <span>{label}</span>
-                    <span className="strength-bar" aria-hidden="true"><i style={{ width: `${(got / max) * 100}%` }} /></span>
-                    <span className="num">{got}/{max}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-            <article className="tile sample-card">
-              <h3>Match with “Junior Data Analyst”</h3>
-              <p className="sample-big">{SAMPLE.match}<span>%</span></p>
-              <p className="mute small">Skills to work on, most important first:</p>
-              <ul className="sample-gaps">
-                {SAMPLE.gaps.map(([skill, status]) => <li key={skill}><b>{skill}</b><span className={`gap-tag gap-tag-${status}`}>{status === 'missing' ? 'not on resume' : 'needs proof'}</span></li>)}
-              </ul>
-            </article>
-            <article className="tile sample-card">
-              <h3>Your roadmap, week 1</h3>
-              <p className="mute small">6 hours this week</p>
-              <ol className="sample-week">
-                {SAMPLE.week.map(task => <li key={task}>{task}</li>)}
-              </ol>
-            </article>
-          </div>
-        </section>
-
-        <PracticeBand onSignup={onSignup} />
-
-        <section className="home-wrap home-section">
-          <SectionHead eyebrow="Who it is for" title="Wherever you are starting from." />
-          <ul className="audience">
-            {AUDIENCE.map(([who, text], i) => (
-              <li key={who} className="tile">
-                <span className="audience-num" aria-hidden="true">0{i + 1}</span>
-                <h3>{who}</h3>
-                <p className="mute">{text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="home-wrap home-section" id="hiring">
-          <div className="panel hire-band">
-            <div>
-              <p className="eyebrow">For recruiters</p>
-              <h2 className="home-h2">Hiring? Find people by their skills.</h2>
-              <p className="home-sub">Post a job or an internship for free. Students and freshers apply with a resume that is already matched to it.</p>
-              <button className="btn big" onClick={onHire}>Post a job <Icon name="arrow" size={18} /></button>
-            </div>
-            <ul>
-              {HIRING.map(([icon, title, text]) => (
-                <li key={title}>
-                  <span className="icon-tile blue"><Icon name={icon} size={20} /></span>
-                  <div><h3>{title}</h3><p className="mute">{text}</p></div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="home-wrap home-section faq-split" id="faq">
           <div className="section-head">
-            <p className="eyebrow">Questions</p>
-            <h2 className="home-h2">Your questions, answered.</h2>
-            <p className="home-sub">Anything else? The Privacy Policy explains what happens to your resume.</p>
+            <h2 className="home-h2">Not sure which job to aim for?</h2>
+            <p className="home-sub">Start with the one that sounds closest to you. These are the skills it asks for most.</p>
           </div>
-          <div className="faq">
-            {[...FAQ, ...FAQ_MORE].map(([q, a], i) => (
-              <details key={q} open={i === 0}>
-                <summary>{q}</summary>
-                <p className="mute">{a}</p>
-              </details>
+          <ul className="paths">
+            {PATHS.map(([role, text, skills]) => (
+              <li key={role}>
+                <button onClick={onSignup}>
+                  <b>{role}</b><span>{text}</span>
+                  <span className="path-skills">{skills.map(s => <i key={s}>{s}</i>)}</span>
+                  <Icon name="arrow" size={20} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-wrap home-section" id="faq">
+          <h2 className="home-h2">Questions</h2>
+          <div className="faq-two">
+            {[['Job seekers', HOME_FAQ.seeker], ['Recruiters', HOME_FAQ.recruiter]].map(([who, list]) => (
+              <div key={who} className="faq">
+                <h3>{who}</h3>
+                {list.map(([q, a]) => <details key={q}><summary>{q}</summary><p className="mute">{a}</p></details>)}
+              </div>
             ))}
           </div>
         </section>
 
-        <section className="home-wrap home-section final-cta">
-          <h2 className="home-h2">Go into your next interview prepared.</h2>
-          <p className="home-sub">Your first match takes a few minutes: a resume and a job description are all you need.</p>
-          <div className="row final-cta-btns">
-            <button className="btn big" onClick={onSignup}>Create your free account <Icon name="arrow" size={18} /></button>
+        <section className="doors" aria-label="Get started">
+          <div className="door seeker">
+            <h2>Looking for a job?</h2>
+            <p>Upload your resume to see your first match.</p>
+            <button className="btn big" onClick={onSignup}>Create a job seeker account</button>
           </div>
-          <div className="final-art" aria-hidden="true">
-            <HeroArt />
-            <span className="bubble b1"><Icon name="target" size={14} />Matched 82%</span>
-            <span className="bubble b2"><Icon name="map" size={14} />Week 3 of 6</span>
-            <span className="bubble b3"><Icon name="retry" size={14} />Practised 3 times</span>
-            <span className="bubble b4"><Icon name="trophy" size={14} />Got the interview</span>
+          <div className="door company">
+            <h2>Looking for people?</h2>
+            <p>Add your company and post your first job today.</p>
+            <button className="btn big light" onClick={onHire}>Create a recruiter account</button>
           </div>
         </section>
       </main>
 
-      <SiteFooter open={onSignup} onSearch={onSignup} onSignup={onSignup} onHire={onHire} onLogin={onLogin} onLegal={onLegal} />
+      <SiteFooter open={onSignup} onSearch={onSignup} onHire={onHire} onLegal={onLegal} />
     </div>
-  );
-}
-
-function SectionHead({ eyebrow, title, sub }) {
-  return (
-    <div className="section-head">
-      {eyebrow !== title && <p className="eyebrow">{eyebrow}</p>}
-      <h2 className="home-h2">{title}</h2>
-      {sub && <p className="home-sub">{sub}</p>}
-    </div>
-  );
-}
-
-/** The search bar under the hero. Searching needs an account, so it opens the sign-up form. */
-function HeroSearch({ onSearch }) {
-  return (
-    <form className="hero-search" role="search" onSubmit={e => { e.preventDefault(); onSearch(); }}>
-      <label className="hs-field">
-        <Icon name="search" size={18} />
-        <span><small>Job you want</small><input placeholder="e.g. Data analyst" aria-label="Job you want" /></span>
-      </label>
-      <label className="hs-field">
-        <Icon name="chart" size={18} />
-        <span>
-          <small>Level</small>
-          <select aria-label="Level">
-            <option>Entry-level only</option>
-            <option>Any level</option>
-          </select>
-        </span>
-      </label>
-      <label className="hs-field">
-        <Icon name="map" size={18} />
-        <span>
-          <small>Where</small>
-          <input placeholder="Anywhere in India" aria-label="Where" list="job-places" maxLength={60} />
-        </span>
-      </label>
-      <PlaceList />
-      <button className="btn big">Find jobs <Icon name="arrow" size={18} /></button>
-    </form>
-  );
-}
-
-/** The hero's picture: a practice question with a match score on top, as in the app. */
-function HeroPreview() {
-  return (
-    <div className="preview" role="img" aria-label="An example practice test question and a match score">
-      <div className="preview-test">
-        <p className="preview-top"><span><i className="live-dot" />Practice test · Data analyst</span><b>04:12</b></p>
-        <p className="preview-q-num">Question 3 of 10</p>
-        <p className="preview-q">Which SQL clause filters groups after GROUP BY?</p>
-        <ul className="preview-options">
-          {['WHERE', 'HAVING', 'ORDER BY', 'LIMIT'].map((o, i) => (
-            <li key={o} className={i === 1 ? 'picked' : ''}><span>{'ABCD'[i]}</span>{o}{i === 1 && <Icon name="check" size={16} />}</li>
-          ))}
-        </ul>
-        <p className="preview-steps">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < 3 ? 'on' : ''} />)}</p>
-      </div>
-      <div className="preview-score">
-        <p className="preview-score-top"><span>Junior Data Analyst</span><b>64<small>%</small></b></p>
-        {[['Required skills', 70, 'ok'], ['Nice-to-have skills', 50, 'ok'], ['Proof on resume', 40, 'warn']].map(([label, v, tone]) => (
-          <div key={label} className="preview-bar"><span>{label}</span><i><b className={tone} style={{ width: `${v}%` }} /></i></div>
-        ))}
-        <p className="preview-tip"><b>Tip:</b> add a project that uses SQL to raise your score.</p>
-      </div>
-    </div>
-  );
-}
-
-/** "Pick a starting point": three tabs, each with what you get and an example. */
-function StartingPoints({ onSignup }) {
-  const [tab, setTab] = useState(1);
-  const [, eyebrow, title, text, action, listTitle, items] = STARTING_POINTS[tab];
-  const keys = e => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    const next = (tab + step + STARTING_POINTS.length) % STARTING_POINTS.length;
-    setTab(next);
-    document.getElementById(`start-tab-${next}`)?.focus();
-  };
-  return (
-    <section className="home-wrap home-section starting">
-      <div className="section-head center">
-        <p className="eyebrow">Where to begin</p>
-        <h2 className="home-h2">Pick a starting point.<br />We build the rest.</h2>
-        <p className="home-sub">Choose one to see what you get.</p>
-      </div>
-      <div className="seg-tabs" role="tablist" aria-label="Starting point" onKeyDown={keys}>
-        {STARTING_POINTS.map(([label], i) => (
-          <button key={label} id={`start-tab-${i}`} role="tab" aria-selected={tab === i} aria-controls="start-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)}>{label}</button>
-        ))}
-      </div>
-      <div className="start-panel" id="start-panel" role="tabpanel" aria-labelledby={`start-tab-${tab}`}>
-        <div className="start-text">
-          <p className="eyebrow">{eyebrow}</p>
-          <h3>{title}</h3>
-          <p className="mute">{text}</p>
-          <button className="btn soft" onClick={onSignup}>{action} <Icon name="arrow" size={16} /></button>
-        </div>
-        <div className="start-example">
-          <p className="eyebrow">{listTitle}</p>
-          <ol>{items.map((item, i) => <li key={item}><span>0{i + 1}</span>{item}</li>)}</ol>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** A dark band about the practice tests, with an example test report. */
-function PracticeBand({ onSignup }) {
-  return (
-    <section className="home-wrap home-section">
-      <div className="practice-band practice-grid">
-        <div className="report-mock" role="img" aria-label="An example test report: 7 out of 10, with SQL strong and Power BI to practise again">
-          <p className="report-top"><span><b>Data analyst · Practice test</b><small>10 questions · 6 min 30 s</small></span><strong>7<small>/10</small></strong></p>
-          <div className="report-bars">
-            {[['SQL', 3, 3, 'ok'], ['Excel', 2, 3, 'ok'], ['Power BI', 1, 2, 'warn'], ['Statistics', 1, 2, 'warn']].map(([skill, got, of, tone]) => (
-              <div key={skill}><p><span>{skill}</span><b>{got}/{of}</b></p><i><b className={tone} style={{ width: `${(got / of) * 100}%` }} /></i></div>
-            ))}
-          </div>
-          <ul className="report-notes">
-            <li><span className="ok"><Icon name="check" size={14} /></span><p><b>Strong:</b> every SQL question right.</p></li>
-            <li><span className="warn">!</span><p><b>Practise again:</b> Power BI and Statistics.</p></li>
-            <li><span className="pri"><Icon name="arrow" size={14} /></span><p><b>Next:</b> Power BI basics added to week 2 of your roadmap.</p></li>
-          </ul>
-        </div>
-        <div className="practice-text">
-          <p className="eyebrow">Practice tests</p>
-          <h2>Find your weak spots before the interview does.</h2>
-          <p>Every test is built from the skills in your job match. You get a score straight away, the skills you missed, and one click to practise only those again.</p>
-          <ul>
-            <li><Icon name="arrow" size={18} /><span><b>Scored at once.</b> No waiting for anyone to check it.</span></li>
-            <li><Icon name="arrow" size={18} /><span><b>Weak skills, named.</b> Not just a number.</span></li>
-            <li><Icon name="arrow" size={18} /><span><b>Progress you can see.</b> Every attempt is charted on your Results page.</span></li>
-          </ul>
-          <button className="btn light big" onClick={onSignup}>Try a practice test <Icon name="arrow" size={18} /></button>
-        </div>
-      </div>
-    </section>
   );
 }

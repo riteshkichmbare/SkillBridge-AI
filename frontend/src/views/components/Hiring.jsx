@@ -1,7 +1,8 @@
 // Pieces that the job pages of both portals share.
-import { hiringModel } from '../../models/hiringModel';
+import { hiringModel, REPLIES } from '../../models/hiringModel';
 import Icon from './Icon';
 import { VerifiedTag } from './SkillBadges';
+import { tone as toneOf } from './ui';
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -18,6 +19,16 @@ export const CompanyCheck = ({ verified }) => (verified
   : <span className="tag co-new" title="The SkillSetu team has not checked this company yet">Not verified</span>);
 
 export const StageChip = ({ stage, text }) => <span className={`tag st ${hiringModel.stageTone(stage)}`}>{text || hiringModel.stage(stage)}</span>;
+
+/** The applicant's reply to an interview. */
+export const ReplyTag = ({ reply }) => <span className={`tag st ${REPLIES[reply][0]}`}>{REPLIES[reply][1]}</span>;
+
+export const TestTag = ({ test }) => test && <span className={`tag st ${toneOf(test.percent)}`}>Skill test {test.percent}%</span>;
+
+/** An answer to a question of the recruiter. One they did not hope for is marked. */
+export const Answer = ({ type, answer, fits }) => (
+  <span className="answer">{type === 'yesno' ? (answer === 'yes' ? 'Yes' : 'No') : answer}{fits !== null && <span className={`fit-state ${fits ? 'good' : 'warn'}`}>{fits ? 'As hoped' : 'Not as hoped'}</span>}</span>
+);
 
 /** Place, pay, last date and so on, in one line. */
 export function JobFacts({ job, more = false }) {
@@ -54,6 +65,15 @@ export function SkillFit({ details }) {
     </ul>
   );
 }
+
+/** The recruiter's reason and message about the decision. */
+export const Told = ({ decision: { reason, message }, title }) => (
+  <div className="told">
+    <p className="told-title">{title}</p>
+    {reason && <p><b>{reason}</b></p>}
+    {message && <p className="keep-lines">{message}</p>}
+  </div>
+);
 
 const STEPS = ['applied', 'shortlisted', 'interview', 'selected'];
 

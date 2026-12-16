@@ -7,6 +7,17 @@ export const EXPERIENCE = [['fresher', 'No experience needed'], ['up-to-1', 'Up 
 export const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+'].map(size => [size, `${size.replace('-', ' to ')} people`]);
 export const STAGES = [['applied', 'Applied'], ['shortlisted', 'Shortlisted'], ['interview', 'Interview'], ['selected', 'Selected'], ['rejected', 'Rejected']];
 
+/** What the recruiter chooses, and what the applicant then reads. The server has the same list. */
+export const REJECT_REASONS = [
+  ['skills', 'A must-have skill is missing', 'A must-have skill was missing.'],
+  ['experience', 'Not enough experience', 'They looked for more experience.'],
+  ['others', 'Other applicants fit better', 'Other applicants fitted the job better.'],
+  ['filled', 'The job is filled', 'The job has been filled.'],
+  ['place', 'Place or starting date does not fit', 'The place or the starting date did not fit.'],
+  ['other', 'Another reason', ''],
+];
+export const REPLIES = { accept: ['good', 'Confirmed'], change: ['warn', 'Asks for another time'] };
+
 const textOf = (list, value) => list.find(([key]) => key === value)?.[1] || '';
 const rupees = amount => `₹${amount.toLocaleString('en-IN')}`;
 

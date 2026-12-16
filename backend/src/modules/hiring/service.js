@@ -6,7 +6,8 @@ import { verifiedSkills } from '../badges/service.js'
 import { calculateMatch } from '../matching/score.js'
 import { listSkills, withSkills } from '../matching/service.js'
 import { removeContactDetails } from '../resumes/text.js'
-import { CONTACT_STAGES, today } from './schemas.js'
+import { CONTACT_STAGES, REJECT_REASONS, today } from './schemas.js'
+import { testColumns, testResult } from './tests.js'
 
 const day = (moment) => moment.toISOString().slice(0, 10)
 
@@ -38,6 +39,18 @@ export const postToJson = (post) => ({
   accepting: acceptsApplications(post),
   posted: day(post.createdAt),
   skills: listSkills(post),
+  // Without the answer the recruiter hopes for.
+  questions: (post.questions ?? []).map(({ text, type }) => ({ text, type })),
+  has_test: post.hasTest,
+})
+
+/** The same for the recruiter who posted it. */
+export const ownPostToJson = (post) => ({ ...postToJson(post), questions: post.questions ?? [] })
+
+/** What the recruiter told the applicant about the decision. */
+export const decisionToJson = ({ stage, rejectReason, stageNote }) => ({
+  reason: stage === 'rejected' ? REJECT_REASONS[rejectReason] || null : null,
+  message: stageNote,
 })
 
 /** What anyone may see of a company. The recruiter's own contact details are not in it. */
@@ -75,7 +88,15 @@ const resumeFile = (resume) => (resume && !resume.filePath.endsWith('.draft') ? 
 
 /** Loads an application with what applicantToJson needs. */
 export const applicantDetails = {
-  user: { select: { email: true, badges: { orderBy: [{ percent: 'desc' }, { skill: 'asc' }] } } },
+  user: {
+    select: {
+      email: true,
+      badges: { orderBy: [{ percent: 'desc' }, { skill: 'asc' }] },
+      jobTests: { select: testColumns },
+      invitations: { select: { postId: true } },
+    },
+  },
+  _count: { select: { messages: { where: { fromRecruiter: false, readAt: null } } } },
   resume: { select: { fileName: true, filePath: true } },
 }
 
@@ -87,6 +108,7 @@ export function applicantToJson(application) {
   const { profile, user } = application
   const shared = contactShared(application)
   const clean = shared ? (value) => value : hideContacts
+  const ofThisJob = ({ postId }) => postId === application.postId
   return {
     id: application.id,
     post_id: application.postId,
@@ -96,7 +118,20 @@ export function applicantToJson(application) {
     applied: day(application.createdAt),
     interview_at: application.interviewAt?.toISOString() ?? null,
     interview_info: application.interviewInfo,
+    interview_reply: application.interviewReply,
+    interview_reply_note: clean(application.interviewReplyNote),
+    decision: decisionToJson(application),
     note: application.note,
+    answers: (application.answers ?? []).map(({ question, type, wanted, answer }) => ({
+      question,
+      type,
+      answer: clean(answer),
+      // Is it the answer the recruiter hoped for? null when they did not say.
+      fits: wanted ? answer === wanted : null,
+    })),
+    test: testResult(user.jobTests.find(ofThisJob)),
+    invited: user.invitations.some(ofThisJob),
+    unread: shared ? application._count.messages : 0,
     message: clean(application.message),
     details: clean(application.skillDetails),
     education: clean(profile.education),

@@ -5,6 +5,19 @@ import { MAX_JOB_SKILLS } from '../matching/extract.js'
 export const STAGES = ['applied', 'shortlisted', 'interview', 'selected', 'rejected']
 /** The recruiter sees the phone number, the email and the resume file only in these stages. */
 export const CONTACT_STAGES = ['shortlisted', 'interview', 'selected']
+/** The stages in order, for how far an applicant got. "rejected" is not one of them. */
+const ORDER = ['applied', 'shortlisted', 'interview', 'selected']
+export const furthest = (reached, stage) => (ORDER.indexOf(stage) > ORDER.indexOf(reached) ? stage : reached)
+/** Why an applicant was rejected, as the applicant reads it. */
+export const REJECT_REASONS = {
+  skills: 'A must-have skill was missing.',
+  experience: 'They looked for more experience.',
+  others: 'Other applicants fitted the job better.',
+  filled: 'The job has been filled.',
+  place: 'The place or the starting date did not fit.',
+  other: '',
+}
+export const TEMPLATE_KINDS = ['interview', 'selected', 'rejected']
 export const TYPES = ['job', 'internship']
 export const WORKPLACES = ['office', 'remote', 'hybrid']
 export const EXPERIENCE = ['fresher', 'up-to-1', '1-to-3', '3-plus']
@@ -119,6 +132,19 @@ export const PostBody = z
         )
         .min(1, 'Add at least one skill, so applicants can be matched.')
         .max(MAX_JOB_SKILLS, `Add at most ${MAX_JOB_SKILLS} skills.`),
+      questions: z
+        .array(
+          z
+            .object({
+              text: required('Write each question.', 200),
+              type: z.enum(['yesno', 'text'], 'Choose the kind of answer.'),
+              wanted: z.enum(['yes', 'no']).nullish(),
+            })
+            .transform(({ text, type, wanted }) => ({ text, type, wanted: type === 'yesno' ? (wanted ?? null) : null })),
+        )
+        .max(5, 'Ask at most 5 questions.')
+        .default([]),
+      has_test: z.boolean().default(false),
     },
     'Enter the job details.',
   )
@@ -140,6 +166,8 @@ export const ApplyBody = z.object(
     name: required('Enter your full name.', 100).refine((name) => !name.includes('@'), 'Enter your full name, not your email.'),
     phone,
     message: optional(1000, 'Use at most 1000 characters for your message.'),
+    // In the order of the job's questions.
+    answers: z.array(required('Answer every question.', 500, 'Use at most 500 characters for an answer.')).max(5).default([]),
     agree: z.literal(true, 'Tick the box to agree to share these details.'),
   },
   'Choose a resume.',
@@ -151,6 +179,9 @@ export const StageBody = z
       stage: z.enum(STAGES, 'Choose a stage.'),
       interview_at: z.iso.datetime('Choose the date and time of the interview.').nullish(),
       interview_info: optional(500, 'Use at most 500 characters for the interview details.'),
+      // For the applicant: why they were rejected, and a message about it or about being selected.
+      reason: z.enum(Object.keys(REJECT_REASONS), 'Choose a reason.').nullish(),
+      message: optional(1000, 'Use at most 1000 characters for your message.'),
     },
     'Choose a stage.',
   )
@@ -159,6 +190,18 @@ export const StageBody = z
     ({ stage, interview_at }) => stage !== 'interview' || new Date(interview_at) > new Date(),
     'Choose a date and time in the future.',
   )
+
+export const ReplyBody = z
+  .object(
+    { reply: z.enum(['accept', 'change'], 'Choose a reply.'), note: optional(500, 'Use at most 500 characters.') },
+    'Choose a reply.',
+  )
+  .refine(({ reply, note }) => reply === 'accept' || note, 'Write which days and times suit you.')
+
+export const TemplateBody = z.object(
+  { kind: z.enum(TEMPLATE_KINDS, 'Choose a message.'), text: optional(1000, 'Use at most 1000 characters for a message.') },
+  'Choose a message.',
+)
 
 export const NoteBody = z.object({ note: optional(2000, 'Use at most 2000 characters for your note.') }, 'Write a note.')
 

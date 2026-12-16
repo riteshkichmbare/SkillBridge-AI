@@ -1,4 +1,5 @@
 import { api } from './api';
+import { hiringModel, REPLIES } from './hiringModel';
 
 const LOGO_SIZE = 160;
 // The server saves a logo of at most this many characters.
@@ -12,6 +13,30 @@ const EMPTY_COMPANY = {
 
 const day = moment => new Date(moment.getTime() - moment.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const DAY = 24 * 60 * 60 * 1000;
+// Several skills typed as one, like "HTML/CSS" or "React, SQL".
+const SEPARATORS = /\s*[/,;|]\s*|\s+(?:and|&|\+)\s+/i;
+// "React.js" and "react js" are the same, like on the server.
+const spelling = name => name.toLowerCase().replace(/[\s._-]+/g, '') || name.toLowerCase();
+const findOption = (options, name) => options.find(o => [o.name, ...o.also].some(n => spelling(n) === spelling(name)));
+
+/** The standard messages. A recruiter can save their own instead. */
+const TEMPLATES = {
+  interview: 'Hello {name}, we would like to meet you about the {job} job. It takes about 30 minutes. Please bring your ID and a copy of your resume.\n\nPlace or link: ',
+  selected: 'Hello {name},\n\nCongratulations! We would like you to join {company} as {job}. We will contact you this week about the starting date and the papers we need.',
+  rejected: 'Hello {name},\n\nThank you for applying for {job} at {company}. We have decided to go on with other applicants this time. We wish you all the best, and you are welcome to apply again.',
+};
+const PLACES = ['name', 'job', 'company'];
+
+// The job that the next "Post a job" form starts from.
+let copying = null;
+
+// Excel runs a cell that starts with one of these as a formula.
+const isFormula = text => /^[=+\-@\t\r]/.test(text);
+const cell = value => {
+  const text = String(value ?? '');
+  return `"${(isFormula(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+};
+
 const number = text => (String(text).trim() === '' ? null : Number(text));
 
 export const recruiterModel = {
@@ -51,6 +76,36 @@ export const recruiterModel = {
   removePosting: id => api.deletePosting(id),
   findSkills: async text => (await api.findPostingSkills(text)).skills,
 
+  /** The common skills as [{ name, also }], to choose from. Without them, every skill can still be typed. */
+  skillOptions: () => api.skillOptions().catch(() => []),
+  /** At most six skills that contain the text, or that have another spelling with it. Those that start with it are first. */
+  suggest(options, text, chosen) {
+    const typed = spelling(text.trim());
+    if (!typed) return [];
+    const taken = new Set(chosen.map(s => spelling(s.name)));
+    const rank = o => Math.min(...[o.name, ...o.also].map(n => { const at = spelling(n).indexOf(typed); return at < 0 ? 9 : spelling(n) === typed ? 0 : at ? 2 : 1; }));
+    return options.filter(o => rank(o) < 9 && !taken.has(spelling(o.name))).sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+  },
+  /** The skills with one more, or with several when common skills were typed together, like "HTML/CSS/JavaScript". */
+  withSkill(skills, text, options, importance = 'required') {
+    const typed = text.trim();
+    if (!typed) return skills;
+    const parts = typed.split(SEPARATORS).filter(Boolean);
+    const split = !findOption(options, typed) && parts.length > 1 && (/[,;]/.test(typed) || parts.every(p => findOption(options, p)));
+    const known = new Set(skills.map(s => spelling(s.name)));
+    const added = [];
+    for (const part of split ? parts : [typed]) {
+      const name = findOption(options, part)?.name || part;
+      if (known.has(spelling(name))) continue;
+      known.add(spelling(name));
+      added.push({ name, importance });
+    }
+    return [...skills, ...added];
+  },
+
+  startCopy: id => { copying = id; },
+  takeCopy: () => { const id = copying; copying = null; return id; },
+
   /** The form to post a job, or to edit one. Numbers are text while they are typed. */
   postForm: post => ({
     title: post?.title ?? '',
@@ -66,7 +121,11 @@ export const recruiterModel = {
     education: post?.education ?? '',
     experience: post?.experience ?? 'fresher',
     skills: post?.skills ?? [],
+    questions: post?.questions ?? [],
+    has_test: post?.has_test ?? false,
   }),
+  /** The same job again, with a new last date. */
+  copyForm: post => recruiterModel.postForm({ ...post, last_date: null }),
   savePost(id, form) {
     const body = {
       ...form,
@@ -74,6 +133,7 @@ export const recruiterModel = {
       pay_max: number(form.pay_max),
       openings: number(form.openings),
       skills: form.skills.filter(({ name }) => name.trim()),
+      questions: form.questions.filter(({ text }) => text.trim()),
     };
     return id ? api.savePosting(id, body) : api.addPosting(body);
   },
@@ -81,10 +141,51 @@ export const recruiterModel = {
   applicant: id => api.getApplicant(id),
   resumeUrl: id => api.applicantResumeUrl(id),
   saveNote: (id, note) => api.saveApplicantNote(id, note),
-  /** `at` is the date and time from the form, by the recruiter's clock. */
-  setStage(id, stage, at, info) {
-    if (stage === 'interview' && !at) throw new Error('Choose the date and time of the interview.');
-    return api.setStage(id, { stage, ...(stage === 'interview' && { interview_at: new Date(at).toISOString(), interview_info: info }) });
+  /** `form` is { at, text, reason }. `at` is the date and time from the form, by the recruiter's clock. */
+  setStage(id, stage, { at, text, reason } = {}) {
+    if (stage === 'interview') {
+      if (!at) throw new Error('Choose the date and time of the interview.');
+      return api.setStage(id, { stage, interview_at: new Date(at).toISOString(), interview_info: text });
+    }
+    if (stage === 'rejected') {
+      if (!reason) throw new Error('Choose a reason.');
+      return api.setStage(id, { stage, reason, message: text });
+    }
+    return api.setStage(id, stage === 'selected' ? { stage, message: text } : { stage });
+  },
+  /** The recruiter's own message for this step, else the standard one, with `values` { name, job, company } filled in. */
+  message: (kind, templates, values) => PLACES.reduce((text, key) => text.replaceAll(`{${key}}`, values[key]), templates?.[kind] || TEMPLATES[kind]),
+  /** Saves a message for next time. This applicant's name, the job and the company become places to fill in. */
+  async saveMessage(kind, text, values) {
+    const template = [...PLACES].reverse().reduce((t, key) => (values[key]?.length > 2 ? t.replaceAll(values[key], `{${key}}`) : t), text);
+    return (await api.saveTemplate(kind, template)).templates;
+  },
+
+  /** { accepting, candidates: [{ code, score, details, invitation }] }. They have no names. */
+  candidates: id => api.getCandidates(id),
+  invite: (id, code, message) => api.inviteCandidate(id, code, message),
+
+  /** The applicants as a file that Excel opens. Contact details are only in it for the people who were shortlisted. */
+  csv(post, applicants) {
+    const skills = (a, test) => a.details.filter(test).map(d => d.skill).join(', ');
+    const rows = [
+      ['Name', 'Match %', 'Stage', 'Applied on', 'Has', 'Missing', 'Verified', ...(post.has_test ? ['Skill test %'] : []), ...post.questions.map(q => q.text), 'Education', 'Interview', 'Interview reply', 'Email', 'Phone'],
+      ...applicants.map(a => [
+        a.name, a.score, hiringModel.stage(a.stage), a.applied, skills(a, d => d.value > 0), skills(a, d => !d.value), skills(a, d => d.verified),
+        ...(post.has_test ? [a.test?.percent] : []), ...post.questions.map(q => a.answers.find(x => x.question === q.text)?.answer),
+        a.education.join('; '), a.stage === 'interview' ? hiringModel.time(a.interview_at) : '', REPLIES[a.interview_reply]?.[1],
+        // Excel would read "+91 98765 43210" as a sum.
+        a.contact?.email, a.contact?.phone?.replace(/^\+(\d{1,3})\b/, '(+$1)'),
+      ]),
+    ];
+    // The first character tells Excel that the file is UTF-8, so names in every script are right.
+    return `\uFEFF${rows.map(row => row.map(cell).join(',')).join('\r\n')}`;
+  },
+  download(post, applicants) {
+    const url = URL.createObjectURL(new Blob([recruiterModel.csv(post, applicants)], { type: 'text/csv;charset=utf-8' }));
+    const name = post.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'job';
+    Object.assign(document.createElement('a'), { href: url, download: `applicants-${name}.csv` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
   /** A saved moment as the date and time box needs it, like "2026-12-21T11:00". */
   timeForForm(iso) {
@@ -100,6 +201,7 @@ export const recruiterModel = {
       && a.score >= score
       && (!skill || a.details.some(d => d.skill === skill && d.value > 0))
       && (!verified || a.details.some(d => d.verified)));
-    return sort === 'newest' ? shown.sort((a, b) => b.id - a.id) : shown;
+    if (sort === 'newest') return shown.sort((a, b) => b.id - a.id);
+    return sort === 'test' ? shown.sort((a, b) => (b.test?.percent ?? -1) - (a.test?.percent ?? -1)) : shown;
   },
 };

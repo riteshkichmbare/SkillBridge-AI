@@ -1,7 +1,9 @@
 import { useLoad } from '../../controllers/useLoad';
 import { hiringModel } from '../../models/hiringModel';
 import { recruiterModel } from '../../models/recruiterModel';
+import { ReplyTag } from '../components/Hiring';
 import Icon from '../components/Icon';
+import HiringCharts from './HiringCharts';
 import { Empty, Err, PageHeader, Progress, StatTile, tone } from '../components/ui';
 
 /* Dashboard of the Recruiter portal */
@@ -56,7 +58,7 @@ export default function RecruiterDashboardView({ user, company, go }) {
                   {data.interviews.map(a => (
                     <li key={a.id}>
                       <button onClick={() => go('applicants', a.id)}>
-                        <span className="grow"><b>{a.name}</b><small>{a.job}</small></span>
+                        <span className="grow"><b>{a.name}</b><small>{a.job}</small>{a.interview_reply && <ReplyTag reply={a.interview_reply} />}</span>
                         <span className="people-time">{hiringModel.time(a.interview_at)}</span>
                       </button>
                     </li>
@@ -65,6 +67,7 @@ export default function RecruiterDashboardView({ user, company, go }) {
               ) : <p className="mute">No interviews planned. Open an applicant to set one.</p>}
             </section>
           </div>
+          <HiringCharts charts={data.charts} go={go} />
         </>
       )}
     </>

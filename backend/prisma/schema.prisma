@@ -42,6 +42,8 @@ model User {
   resumeDrafts  ResumeDraft[]
   company       Company?
   applications  Application[]
+  invitations   Invitation[]
+  jobTests      JobTest[]
 
   @@map("users")
 }
@@ -49,25 +51,27 @@ model User {
 /// The personal details on the user's profile page. Every field is optional.
 /// Kept out of `users`, which Better Auth reads on every request.
 model Profile {
-  userId         Int      @id @map("user_id")
-  phone          String?  @db.VarChar(20)
-  city           String?  @db.VarChar(100)
-  about          String?  @db.VarChar(500)
-  college        String?  @db.VarChar(200)
-  course         String?  @db.VarChar(100)
+  userId          Int      @id @map("user_id")
+  phone           String?  @db.VarChar(20)
+  city            String?  @db.VarChar(100)
+  about           String?  @db.VarChar(500)
+  college         String?  @db.VarChar(200)
+  course          String?  @db.VarChar(100)
   /// Free text, like "Semester 5" or "Final year".
-  semester       String?  @db.VarChar(50)
-  graduationYear Int?     @map("graduation_year")
-  linkedin       String?  @db.VarChar(300)
-  github         String?  @db.VarChar(300)
-  portfolio      String?  @db.VarChar(300)
+  semester        String?  @db.VarChar(50)
+  graduationYear  Int?     @map("graduation_year")
+  linkedin        String?  @db.VarChar(300)
+  github          String?  @db.VarChar(300)
+  portfolio       String?  @db.VarChar(300)
   /// The public page at /u/<publicSlug>. Off until the user turns it on.
-  publicOn       Boolean  @default(false) @map("public_on")
+  publicOn        Boolean  @default(false) @map("public_on")
   /// Lower case letters, numbers and hyphens, like "shreya-darji".
-  publicSlug     String?  @unique @map("public_slug") @db.VarChar(30)
+  publicSlug      String?  @unique @map("public_slug") @db.VarChar(30)
   /// The parts of the profile the public page shows, like ["badges", "roadmaps"]. The name is always shown.
-  publicShow     Json?    @map("public_show")
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+  publicShow      Json?    @map("public_show")
+  /// Recruiters may find this job seeker, without a name, for jobs that fit. Off until the user turns it on.
+  openToCompanies Boolean  @default(false) @map("open_to_companies")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -157,7 +161,7 @@ model Resume {
   confirmed     Boolean  @default(false)
   createdAt     DateTime @default(now()) @map("created_at")
 
-  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   skills       ResumeSkill[]
   matches      MatchResult[]
   applications Application[]
@@ -258,8 +262,8 @@ model MatchResult {
   gaps         Json
   createdAt    DateTime @default(now()) @map("created_at")
 
-  resume       Resume        @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-  job          Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@index([resumeId])
   @@index([jobId])
@@ -405,6 +409,8 @@ model Company {
   contactPhone String?  @map("contact_phone") @db.VarChar(20)
   /// Only the Admin portal (not built yet) may turn this on.
   verified     Boolean  @default(false)
+  /// The recruiter's own message texts: { interview, selected, rejected }.
+  templates    Json?
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
 
@@ -436,12 +442,18 @@ model JobPost {
   experience  String   @default("fresher") @db.VarChar(20)
   /// "open", "paused" or "closed".
   status      String   @default("open") @db.VarChar(20)
+  /// What applicants answer: [{ text, type: "yesno" or "text", wanted: "yes", "no" or null }].
+  questions   Json?
+  /// Applicants are asked to take a test of ten questions on the must-have skills.
+  hasTest     Boolean  @default(false) @map("has_test")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   skills       JobPostSkill[]
   applications Application[]
+  invitations  Invitation[]
+  tests        JobTest[]
 
   @@index([companyId])
   @@index([status, lastDate])
@@ -463,36 +475,105 @@ model JobPostSkill {
 
 /// One job seeker's application to one job post. Withdrawing it deletes it.
 model Application {
-  id            Int       @id @default(autoincrement())
-  postId        Int       @map("post_id")
-  userId        Int       @map("user_id")
+  id                 Int       @id @default(autoincrement())
+  postId             Int       @map("post_id")
+  userId             Int       @map("user_id")
   /// Empty once the job seeker deletes that resume.
-  resumeId      Int?      @map("resume_id")
-  name          String    @db.VarChar(100)
+  resumeId           Int?      @map("resume_id")
+  name               String    @db.VarChar(100)
   /// The recruiter sees the phone number, the email and the resume file only after shortlisting.
-  phone         String?   @db.VarChar(20)
-  message       String?   @db.VarChar(1000)
+  phone              String?   @db.VarChar(20)
+  message            String?   @db.VarChar(1000)
   /// A copy of the resume's education, experience, projects and skills, as it was when applying.
-  profile       Json
-  score         Float
-  skillDetails  Json      @map("skill_details")
+  profile            Json
+  score              Float
+  skillDetails       Json      @map("skill_details")
   /// "applied", "shortlisted", "interview", "selected" or "rejected".
-  stage         String    @default("applied") @db.VarChar(20)
-  stageAt       DateTime  @default(now()) @map("stage_at")
-  interviewAt   DateTime? @map("interview_at")
-  interviewInfo String?   @map("interview_info") @db.VarChar(500)
+  stage              String    @default("applied") @db.VarChar(20)
+  stageAt            DateTime  @default(now()) @map("stage_at")
+  interviewAt        DateTime? @map("interview_at")
+  interviewInfo      String?   @map("interview_info") @db.VarChar(500)
   /// The recruiter's own note. The job seeker never sees it.
-  note          String?   @db.VarChar(2000)
-  createdAt     DateTime  @default(now()) @map("created_at")
+  note               String?   @db.VarChar(2000)
+  /// The job's questions as they were, with the answers: [{ question, type, wanted, answer }].
+  answers            Json?
+  /// The furthest stage, also after a rejection: "applied", "shortlisted", "interview" or "selected".
+  reached            String    @default("applied") @db.VarChar(20)
+  /// The job seeker's reply to the interview: "accept" or "change". Empty until they reply.
+  interviewReply     String?   @map("interview_reply") @db.VarChar(20)
+  interviewReplyNote String?   @map("interview_reply_note") @db.VarChar(500)
+  /// Why they were rejected, and the recruiter's message about it or about being selected. The job seeker sees both.
+  rejectReason       String?   @map("reject_reason") @db.VarChar(30)
+  stageNote          String?   @map("stage_note") @db.VarChar(1000)
+  createdAt          DateTime  @default(now()) @map("created_at")
 
-  post   JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  post     JobPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume   Resume?   @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  messages Message[]
 
   @@unique([postId, userId])
   @@index([userId])
   @@index([resumeId])
   @@map("applications")
+}
+
+/// A recruiter's invitation to apply, to someone who lets companies find them.
+model Invitation {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  userId    Int      @map("user_id")
+  message   String?  @db.VarChar(500)
+  declined  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@map("job_invitations")
+}
+
+/// The skill test of a job. It belongs to the person and the job, not to the application, so withdrawing and
+/// applying again does not give a second try.
+model JobTest {
+  id         Int       @id @default(autoincrement())
+  postId     Int       @map("post_id")
+  userId     Int       @map("user_id")
+  /// [{ skill, question, options, correctOption }]
+  questions  Json
+  /// The chosen option of each question, or null.
+  chosen     Json
+  correct    Int       @default(0)
+  total      Int
+  /// How often they left the page during the test.
+  leaves     Int       @default(0)
+  startedAt  DateTime  @default(now()) @map("started_at")
+  endsAt     DateTime  @map("ends_at")
+  finishedAt DateTime? @map("finished_at")
+
+  post JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@map("job_tests")
+}
+
+/// The chat between a recruiter and an applicant, open while the applicant is shortlisted.
+model Message {
+  id            Int       @id @default(autoincrement())
+  applicationId Int       @map("application_id")
+  fromRecruiter Boolean   @map("from_recruiter")
+  text          String    @db.VarChar(2000)
+  readAt        DateTime? @map("read_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@map("application_messages")
 }
 
 // ---- notifications ----
@@ -518,4 +599,3 @@ model Notification {
   @@index([userId, createdAt])
   @@map("notifications")
 }
-

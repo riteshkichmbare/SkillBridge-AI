@@ -1,4 +1,4 @@
-import { skillKey } from '../skills/standard.js'
+import { skillKey, splitSkills } from '../skills/standard.js'
 
 const WEIGHTS = { required: 2, preferred: 1 }
 
@@ -12,8 +12,10 @@ const WEIGHTS = { required: 2, preferred: 1 }
 export function calculateMatch(jobSkills, resumeSkills, verified = new Map()) {
   const found = new Map()
   for (const { name, evidence } of resumeSkills) {
-    const key = skillKey(name)
-    found.set(key, found.get(key) || evidence || '')
+    for (const single of splitSkills(name)) {
+      const key = skillKey(single)
+      found.set(key, found.get(key) || evidence || '')
+    }
   }
   const details = jobSkills.map(({ name, importance }) => {
     const key = skillKey(name)

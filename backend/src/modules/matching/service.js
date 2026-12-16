@@ -2,6 +2,18 @@ import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { toId } from '../../core/requests.js'
 import { findOrCreateSkillIds } from '../skills/service.js'
+import { skillKey, splitSkills } from '../skills/standard.js'
+
+/** "HTML/CSS" as two skills. If two names mean the same skill, "required" wins. */
+function singleSkills(skills) {
+  const single = new Map()
+  for (const { name, importance } of skills.flatMap((skill) => splitSkills(skill.name).map((name) => ({ ...skill, name })))) {
+    const key = skillKey(name)
+    if (!single.has(key)) single.set(key, { name, importance })
+    else if (importance === 'required') single.get(key).importance = importance
+  }
+  return [...single.values()]
+}
 
 /** A saved match. It contains the agreed gap format (gaps/schemas.js) and what the page shows. */
 export const matchToJson = ({ id, resumeId, jobId, job, score, skillDetails, gaps, createdAt }) => ({
@@ -24,7 +36,8 @@ export async function findOwnMatch(userId, matchId) {
 }
 
 /** Rows for the job_skills and job_post_skills tables. If two names mean the same skill, "required" wins. */
-export async function toJobSkills(skills) {
+export async function toJobSkills(list) {
+  const skills = singleSkills(list)
   const ids = await findOrCreateSkillIds(skills)
   const required = new Map()
   skills.forEach(({ importance }, i) => {
@@ -43,7 +56,7 @@ export const withSkills = {
 
 /** The skills of such a job, as `{ name, importance }`. */
 export const listSkills = (job) =>
-  job.skills.map(({ skill, required }) => ({
+  singleSkills(job.skills.map(({ skill, required }) => ({
     name: skill.name,
     importance: required ? 'required' : 'preferred',
-  }))
+  })))

@@ -374,3 +374,256 @@ test('withdrawing, or deleting the resume or account, takes the data away from t
   await recruiter.delete('/api/users/me')
   expect(await db.jobPost.count()).toBe(0)
 })
+
+test('several skills written as one are split, also in jobs saved before that', async () => {
+  await addCompany()
+  const post = await addPost({ skills: [{ name: 'HTML/CSS/JavaScript', importance: 'required' }, { name: 'CI/CD', importance: 'preferred' }] })
+  expect(post.skills.map(({ name }) => name).sort()).toEqual(['CI/CD', 'CSS', 'HTML', 'JavaScript'])
+
+  const old = await addPost({ skills: [{ name: 'React', importance: 'required' }] })
+  const { body } = await apply(old.id, await addResume())
+  const skill = await db.skill.create({ data: { name: 'React/SQL', category: 'other' } })
+  await db.jobPostSkill.deleteMany({ where: { postId: old.id } })
+  await db.jobPostSkill.create({ data: { postId: old.id, skillId: skill.id, required: true } })
+  await db.application.update({ where: { id: body.id }, data: { score: 0, skillDetails: [{ skill: 'React/SQL', importance: 'required', value: 0 }] } })
+  const [applicant] = (await recruiter.get(`/api/postings/${old.id}`)).body.applicants
+  expect(applicant).toMatchObject({ score: 75, details: [{ skill: 'React' }, { skill: 'SQL' }] })
+
+  const options = (await recruiter.get('/api/skill-options')).body
+  expect(options).toContainEqual({ name: 'JavaScript', also: expect.arrayContaining(['JS']) })
+})
+
+const QUESTIONS = [
+  { text: 'Can you work in Ahmedabad?', type: 'yesno', wanted: 'yes' },
+  { text: 'When can you start?', type: 'text', wanted: 'yes' },
+]
+
+test('applicants answer the questions of a job, and do not see which answer is hoped for', async () => {
+  await addCompany()
+  for (const bad of [[{ text: '', type: 'text' }], [{ text: 'A?', type: 'x' }], Array(6).fill(QUESTIONS[0])]) {
+    expect((await recruiter.post('/api/postings').send({ ...POST, questions: bad })).status).toBe(422)
+  }
+  const post = await addPost({ questions: QUESTIONS })
+  expect(post.questions).toEqual([QUESTIONS[0], { ...QUESTIONS[1], wanted: null }])
+  const shown = await seeker.get(`/api/openings/${post.id}`)
+  expect(shown.body.questions).toEqual([{ text: QUESTIONS[0].text, type: 'yesno' }, { text: QUESTIONS[1].text, type: 'text' }])
+  expect(shown.text).not.toContain('wanted')
+
+  const resumeId = await addResume()
+  for (const answers of [undefined, ['yes'], ['maybe', 'Now'], ['yes', ' '], ['yes', 'Now', 'More']]) {
+    expect([answers, (await apply(post.id, resumeId, seeker, { answers })).status]).toEqual([answers, 422])
+  }
+  const { body } = await apply(post.id, resumeId, seeker, { answers: ['no', 'Next month, call 98765 43210'] })
+  expect(JSON.stringify(body)).not.toContain('wanted')
+  // Editing the questions later does not change what was answered.
+  await recruiter.put(`/api/postings/${post.id}`).send({ ...POST, questions: [] })
+  const { answers } = (await recruiter.get(`/api/applicants/${body.id}`)).body
+  expect(answers).toEqual([
+    { question: QUESTIONS[0].text, type: 'yesno', answer: 'no', fits: false },
+    { question: QUESTIONS[1].text, type: 'text', answer: expect.stringContaining('Next month'), fits: null },
+  ])
+  expect(answers[1].answer).not.toContain('43210')
+})
+
+test('an applicant accepts an interview or asks for another time', async () => {
+  const { id } = await applied()
+  const send = (body, agent = seeker) => agent.post(`/api/applications/${id}/interview-reply`).send(body)
+  expect((await send({ reply: 'accept' })).status).toBe(409)
+  const at = new Date(Date.now() + 3 * DAY).toISOString()
+  await setStage(id, 'interview', { interview_at: at })
+  expect((await send({ reply: 'change' })).status).toBe(422)
+  expect((await send({ reply: 'accept' }, await logIn('stranger@example.com', 'seeker'))).status).toBe(404)
+  expect((await send({ reply: 'change', note: 'After 4 pm' })).body).toMatchObject({ interview_reply: 'change', interview_reply_note: 'After 4 pm' })
+  expect((await recruiter.get(`/api/applicants/${id}`)).body).toMatchObject({ interview_reply: 'change', interview_reply_note: 'After 4 pm' })
+
+  // A new time needs a new reply.
+  await setStage(id, 'interview', { interview_at: new Date(Date.now() + 4 * DAY).toISOString() })
+  expect((await seeker.get('/api/applications')).body[0].interview_reply).toBeNull()
+  await send({ reply: 'accept' })
+  expect((await recruiter.get('/api/recruiter/dashboard')).body.interviews[0].interview_reply).toBe('accept')
+  const { items } = (await recruiter.get('/api/notifications')).body
+  expect(items.map(({ title, link }) => [title, link]).slice(0, 2)).toEqual([
+    ['Interview confirmed', `applicants/${id}`], ['Another interview time, please', `applicants/${id}`],
+  ])
+  await db.application.update({ where: { id }, data: { interviewAt: new Date(Date.now() - DAY) } })
+  expect((await send({ reply: 'accept' })).status).toBe(409)
+})
+
+test('a rejected applicant sees why and what to learn, and the message goes away with the decision', async () => {
+  const { id } = await applied()
+  expect((await setStage(id, 'rejected', { reason: 'ugly' })).status).toBe(422)
+  await setStage(id, 'rejected', { reason: 'skills', message: 'Please apply again after learning Docker.' })
+  const mine = async () => (await seeker.get('/api/applications')).body[0]
+  expect(await mine()).toMatchObject({
+    decision: { reason: 'A must-have skill was missing.', message: 'Please apply again after learning Docker.' }, missing: ['SQL', 'Docker'],
+  })
+  expect((await seeker.get('/api/notifications')).body.items[0].body).toContain('A must-have skill was missing.')
+  await setStage(id, 'shortlisted', { message: 'x' })
+  expect((await mine()).decision).toEqual({ reason: null, message: null })
+})
+
+test('the recruiter saves message templates', async () => {
+  await addCompany()
+  const save = (body) => recruiter.put('/api/company/templates').send(body)
+  expect((await save({ kind: 'x', text: 'Hi' })).status).toBe(422)
+  await save({ kind: 'rejected', text: 'Dear {name}' })
+  expect((await save({ kind: 'selected', text: 'Welcome' })).body.templates).toEqual({ rejected: 'Dear {name}', selected: 'Welcome' })
+  expect((await save({ kind: 'rejected', text: '' })).body.templates).toEqual({ selected: 'Welcome' })
+  // Saving the company keeps them, and job seekers never see them.
+  expect((await addCompany()).body.company.templates).toEqual({ selected: 'Welcome' })
+  const post = await addPost()
+  expect((await seeker.get(`/api/openings/${post.id}`)).text).not.toContain('Welcome')
+})
+
+test('the charts count how far applicants got and what they lack', async () => {
+  const { post, id } = await applied()
+  await setStage(id, 'interview', { interview_at: new Date(Date.now() + DAY).toISOString() })
+  await setStage(id, 'rejected')
+  const { charts } = (await recruiter.get('/api/recruiter/dashboard')).body
+  expect(charts).toEqual({
+    reached: [{ stage: 'applied', count: 1 }, { stage: 'shortlisted', count: 1 }, { stage: 'interview', count: 1 }, { stage: 'selected', count: 0 }],
+    jobs: [{ id: post.id, title: 'Junior web developer', applicants: 1 }],
+    gaps: [{ skill: 'Docker', missing: 1, asked: 1 }],
+  })
+})
+
+// The correct option always has the text "Right".
+const writeTest = (data) => ({
+  questions: JSON.parse(data).skills.map(({ number, skill }) => ({
+    number, question: `${skill}?`, options: ['Right', 'Wrong 1', 'Wrong 2', 'Wrong 3'], answer: 1, explanation: 'Secret reason',
+  })),
+})
+
+test('a skill test has one try, a time limit and no answers in it', async () => {
+  reply.mockImplementation(writeTest)
+  await addCompany()
+  const post = await addPost({ has_test: true })
+  const resumeId = await addResume()
+  const { body: application } = await apply(post.id, resumeId)
+  expect(application.test).toEqual({ state: 'waiting', percent: null })
+  const path = `/api/applications/${application.id}/test`
+  expect((await seeker.get(path)).body).toEqual({ title: POST.title, minutes: 15, started: false, result: null })
+  expect((await seeker.put(path).send({ chosen: Array(10).fill(null) })).status).toBe(404)
+
+  // Two starts at the same moment make one test.
+  const [first, second] = await Promise.all([seeker.post(path), seeker.post(path)])
+  expect(first.body.questions).toEqual(second.body.questions)
+  expect(first.text).not.toMatch(/correct|Secret|explanation/i)
+  expect(first.body.questions).toHaveLength(10)
+  // Only the must-have skills are asked.
+  expect(new Set(first.body.questions.map(({ skill }) => skill))).toEqual(new Set(['React', 'SQL']))
+  const chosen = first.body.questions.map(({ options }, i) => (i < 7 ? options.indexOf('Right') : null))
+  expect((await seeker.put(path).send({ chosen: [9], leaves: 0 })).status).toBe(422)
+  expect((await seeker.put(path).send({ chosen, leaves: 2 })).body).toEqual({ result: null })
+  // Going on after a refresh keeps the answers. The recruiter sees nothing until it is done.
+  expect((await seeker.post(path)).body).toMatchObject({ chosen, leaves: 2 })
+  expect((await recruiter.get(`/api/applicants/${application.id}`)).body.test).toBeNull()
+
+  expect((await seeker.put(path).send({ chosen, leaves: 0, finish: true })).body).toEqual({ result: { percent: 70, correct: 7, total: 10 } })
+  // Too late to change anything, also by applying again.
+  expect((await seeker.put(path).send({ chosen: Array(10).fill(0), finish: true })).body.result.percent).toBe(70)
+  expect((await recruiter.get(`/api/postings/${post.id}`)).body.applicants[0].test).toEqual({ percent: 70, correct: 7, total: 10, leaves: 2 })
+  await seeker.delete(`/api/applications/${application.id}`)
+  const again = (await apply(post.id, resumeId)).body
+  expect(again.test).toEqual({ state: 'done', percent: 70 })
+  expect((await seeker.post(`/api/applications/${again.id}/test`)).body).not.toHaveProperty('questions')
+  expect((await (await logIn('stranger@example.com', 'seeker')).post(path)).status).toBe(404)
+})
+
+test('a skill test ends when its time is over', async () => {
+  reply.mockImplementation(writeTest)
+  const { post, id } = await applied()
+  const path = `/api/applications/${id}/test`
+  expect((await seeker.post(path)).status).toBe(404)
+  await recruiter.put(`/api/postings/${post.id}`).send({ ...POST, has_test: true })
+  const { questions } = (await seeker.post(path)).body
+  const chosen = questions.map(({ options }) => options.indexOf('Right'))
+  await seeker.put(path).send({ chosen: chosen.map((option, i) => (i < 2 ? option : null)) })
+  await db.jobTest.updateMany({ data: { endsAt: new Date(Date.now() - 60_000) } })
+  expect((await seeker.put(path).send({ chosen, finish: true })).body.result.percent).toBe(20)
+  expect((await seeker.get('/api/applications')).body[0].test).toEqual({ state: 'done', percent: 20 })
+})
+
+test('suggested candidates chose to be found, stay anonymous and can be invited once', async () => {
+  await addCompany()
+  const post = await addPost()
+  const resumeId = await addResume()
+  const path = `/api/postings/${post.id}/candidates`
+  const candidates = async () => (await recruiter.get(path)).body.candidates
+  expect((await seeker.get('/api/users/me/visibility')).body).toEqual({ open: false })
+  expect(await candidates()).toEqual([])
+
+  expect((await seeker.put('/api/users/me/visibility').send({ open: 'yes' })).status).toBe(422)
+  expect((await seeker.put('/api/users/me/visibility').send({ open: true })).body).toEqual({ open: true })
+  const { text, body } = await recruiter.get(path)
+  expect(text).not.toMatch(/asha|github|quiz app|evidence|DDU/i)
+  const [{ code, ...candidate }] = body.candidates
+  expect(candidate).toMatchObject({ score: 60, invitation: null })
+  expect(Object.keys(candidate).sort()).toEqual(['details', 'invitation', 'score'])
+  expect(code).toMatch(/^[0-9a-f]{16}$/)
+
+  // The code is different on another job, and useless to another recruiter.
+  const other = await addPost()
+  expect((await recruiter.get(`/api/postings/${other.id}/candidates`)).body.candidates[0].code).not.toBe(code)
+  expect((await recruiter.post(`/api/postings/${other.id}/candidates/${code}/invite`).send({})).status).toBe(404)
+  const spy = await logIn('spy@other.example', 'recruiter')
+  expect((await spy.get(path)).status).toBe(404)
+  expect((await spy.post(`${path}/${code}/invite`).send({})).status).toBe(404)
+
+  const invited = await recruiter.post(`${path}/${code}/invite`).send({ message: 'We like your React skills.' })
+  expect([invited.status, invited.body]).toEqual([201, { invitation: 'sent' }])
+  expect((await recruiter.post(`${path}/${code}/invite`).send({})).status).toBe(409)
+  expect((await candidates())[0].invitation).toBe('sent')
+  expect((await seeker.get('/api/notifications')).body.items[0]).toMatchObject({ kind: 'invite', link: 'applications' })
+  const [invitation] = (await seeker.get('/api/invitations')).body
+  expect(invitation).toMatchObject({ message: 'We like your React skills.', job: { id: post.id, company: { name: 'Acme Software' } } })
+
+  expect((await spy.get('/api/invitations')).status).toBe(403)
+  const stranger = await logIn('stranger@example.com', 'seeker')
+  expect((await stranger.post(`/api/invitations/${invitation.id}/decline`)).status).toBe(404)
+  await seeker.post(`/api/invitations/${invitation.id}/decline`)
+  expect((await seeker.get('/api/invitations')).body).toEqual([])
+  expect((await candidates())[0].invitation).toBe('declined')
+  expect((await recruiter.post(`${path}/${code}/invite`).send({})).status).toBe(409)
+
+  // After applying they are an applicant, and no longer a candidate.
+  const { body: application } = await apply(post.id, resumeId)
+  expect((await recruiter.get(`/api/applicants/${application.id}`)).body.invited).toBe(true)
+  expect(await candidates()).toEqual([])
+  // Turning it off hides them everywhere.
+  await seeker.put('/api/users/me/visibility').send({ open: false })
+  expect((await recruiter.get(`/api/postings/${other.id}/candidates`)).body.candidates).toEqual([])
+})
+
+test('chat opens after shortlisting and closes after a rejection', async () => {
+  const { id } = await applied()
+  const theirs = `/api/applicants/${id}/messages`
+  const mine = `/api/applications/${id}/messages`
+  expect((await recruiter.post(theirs).send({ text: 'Hi' })).status).toBe(409)
+  expect((await seeker.post(mine).send({ text: 'Hi' })).status).toBe(409)
+  expect((await seeker.get('/api/applications')).body[0].chat).toBe(false)
+
+  await setStage(id, 'shortlisted')
+  expect((await recruiter.post(theirs).send({ text: ' ' })).status).toBe(422)
+  expect((await recruiter.post(theirs).send({ text: 'Can you join on Monday?' })).body).toMatchObject({ mine: true, text: 'Can you join on Monday?' })
+  await recruiter.post(theirs).send({ text: 'At 10 am.' })
+  // Two messages, one notification.
+  expect((await seeker.get('/api/notifications')).body.items.filter(({ kind }) => kind === 'message')).toHaveLength(1)
+  expect((await seeker.get('/api/applications')).body[0]).toMatchObject({ unread: 2, chat: true })
+  expect((await seeker.get(mine)).body).toMatchObject({ open: true, messages: [{ mine: false }, { mine: false, text: 'At 10 am.' }] })
+  expect((await seeker.get('/api/applications')).body[0].unread).toBe(0)
+
+  await seeker.post(mine).send({ text: 'Yes, call 98765 43210.' })
+  expect((await recruiter.get(`/api/applicants/${id}`)).body.unread).toBe(1)
+  expect((await recruiter.get('/api/notifications')).body.items[0]).toMatchObject({ kind: 'message', link: `applicants/${id}` })
+  for (const [agent, path] of [[await logIn('spy@other.example', 'recruiter'), theirs], [await logIn('stranger@example.com', 'seeker'), mine]]) {
+    expect((await agent.get(path)).status).toBe(404)
+    expect((await agent.post(path).send({ text: 'Hi' })).status).toBe(404)
+  }
+
+  await setStage(id, 'rejected')
+  expect((await recruiter.get(theirs)).body).toEqual({ open: false, messages: [] })
+  expect((await seeker.get(mine)).body).toMatchObject({ open: false, messages: expect.any(Array) })
+  expect((await seeker.get('/api/applications')).body[0].chat).toBe(true)
+  expect((await seeker.post(mine).send({ text: 'Why?' })).status).toBe(409)
+})

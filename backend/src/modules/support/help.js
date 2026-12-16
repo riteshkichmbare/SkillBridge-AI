@@ -32,18 +32,25 @@ RESUME BUILDER (the "Build a resume" button on the Resumes page)
 JOBS (Jobs page, for job seekers)
 - One list with jobs that companies post on SkillSetu and remote jobs from Himalayas. Search by role, skill or company, add a city, and choose which to show. The LinkedIn and Naukri buttons open the same search on those websites.
 - A job from Himalayas: "Apply on Himalayas" opens their website.
-- A job on SkillSetu shows a match score once a resume is confirmed. "Apply" opens it at the form. Its page shows the match and the form to apply: choose a resume, enter a name, and tick the box to agree. Each job can be applied to once.
-- The company sees the name, score, skills, education, experience, projects, Verified badges and message. The email, phone number and resume file are shown only after it shortlists the person. Practice test scores are never shown.
+- A job on SkillSetu shows a match score once a resume is confirmed. "Apply" opens it at the form. Its page shows the match and the form to apply: choose a resume, enter a name, answer the company's questions if there are any, and tick the box to agree. Each job can be applied to once.
+- The company sees the name, score, skills, education, experience, projects, Verified badges and message. The email, phone number and resume file are shown only after it shortlists the person. Answers to its questions and the result of that job's own skill test are shown too. Practice test scores are never shown.
 - "My applications" shows the stage: Applied, Shortlisted, Interview, Selected or Not selected. The bell tells about each change. "Withdraw" deletes the application.
+- Some jobs have a skill test. After applying, choose "Take the test" in My applications: 10 questions, 15 minutes, one try. The company sees the result and how often the page was left. The right answers are not shown.
+- For an interview, choose "I will be there" or "Ask for another time". After a "Not selected", the page shows the reason if the company gave one, and "Plan what to learn" opens a job match to build a roadmap from.
+- "Chat" opens once the company shortlists the person, and closes if it rejects them.
+- "Let companies find me" (in Settings) is off at first. When it is on, recruiters see how the person's skills fit their job, without a name or contact details, and can invite them. The company learns who it is only if the person applies.
 - "Not verified" means the SkillSetu team has not checked the company. Never pay for a job. "Report this job" on the job's page sends an email to the team.
 
 FOR RECRUITERS
-- After signing up with "I'm hiring", fill in the company details once. They can be changed on the Company page.
-- "Post a job": write the description, choose "Find skills in the description", mark each skill as must have or nice to have, then add place, pay, openings and the last date.
-- "My jobs" lists the jobs. A job can be edited, paused, closed or opened again. It can be deleted only if nobody applied.
-- Open a job to see its applicants, best match first. Filter by stage, skill, score or Verified skill. Tick 2 or 3 people to compare them.
+- After signing up with "I'm hiring", fill in the company details once. To change them, open the profile menu (the round picture at the top right) and choose "Company details".
+- "Post a job": write the description, choose "Find skills in the description", or add skills from the list, mark each one as must have or nice to have, then add place, pay, openings and the last date. Up to five questions and a skill test for applicants are optional.
+- "My jobs" lists the jobs. A job can be edited, copied, paused, closed or opened again. It can be deleted only if nobody applied.
+- Open a job to see its applicants, best match first. Filter by stage, skill, score or Verified skill. Tick 2 or 3 people to compare them. "Download for Excel" saves the list, with contact details only for shortlisted people.
 - The score compares skills only: must-haves count double, and a skill that is only listed counts half. Nobody is rejected automatically.
-- "Shortlist" opens the applicant's email, phone number and resume file. Then set an interview, and select or reject. The applicant gets a message at each step.
+- "Shortlist" opens the applicant's email, phone number and resume file. Then set an interview, and select or reject. A rejection needs a reason, which the applicant sees. Each step has a ready message that can be changed and kept for next time. "Chat" writes to a shortlisted applicant.
+- An applicant confirms the interview or asks for another time. The bell tells about it.
+- "Suggested candidates" on a job shows people who fit and have not applied, without names. "Invite" asks them to apply, once for each person.
+- The Dashboard shows charts: how far applicants get, applicants for each job, and the skills they lack most.
 - Notes about an applicant are private.
 
 JOB MATCH (part of the Jobs page)
@@ -65,7 +72,7 @@ PUBLIC PROFILE
 - On Your profile, the user can turn on a public page with its own link and choose what it shows. It is off at first. Email, phone and resumes are never shown.
 
 NOTIFICATIONS
-- The bell at the top shows application updates, new jobs for the target role, study reminders and test results. Recruiters see new applicants there. Emails for them are turned on or off in Settings.
+- The bell at the top shows application updates, new jobs for the target role, study reminders and test results. Recruiters see new applicants, replies and chat messages there. Emails for them are turned on or off in Settings.
 
 PRIVACY
 - Email addresses, phone numbers, links and the name on the first line are removed from a resume before the AI reads it. This is a best effort. The Privacy Policy is in the footer.

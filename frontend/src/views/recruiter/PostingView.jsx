@@ -1,15 +1,18 @@
+import { useState } from 'react';
 import { useApplicantsController } from '../../controllers/useApplicantsController';
 import { hiringModel, STAGES } from '../../models/hiringModel';
 import { MAX_COMPARE } from '../../models/recruiterModel';
-import { JobFacts, StageChip } from '../components/Hiring';
+import { Answer, JobFacts, ReplyTag, StageChip, TestTag } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { VerifiedTag } from '../components/SkillBadges';
 import { Empty, Err, Progress, tone } from '../components/ui';
+import Candidates from './Candidates';
 import { PostStatus } from './PostingsView';
 
 /* One job and the people who applied to it */
 export default function PostingView({ id, go }) {
   const c = useApplicantsController(id);
+  const [tab, setTab] = useState('applicants');
   const { post, filters, setFilter } = c;
   const back = <button className="link back-link" onClick={() => go('postings')}>← My jobs</button>;
   if (!post) return <>{back}<h1>Job</h1><Err m={c.err} /><Progress on={c.busy} /></>;
@@ -26,11 +29,16 @@ export default function PostingView({ id, go }) {
       </header>
       <Err m={c.err} />
       <Progress on={c.busy} />
+      <nav className="sub-tabs" aria-label="People for this job">
+        <button aria-current={tab === 'applicants' ? 'page' : undefined} onClick={() => setTab('applicants')}>Applicants ({post.applicants.length})</button>
+        <button aria-current={tab === 'candidates' ? 'page' : undefined} onClick={() => setTab('candidates')}>Suggested candidates</button>
+      </nav>
 
-      {!post.applicants.length ? (
+      {tab === 'candidates' ? <Candidates post={post} /> : !post.applicants.length ? (
         <div className="card">
           <Empty icon="users" title="No applicants yet">
             <p className="mute">{post.accepting ? 'Job seekers can see this job now. You get a notification when someone applies.' : 'Nobody can apply to this job at the moment.'}</p>
+            {post.accepting && <button className="btn ghost" onClick={() => setTab('candidates')}>See suggested candidates</button>}
           </Empty>
         </div>
       ) : c.comparing ? <Compare c={c} go={go} /> : (
@@ -52,22 +60,26 @@ export default function PostingView({ id, go }) {
             <select aria-label="Sort by" value={filters.sort} onChange={e => setFilter('sort', e.target.value)}>
               <option value="score">Best match first</option>
               <option value="newest">Newest first</option>
+              {post.has_test && <option value="test">Best test result first</option>}
             </select>
             <label className="inline"><input type="checkbox" checked={filters.verified} onChange={e => setFilter('verified', e.target.checked)} />Verified skill</label>
           </div>
           <div className="list-head">
             <p className="mute" role="status">{c.shown.length} of {post.applicants.length} {post.applicants.length === 1 ? 'applicant' : 'applicants'}</p>
-            {post.applicants.length > 1 && (
-              <button className="btn ghost small-btn" disabled={c.picked.length < 2} onClick={() => c.setComparing(true)}>
-                {c.picked.length < 2 ? `Tick 2 or ${MAX_COMPARE} to compare` : `Compare ${c.picked.length} applicants`}
-              </button>
-            )}
+            <div className="row">
+              {!!c.shown.length && <button className="btn ghost small-btn" onClick={c.download}><Icon name="download" size={18} />Download for Excel</button>}
+              {post.applicants.length > 1 && (
+                <button className="btn ghost small-btn" disabled={c.picked.length < 2} onClick={() => c.setComparing(true)}>
+                  {c.picked.length < 2 ? `Tick 2 or ${MAX_COMPARE} to compare` : `Compare ${c.picked.length} applicants`}
+                </button>
+              )}
+            </div>
           </div>
           {!c.shown.length && <div className="card"><Empty icon="search"><p>No applicants fit these filters.</p><button className="btn ghost" onClick={c.clear}>Clear the filters</button></Empty></div>}
           <ul className="openings">
             {c.shown.map(a => <Applicant key={a.id} a={a} c={c} go={go} />)}
           </ul>
-          <p className="mute small">The score compares skills only and sorts the list. It is a guide: read the application before you decide. Nobody is rejected automatically.</p>
+          <p className="mute small">The score compares skills only and sorts the list. It is a guide: read the application before you decide. Nobody is rejected automatically. The Excel file holds the list as you see it, with contact details only for people you shortlisted. Keep it safe.</p>
         </>
       )}
     </>
@@ -80,6 +92,7 @@ function Applicant({ a, c, go }) {
   const has = names(a.details, d => d.value > 0);
   const lacks = names(a.details, d => !d.value);
   const picked = c.picked.includes(a.id);
+  const unlike = a.answers.filter(x => x.fits === false).length;
   return (
     <li className="opening applicant">
       <input type="checkbox" aria-label={`Compare ${a.name}`} checked={picked} disabled={!picked && c.full} onChange={() => c.toggle(a)} />
@@ -89,6 +102,13 @@ function Applicant({ a, c, go }) {
         {has && <p><span className="mute">Has</span> {has}</p>}
         {lacks && <p><span className="mute">Missing</span> {lacks}</p>}
         {!!a.badges.length && <p className="badge-line">{a.badges.slice(0, 4).map(b => <span key={b.skill}>{b.skill} <VerifiedTag percent={b.percent} /></span>)}</p>}
+        <p className="tags">
+          {a.unread > 0 && <span className="tag st good">{a.unread} new {a.unread === 1 ? 'message' : 'messages'}</span>}
+          {a.stage === 'interview' && a.interview_reply && <ReplyTag reply={a.interview_reply} />}
+          <TestTag test={a.test} />
+          {unlike > 0 && <span className="tag st warn">{unlike} {unlike === 1 ? 'answer' : 'answers'} to check</span>}
+          {a.invited && <span className="tag">You invited them</span>}
+        </p>
         <p className="mute small">Applied on {hiringModel.date(a.applied)}</p>
       </div>
       <div className="opening-side">
@@ -97,6 +117,12 @@ function Applicant({ a, c, go }) {
       </div>
     </li>
   );
+}
+
+/** Someone who applied before the question was added has no answer. */
+function answerOf(a, question) {
+  const found = a.answers.find(x => x.question === question);
+  return found ? <Answer {...found} /> : <span className="mute">Not asked</span>;
 }
 
 /** Two or three applicants side by side. */
@@ -117,6 +143,10 @@ function Compare({ c, go }) {
           <tbody>
             <tr><th scope="row">Match</th>{people.map(a => <td key={a.id}><span className={`score-big ${tone(a.score)}`}>{a.score}%</span></td>)}</tr>
             <tr><th scope="row">Stage</th>{people.map(a => <td key={a.id}><StageChip stage={a.stage} /></td>)}</tr>
+            {c.post.has_test && <tr><th scope="row">Skill test</th>{people.map(a => <td key={a.id}>{a.test ? `${a.test.percent}%` : <span className="mute">Not taken</span>}</td>)}</tr>}
+            {c.post.questions.map(q => (
+              <tr key={q.text}><th scope="row">{q.text}</th>{people.map(a => <td key={a.id}>{answerOf(a, q.text)}</td>)}</tr>
+            ))}
             {c.post.skills.map(({ name, importance }) => (
               <tr key={name}>
                 <th scope="row">{name}<small>{importance === 'required' ? 'must have' : 'nice to have'}</small></th>

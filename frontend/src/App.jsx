@@ -10,6 +10,7 @@ import DashboardView from './views/pages/DashboardView';
 import HomeView from './views/pages/HomeView';
 import ImproverView from './views/pages/ImproverView';
 import InterviewView from './views/pages/InterviewView';
+import JobTestView from './views/pages/JobTestView';
 import LegalView from './views/pages/LegalView';
 import MatchView from './views/pages/MatchView';
 import OpeningView from './views/pages/OpeningView';
@@ -51,6 +52,7 @@ export default function App({ splashMs = 1500 }) {
       {page === 'resumes' && <ResumesView go={go} />}
       {page === 'openings' && (openId ? <OpeningView key={openId} id={openId} user={user} go={go} /> : <OpeningsView go={go} prefs={user.preferences} />)}
       {page === 'applications' && <ApplicationsView go={go} />}
+      {page === 'jobtest' && <JobTestView key={openId} id={openId} go={go} />}
       {page === 'match' && <MatchView key={openId || 'new'} go={go} openId={openId} setMatch={setMatch} prefs={user.preferences} />}
       {page === 'roadmap' && <RoadmapView match={match} go={go} prefs={user.preferences} />}
       {page === 'interview' && <InterviewView match={match} go={go} />}

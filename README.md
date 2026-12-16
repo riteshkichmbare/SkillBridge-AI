@@ -11,7 +11,8 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Resume builder:** write a resume step by step with a live preview, 9 templates and a PDF download.
 - **Resume improver:** an ATS-style check, better wording, a tailored resume and a cover letter for one job.
 - **Jobs:** jobs from recruiters and remote jobs open to India in one list. Match any job, or a pasted one, with a resume, and see a score that can be checked line by line.
-- **Recruiter portal:** post jobs, see applicants sorted by match, shortlist them and set interviews.
+- **Recruiter portal:** post jobs with questions and a skill test, see applicants sorted by match, invite suggested
+  candidates, shortlist, chat, set interviews, and download the list for Excel. Charts show where applicants get to.
 - **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
 - **Practice tests:** 10-question tests on a job's skills, with every result saved.
 - **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
@@ -145,6 +146,14 @@ The first run takes longer because it downloads MySQL.
   Keep every new endpoint on `applicantToJson`, which does this.
 - A new company shows "Not verified". There is no admin page yet, so after checking a company, set `verified` to 1 in
   the `companies` table (for example with `npx prisma studio`). Changing the company's name or website turns it off again.
+- **Suggested candidates** (`hiring/candidates.js`) are only job seekers who turned on "Let companies find me". The
+  recruiter gets a code, the score and the skills of the job, never a name, an id or text from the resume. The code is
+  different for every job. Applying is the only way to become known.
+- **Skill test of a job** (`hiring/tests.js`): one row in `job_tests` for each person and job, so applying again gives no
+  second try. The server keeps the time and never sends the correct options.
+- **Chat** (`hiring/messages.js`) is open in the same stages as the contact details. The page asks for new messages every
+  10 seconds while it is open.
+- The reasons for a rejection are in `REJECT_REASONS`, in both `hiring/schemas.js` and `frontend/src/models/hiringModel.js`.
 - To see it with sample data, set `VITE_USE_MOCK=true` and log in with an email that starts with `hr`.
 
 ## Roadmaps

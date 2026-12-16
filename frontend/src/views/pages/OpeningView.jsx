@@ -1,9 +1,10 @@
+import { useId } from 'react';
 import { useOpeningController } from '../../controllers/useOpeningsController';
 import { hiringModel } from '../../models/hiringModel';
 import { CompanyCheck, CompanyLogo, JobFacts, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { Empty, Err, Field, Meter, Progress, SelectField, TextField, tone, VERDICTS } from '../components/ui';
-import { CompanyContact, InterviewNote } from './ApplicationsView';
+import { CompanyContact, InterviewNote, TestStep } from './ApplicationsView';
 import { CONTACT_URL } from './LegalView';
 
 /* One job on SkillSetu: the company, your match, and applying */
@@ -42,6 +43,7 @@ export default function OpeningView({ id, user, go }) {
           <h2 className="card-title"><Icon name="check" />You applied on {hiringModel.date(application.applied)}</h2>
           <StageTracker stage={application.stage} />
           <InterviewNote application={application} />
+          <TestStep application={application} go={go} />
           <CompanyContact contact={application.contact} />
           <button className="btn ghost small-btn" onClick={() => go('applications')}>See my applications</button>
         </section>
@@ -97,6 +99,7 @@ export default function OpeningView({ id, user, go }) {
 function ApplyForm({ c }) {
   const { job, form, setField } = c;
   const set = name => e => setField(name, e.target.value);
+  const answer = i => ({ value: form.answers[i] || '', disabled: c.busy, onChange: value => c.setAnswer(i, value) });
   return (
     <form id="apply" className="card" onSubmit={e => { e.preventDefault(); c.apply(); }}>
       <h2 className="card-title"><Icon name="send" />Apply for this job</h2>
@@ -109,10 +112,20 @@ function ApplyForm({ c }) {
         <div className="pf-full"><TextField label="Message to the company (optional)" rows={3} maxLength={1000} value={form.message} onChange={set('message')} placeholder="Why this job, and when you can start." /></div>
       </div>
 
+      {!!job.questions.length && (
+        <div className="ask">
+          <h3>{job.company.name} asks</h3>
+          {job.questions.map((q, i) => (q.type === 'yesno'
+            ? <YesNo key={i} label={q.text} {...answer(i)} />
+            : <TextField key={i} label={q.text} rows={2} required maxLength={500} {...answer(i)} onChange={e => c.setAnswer(i, e.target.value)} />))}
+        </div>
+      )}
+      {job.has_test && <p className="note-soft"><Icon name="trophy" size={18} /><span><b>This job has a skill test.</b> After you apply, you answer 10 questions in 15 minutes, with one try. You can take it later from My applications.</span></p>}
+
       <div className="share">
         <div>
           <h3><Icon name="users" size={18} />{job.company.name} sees now</h3>
-          <p>Your name, match score, skills, education, experience, projects, Verified badges and message. Emails, phone numbers and links in them are hidden.</p>
+          <p>Your name, match score, skills, education, experience, projects, Verified badges, message and answers{job.has_test && ', and the result of this job’s skill test'}. Emails, phone numbers and links in them are hidden.</p>
         </div>
         <div>
           <h3><Icon name="mail" size={18} />Only if they shortlist you</h3>
@@ -133,5 +146,17 @@ function ApplyForm({ c }) {
         <button className="btn big" disabled={c.busy}>Apply with a {job.match.score}% match</button>
       </div>
     </form>
+  );
+}
+
+function YesNo({ label, value, disabled, onChange }) {
+  const name = useId();
+  return (
+    <fieldset className="yesno">
+      <legend>{label}</legend>
+      {[['yes', 'Yes'], ['no', 'No']].map(([key, text]) => (
+        <label key={key}><input type="radio" name={name} required checked={value === key} disabled={disabled} onChange={() => onChange(key)} />{text}</label>
+      ))}
+    </fieldset>
   );
 }

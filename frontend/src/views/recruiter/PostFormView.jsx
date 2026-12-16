@@ -1,6 +1,8 @@
 import { usePostFormController } from '../../controllers/usePostingsController';
 import { EXPERIENCE, TYPES, WORKPLACES } from '../../models/hiringModel';
 import Icon from '../components/Icon';
+import QuestionsEditor from './QuestionsEditor';
+import SkillPicker from './SkillPicker';
 import { DateField, Err, Field, PageHeader, Progress, SelectField, TextField } from '../components/ui';
 
 /* Post a job, or edit one */
@@ -16,6 +18,7 @@ export default function PostFormView({ id, go }) {
   return (
     <form onSubmit={e => { e.preventDefault(); c.save(); }}>
       {header}
+      {c.copied && <p className="note-soft"><Icon name="check" size={18} /><span>This is a copy with a new last date. Change what is different, then post it.</span></p>}
       <div className="card">
         <h2 className="card-title"><Icon name="briefcase" />The job</h2>
         <div className="pf-fields">
@@ -33,17 +36,7 @@ export default function PostFormView({ id, go }) {
         <button type="button" className="btn ghost" disabled={c.busy || form.description.trim().length < 80} onClick={c.findSkills}><Icon name="spark" size={18} />Find skills in the description</button>
         {form.description.trim().length < 80 && <p className="mute small">Write the description first: a few sentences are enough.</p>}
         <p role="status" className="found">{c.found}</p>
-        {form.skills.map((s, i) => (
-          <div className="row skill-row" key={i}>
-            <input className="grow" aria-label={`Skill ${i + 1}`} required maxLength={100} value={s.name} onChange={e => c.changeSkill(i, { name: e.target.value })} />
-            <select aria-label={`How important is skill ${i + 1}`} value={s.importance} onChange={e => c.changeSkill(i, { importance: e.target.value })}>
-              <option value="required">Must have</option>
-              <option value="preferred">Nice to have</option>
-            </select>
-            <button type="button" className="icon-btn" aria-label={`Remove ${s.name || `skill ${i + 1}`}`} title="Remove" onClick={() => c.removeSkill(i)}><Icon name="trash" size={18} /></button>
-          </div>
-        ))}
-        <button type="button" className="btn ghost small-btn" onClick={c.addSkill}><Icon name="plus" size={18} />Add a skill</button>
+        <SkillPicker c={c} />
       </div>
 
       <div className="card">
@@ -68,6 +61,20 @@ export default function PostFormView({ id, go }) {
           <div><Field label="Number of openings" type="number" min="1" max="1000" step="1" required {...field('openings')} /></div>
           <div><DateField label="Last date to apply" required {...field('last_date')} /></div>
         </div>
+      </div>
+
+      <div className="card">
+        <h2 className="card-title"><Icon name="chat" />Questions and test <span className="tag">Optional</span></h2>
+        <p className="mute">Ask up to five things that a resume does not say. Applicants answer them when they apply.</p>
+        <QuestionsEditor questions={form.questions} onChange={list => c.setField('questions', list)} />
+        <label className="pub-switch test-switch">
+          <input type="checkbox" role="switch" checked={form.has_test} onChange={e => c.setField('has_test', e.target.checked)} />
+          <span className="switch" aria-hidden="true"><i /></span>
+          <span>
+            <b>Ask applicants to take a skill test</b>
+            <small>Ten questions on the must-have skills, 15 minutes, one try. They take it after applying, and you see the result and how often they left the page.</small>
+          </span>
+        </label>
       </div>
 
       <Err m={c.err} />

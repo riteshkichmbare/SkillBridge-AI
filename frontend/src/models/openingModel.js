@@ -45,12 +45,21 @@ export const openingModel = {
   startName: ({ name, email }) => (!name || name.includes('@') || name === email?.split('@')[0] ? '' : name),
   startPhone: async () => (await api.getProfile()).details?.phone || '',
 
-  apply(id, { resumeId, name, phone, message, agree }) {
+  apply(id, { resumeId, name, phone, message, agree, answers }) {
+    if (answers.some(a => !a?.trim())) throw new Error("Answer all of the company's questions.");
     if (!name.trim()) throw new Error('Enter your full name.');
     if (!agree) throw new Error('Tick the box to agree to share these details.');
-    return api.applyTo(id, { resume_id: Number(resumeId), name, phone, message, agree });
+    return api.applyTo(id, { resume_id: Number(resumeId), name, phone, message, agree, answers });
   },
 
   applications: () => api.listApplications(),
   withdraw: id => api.withdraw(id),
+  /** `reply` is accept, or change with the times that suit them. */
+  replyInterview: (id, reply, note = '') => api.replyInterview(id, { reply, note }),
+
+  invitations: () => api.listInvitations(),
+  decline: id => api.declineInvitation(id),
+  /** May companies find this job seeker, without a name? */
+  visible: async () => (await api.getVisibility()).open,
+  setVisible: async open => (await api.setVisibility(open)).open,
 };

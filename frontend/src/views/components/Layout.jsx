@@ -7,6 +7,7 @@ import NotificationBell from './NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import SiteFooter from './SiteFooter';
 import SupportChat from './SupportChat';
+import RecruiterFooter from '../recruiter/RecruiterFooter';
 import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import Toaster from './Toaster';
@@ -23,10 +24,9 @@ const RECRUITER_NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['postings', 'My jobs', 'briefcase'],
   ['postjob', 'Post a job', 'plus'],
-  ['company', 'Company', 'building'],
 ];
 // Pages without their own place in the menu light up the section they belong to.
-const PARENT = { applications: 'openings', match: 'openings', applicants: 'postings' };
+const PARENT = { applications: 'openings', jobtest: 'openings', match: 'openings', applicants: 'postings' };
 
 /* The top bar of a logged-in user: the app's name, the sections, quick jump and the profile menu. */
 export default function Layout({ page, openId = null, go, onLogout, user, children }) {
@@ -75,7 +75,9 @@ export default function Layout({ page, openId = null, go, onLogout, user, childr
   // Quick jump lists the pages only. Profile, Settings and Log out are in the profile menu.
   const commands = [
     ...nav.map(([key, label, icon]) => ({ label: `Go to ${label}`, icon, hint: page === key ? 'You are here' : '', run: () => goTo(key) })),
-    ...(recruiter ? [] : [
+    ...(recruiter ? [
+    { label: 'Go to Company details', icon: 'building', hint: page === 'company' ? 'You are here' : '', run: () => goTo('company') },
+    ] : [
     { label: 'Match a job you found', icon: 'target', hint: page === 'match' ? 'You are here' : '', run: () => goTo('match') },
     { label: 'Go to My applications', icon: 'briefcase', hint: page === 'applications' ? 'You are here' : '', run: () => goTo('applications') },
     { label: 'Go to Resume builder', icon: 'resume', hint: page === 'builder' ? 'You are here' : '', run: () => goTo('builder') },
@@ -127,7 +129,7 @@ export default function Layout({ page, openId = null, go, onLogout, user, childr
           {children}
         </ErrorBoundary>
       </main>
-      <SiteFooter user recruiter={recruiter} open={goTo} onSearch={search} onLegal={goTo} />
+      {recruiter ? <RecruiterFooter open={goTo} /> : <SiteFooter user open={goTo} onSearch={search} onLegal={goTo} />}
       <SupportChat recruiter={recruiter} />
       <CommandBar open={jump} setOpen={setJump} commands={commands} />
       <Toaster />

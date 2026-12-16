@@ -25,7 +25,16 @@ export function usePostingsController() {
 
 // Posting a job, or editing one when `id` is given.
 export function usePostFormController({ id, go }) {
-  const { data: form, setData: setForm, busy, err, run } = useLoad(async () => recruiterModel.postForm(id ? await recruiterModel.posting(id) : null));
+  // "Copy" in My jobs starts a new job from an old one.
+  const [copyId] = useState(() => (id ? null : recruiterModel.takeCopy()));
+  const [options, setOptions] = useState([]);
+  const { data: form, setData: setForm, busy, err, run } = useLoad(async () => {
+    recruiterModel.skillOptions().then(setOptions);
+    if (copyId) return recruiterModel.copyForm(await recruiterModel.posting(copyId));
+    return recruiterModel.postForm(id ? await recruiterModel.posting(id) : null);
+  });
+  // The skill that is being typed.
+  const [typed, setTyped] = useState('');
   // What the AI did, or what it could not find.
   const [found, setFound] = useState('');
 
@@ -41,15 +50,18 @@ export function usePostFormController({ id, go }) {
     setFound(added.length ? `The AI added ${added.length} ${added.length === 1 ? 'skill' : 'skills'}. Check them before you post.` : 'The AI found no other skills in the description.');
   });
 
+  const addSkill = name => { setSkills(list => recruiterModel.withSkill(list, name, options)); setTyped(''); };
+
   const save = () => run(async () => {
-    const post = await recruiterModel.savePost(id, form);
+    // A skill that was typed but not added yet counts too.
+    const post = await recruiterModel.savePost(id, { ...form, skills: recruiterModel.withSkill(form.skills, typed, options) });
     toast(id ? 'Job saved.' : `“${post.title}” is open for applications.`);
     go('postings', post.id);
   });
 
   return {
-    form, setField, found, findSkills, save, busy, err,
-    addSkill: () => setSkills(list => [...list, { name: '', importance: 'required' }]),
+    form, setField, found, findSkills, save, busy, err, copied: Boolean(copyId),
+    typed, setTyped, addSkill, suggestions: form ? recruiterModel.suggest(options, typed, form.skills) : [],
     changeSkill: (at, change) => setSkills(list => list.map((s, i) => (i === at ? { ...s, ...change } : s))),
     removeSkill: at => setSkills(list => list.filter((_, i) => i !== at)),
   };

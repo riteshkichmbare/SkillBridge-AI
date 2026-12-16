@@ -8,9 +8,23 @@ import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser } from '../../core/requests.js'
 import { parseJob } from '../matching/extract.js'
-import { toJobSkills } from '../matching/service.js'
+import { listSkills, toJobSkills } from '../matching/service.js'
 import { notify } from '../notifications/service.js'
-import { CompanyBody, DescriptionBody, NoteBody, PostBody, STAGES, StageBody, StatusBody, today } from './schemas.js'
+import { skillKey, skillOptions } from '../skills/standard.js'
+import { hiringCharts } from './charts.js'
+import {
+  CompanyBody,
+  DescriptionBody,
+  furthest,
+  NoteBody,
+  PostBody,
+  REJECT_REASONS,
+  STAGES,
+  StageBody,
+  StatusBody,
+  TemplateBody,
+  today,
+} from './schemas.js'
 import {
   acceptsApplications,
   applicantDetails,
@@ -21,7 +35,7 @@ import {
   findOwnApplicant,
   findOwnPost,
   openWhere,
-  postToJson,
+  ownPostToJson,
   scoreFor,
   withCompany,
 } from './service.js'
@@ -35,6 +49,7 @@ const ownCompanyToJson = (company, name) =>
     contact_title: company.contactTitle,
     contact_email: company.contactEmail,
     contact_phone: company.contactPhone,
+    templates: company.templates ?? {},
   }
 
 /** The columns of a job post, from the checked form. */
@@ -52,6 +67,8 @@ const postData = (body) => ({
   lastDate: new Date(body.last_date),
   education: body.education,
   experience: body.experience,
+  questions: body.questions,
+  hasTest: body.has_test,
 })
 
 function checkLastDate({ last_date }) {
@@ -85,6 +102,13 @@ async function scoreAgain(post) {
   }
 }
 
+/** Jobs posted while "HTML/CSS" was still one skill have applicants with old scores. */
+function hasOldScores(post, applications) {
+  const list = (names) => names.map(skillKey).sort().join()
+  const now = list(listSkills(post).map(({ name }) => name))
+  return applications.some(({ skillDetails }) => list(skillDetails.map(({ skill }) => skill)) !== now)
+}
+
 const skillList = (skills) =>
   skills
     .map(({ skillId, required }) => `${skillId}:${required}`)
@@ -102,7 +126,12 @@ const STAGE_MESSAGES = {
   shortlisted: (job) => ['You are shortlisted', `${job}. The company can now see your email, phone number and resume, and may contact you.`],
   interview: (job, { interviewAt }) => ['You have an interview', `${job}, on ${indianTime(interviewAt)} (India time). Open it to see the details.`],
   selected: (job) => ['You are selected', `${job}. Congratulations! The company will contact you about the next steps.`],
-  rejected: (job) => ['An update on your application', `${job}. The company did not choose you this time. A roadmap can help with the skills this job asked for.`],
+  rejected: (job, { rejectReason }) => [
+    'An update on your application',
+    [`${job}. The company did not choose you this time.`, REJECT_REASONS[rejectReason], 'Open it to see what you can learn next.']
+      .filter(Boolean)
+      .join(' '),
+  ],
 }
 
 /** Tells the job seeker about a new stage. The stage is already saved, so a failure only goes in the terminal. */
@@ -123,6 +152,7 @@ const applicantPage = (application) => ({
   ...applicantToJson(application),
   job: application.post.title,
   required_education: application.post.education,
+  has_test: application.post.hasTest,
 })
 
 export function recruiterRouter() {
@@ -151,10 +181,23 @@ export function recruiterRouter() {
     res.json({ company: ownCompanyToJson(company, contact_name) })
   })
 
+  // The recruiter's own text for a kind of message. Empty text goes back to the standard one.
+  router.put('/company/templates', requireRecruiter, async (req, res) => {
+    const { id, templates } = await findCompany(req.user.id)
+    const { kind, text } = validate(TemplateBody, req.body)
+    const { [kind]: _old, ...others } = templates ?? {}
+    const changed = text ? { ...others, [kind]: text } : others
+    await db.company.update({ where: { id }, data: { templates: changed } })
+    res.json({ templates: changed })
+  })
+
+  // The common skills, to choose from while posting a job.
+  router.get('/skill-options', requireRecruiter, (req, res) => res.json(skillOptions()))
+
   router.get('/recruiter/dashboard', requireRecruiter, async (req, res) => {
     const { id: companyId } = await findCompany(req.user.id)
     const mine = { post: { companyId } }
-    const [jobs, openJobs, stages, newest, interviews] = await Promise.all([
+    const [jobs, openJobs, stages, newest, interviews, charts] = await Promise.all([
       db.jobPost.count({ where: { companyId } }),
       db.jobPost.count({ where: { companyId, ...openWhere() } }),
       db.application.groupBy({ by: ['stage'], where: mine, _count: { _all: true } }),
@@ -165,14 +208,16 @@ export function recruiterRouter() {
         orderBy: { interviewAt: 'asc' },
         take: 5,
       }),
+      hiringCharts(companyId),
     ])
-    const row = ({ id, name, score, post, createdAt, interviewAt }) => ({
+    const row = ({ id, name, score, post, createdAt, interviewAt, interviewReply }) => ({
       id,
       name,
       score,
       job: post.title,
       applied: createdAt.toISOString().slice(0, 10),
       interview_at: interviewAt?.toISOString() ?? null,
+      interview_reply: interviewReply,
     })
     res.json({
       jobs,
@@ -180,6 +225,7 @@ export function recruiterRouter() {
       stages: Object.fromEntries(STAGES.map((name) => [name, stages.find(({ stage }) => stage === name)?._count._all ?? 0])),
       new_applicants: newest.map(row),
       interviews: interviews.map(row),
+      charts,
     })
   })
 
@@ -189,7 +235,7 @@ export function recruiterRouter() {
       db.jobPost.findMany({ where: { companyId }, include: withCompany, orderBy: { id: 'desc' } }),
       countStages({ post: { companyId } }),
     ])
-    res.json(posts.map((post) => ({ ...postToJson(post), applicants: count(post.id) })))
+    res.json(posts.map((post) => ({ ...ownPostToJson(post), applicants: count(post.id) })))
   })
 
   // The AI reads the skills out of the description. The recruiter corrects them before posting.
@@ -213,26 +259,32 @@ export function recruiterRouter() {
       data: { companyId: company.id, ...postData(body), skills: { create: await toJobSkills(body.skills) } },
       include: withCompany,
     })
-    res.status(201).json(postToJson(post))
+    res.status(201).json(ownPostToJson(post))
   })
 
   // The job and its applicants, the best match first. The score only sorts them: the recruiter decides.
   router.get('/postings/:postId', requireRecruiter, async (req, res) => {
     const post = await findOwnPost(req.user.id, req.params.postId)
-    const applications = await db.application.findMany({
-      where: { postId: post.id },
-      include: applicantDetails,
-      orderBy: [{ score: 'desc' }, { id: 'asc' }],
-    })
+    const load = () =>
+      db.application.findMany({
+        where: { postId: post.id },
+        include: applicantDetails,
+        orderBy: [{ score: 'desc' }, { id: 'asc' }],
+      })
+    let applications = await load()
+    if (hasOldScores(post, applications)) {
+      await scoreAgain(post)
+      applications = await load()
+    }
     res.set('Cache-Control', 'no-store')
-    res.json({ ...postToJson(post), applicants: applications.map(applicantToJson) })
+    res.json({ ...ownPostToJson(post), applicants: applications.map(applicantToJson) })
   })
 
   router.put('/postings/:postId', requireRecruiter, limitPosts, async (req, res) => {
     const old = await findOwnPost(req.user.id, req.params.postId)
     const body = validate(PostBody, req.body)
     // An old job can still be corrected without moving its last date.
-    if (body.last_date !== postToJson(old).last_date) checkLastDate(body)
+    if (body.last_date !== ownPostToJson(old).last_date) checkLastDate(body)
     const skills = await toJobSkills(body.skills)
     const post = await db.jobPost.update({
       where: { id: old.id },
@@ -240,7 +292,7 @@ export function recruiterRouter() {
       include: withCompany,
     })
     if (skillList(skills) !== skillList(old.skills)) await scoreAgain(post)
-    res.json(postToJson(post))
+    res.json(ownPostToJson(post))
   })
 
   router.patch('/postings/:postId/status', requireRecruiter, limitPosts, async (req, res) => {
@@ -249,7 +301,7 @@ export function recruiterRouter() {
     if (status === 'open' && !acceptsApplications({ ...old, status })) {
       throw new HttpError(409, 'The last date to apply has passed. Edit the job and choose a later date first.')
     }
-    res.json(postToJson(await db.jobPost.update({ where: { id: old.id }, data: { status }, include: withCompany })))
+    res.json(ownPostToJson(await db.jobPost.update({ where: { id: old.id }, data: { status }, include: withCompany })))
   })
 
   // Only a job that nobody applied to. The others are closed instead, so applicants keep their history.
@@ -268,12 +320,18 @@ export function recruiterRouter() {
 
   router.patch('/applicants/:applicantId/stage', requireRecruiter, async (req, res) => {
     const old = await findOwnApplicant(req.user.id, req.params.applicantId)
-    const { stage, interview_at, interview_info } = validate(StageBody, req.body)
+    const { stage, interview_at, interview_info, reason, message } = validate(StageBody, req.body)
     const application = await db.application.update({
       where: { id: old.id },
       data: {
         stage,
+        reached: furthest(old.reached, stage),
         ...(stage !== old.stage && { stageAt: new Date() }),
+        // They belong to this decision only.
+        rejectReason: stage === 'rejected' ? (reason ?? null) : null,
+        stageNote: ['selected', 'rejected'].includes(stage) ? message : null,
+        // A new interview time needs a new reply.
+        ...(['applied', 'shortlisted', 'interview'].includes(stage) && { interviewReply: null, interviewReplyNote: null }),
         ...(stage === 'interview' && { interviewAt: new Date(interview_at), interviewInfo: interview_info }),
         // Going back to an earlier stage clears the interview.
         ...(['applied', 'shortlisted'].includes(stage) && { interviewAt: null, interviewInfo: null }),

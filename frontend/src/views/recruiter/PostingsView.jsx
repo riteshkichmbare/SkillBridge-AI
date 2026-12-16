@@ -1,4 +1,5 @@
 import { usePostingsController } from '../../controllers/usePostingsController';
+import { recruiterModel } from '../../models/recruiterModel';
 import { JobFacts } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { Empty, Err, PageHeader, Progress } from '../components/ui';
@@ -46,6 +47,7 @@ export default function PostingsView({ go }) {
             <div className="row">
               <button className="btn small-btn" onClick={() => go('postings', post.id)}>See applicants{named}</button>
               <button className="btn ghost small-btn" onClick={() => go('postjob', post.id)}>Edit{named}</button>
+              <button className="btn ghost small-btn" onClick={() => { recruiterModel.startCopy(post.id); go('postjob'); }}>Copy{named}</button>
               {post.status === 'open'
                 ? <button className="btn ghost small-btn" disabled={busy} onClick={() => setStatus(post, 'paused')}>Pause{named}</button>
                 : <button className="btn ghost small-btn" disabled={busy} onClick={() => setStatus(post, 'open')}>Open again{named}</button>}

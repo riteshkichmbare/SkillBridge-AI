@@ -10,7 +10,15 @@ export const realApi = {
   findPostingSkills: text => http('POST', '/postings/skills', { text }),
   getApplicant: id => http('GET', `/applicants/${id}`), setStage: (id, b) => http('PATCH', `/applicants/${id}/stage`, b),
   saveApplicantNote: (id, note) => http('PUT', `/applicants/${id}/note`, { note }), applicantResumeUrl: id => `/api/applicants/${id}/resume`,
+  skillOptions: () => http('GET', '/skill-options'), saveTemplate: (kind, text) => http('PUT', '/company/templates', { kind, text }),
+  getCandidates: id => http('GET', `/postings/${id}/candidates`), inviteCandidate: (id, code, message) => http('POST', `/postings/${id}/candidates/${code}/invite`, { message }),
+  // The chat. `side` is applicants for a recruiter and applications for a job seeker.
+  getMessages: (side, id) => http('GET', `/${side}/${id}/messages`), sendMessage: (side, id, text) => http('POST', `/${side}/${id}/messages`, { text }),
   // Jobs on SkillSetu, for job seekers
+  replyInterview: (id, b) => http('POST', `/applications/${id}/interview-reply`, b),
+  jobTestInfo: id => http('GET', `/applications/${id}/test`), startJobTest: id => http('POST', `/applications/${id}/test`), saveJobTest: (id, b) => http('PUT', `/applications/${id}/test`, b),
+  listInvitations: () => http('GET', '/invitations'), declineInvitation: id => http('POST', `/invitations/${id}/decline`),
+  getVisibility: () => http('GET', '/users/me/visibility'), setVisibility: open => http('PUT', '/users/me/visibility', { open }),
   listOpenings: query => http('GET', `/openings${query ? `?${query}` : ''}`), getOpening: (id, resumeId) => http('GET', `/openings/${id}${resumeId ? `?resume_id=${resumeId}` : ''}`),
   applyTo: (id, b) => http('POST', `/openings/${id}/apply`, b),
   listApplications: () => http('GET', '/applications'), withdraw: id => http('DELETE', `/applications/${id}`),

@@ -14,6 +14,7 @@ export const PATHS = {
   builder: '/builder',
   openings: '/openings',
   applications: '/applications',
+  jobtest: '/jobtest',
   postings: '/postings',
   postjob: '/postjob',
   applicants: '/applicants',
@@ -33,6 +34,8 @@ const ONLY_RECRUITER = ['postings', 'postjob', 'applicants', 'company'];
 export function pageOf(user, page, id) {
   // An applicant is always opened from a job.
   if (page === 'applicants' && !id) page = 'postings';
+  // And a job's skill test from an application.
+  if (page === 'jobtest' && !id) page = 'applications';
   const allowed = user.accountType === 'recruiter' ? RECRUITER_PAGES.includes(page) : page !== 'home' && !ONLY_RECRUITER.includes(page);
   return allowed ? page : 'dashboard';
 }
@@ -44,7 +47,7 @@ const ALIASES = { '/home': 'home' };
 export const AUTH_PATHS = { login: '/login', signup: '/signup' };
 
 // Pages where one saved item has its own address, like /match/9 or /builder/4.
-const WITH_ID = ['match', 'builder', 'openings', 'postings', 'postjob', 'applicants'];
+const WITH_ID = ['match', 'builder', 'openings', 'jobtest', 'postings', 'postjob', 'applicants'];
 
 /** The address of a page, or of one saved item on it. */
 export function pathFor(page, id = null) {

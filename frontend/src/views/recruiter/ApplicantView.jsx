@@ -1,14 +1,15 @@
 import { useApplicantController } from '../../controllers/useApplicantsController';
 import { hiringModel } from '../../models/hiringModel';
-import Drawer from '../components/Drawer';
-import { SkillFit, StageTracker } from '../components/Hiring';
+import ChatDrawer, { ChatButton } from '../components/ChatDrawer';
+import { Answer, ReplyTag, Told, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { VerifiedTag } from '../components/SkillBadges';
-import { Err, Field, Meter, Progress, TextField, tone, VERDICTS } from '../components/ui';
+import { Err, Meter, Progress, TextField, tone, VERDICTS } from '../components/ui';
+import StageDrawer from './StageDrawer';
 
 /* One applicant: how they fit, who they are, and the hiring stage */
-export default function ApplicantView({ id, go }) {
-  const c = useApplicantController(id);
+export default function ApplicantView({ id, company, onTemplates, go }) {
+  const c = useApplicantController({ id, company, onTemplates });
   const a = c.applicant;
   if (!a) {
     return (
@@ -29,7 +30,7 @@ export default function ApplicantView({ id, go }) {
       <header className="page-head">
         <div className="grow">
           <h1>{a.name}</h1>
-          <p className="mute">Applied for {a.job} on {hiringModel.date(a.applied)}</p>
+          <p className="mute">Applied for {a.job} on {hiringModel.date(a.applied)}{a.invited && ', after your invitation'}</p>
         </div>
       </header>
 
@@ -38,6 +39,12 @@ export default function ApplicantView({ id, go }) {
       <div className="job-grid">
         <div>
           {a.message && <section className="card"><h2 className="card-title"><Icon name="chat" />Message</h2><p className="keep-lines">{a.message}</p></section>}
+          {!!a.answers.length && (
+            <section className="card">
+              <h2 className="card-title"><Icon name="check" />Answers to your questions</h2>
+              <dl className="answers">{a.answers.map((x, i) => <div key={i}><dt>{x.question}</dt><dd><Answer {...x} /></dd></div>)}</dl>
+            </section>
+          )}
           <section className="card">
             <h2 className="card-title"><Icon name="resume" />From the resume</h2>
             <Part title="Experience" items={a.experience} />
@@ -54,6 +61,18 @@ export default function ApplicantView({ id, go }) {
             <SkillFit details={a.details} />
             <p className="mute small">Must-haves count double. A skill that is only listed counts half.</p>
           </section>
+          {(a.test || a.has_test) && (
+            <section className="card">
+              <h2 className="card-title"><Icon name="trophy" />Skill test</h2>
+              {a.test ? (
+                <>
+                  <div className="big-row"><span className="big-num">{a.test.percent}%</span><span className="mute">{a.test.correct} of {a.test.total} right</span></div>
+                  <Meter percent={a.test.percent} label={`Skill test ${a.test.percent} out of 100`} />
+                  <p className={a.test.leaves ? 'left-page' : 'mute small'}>{a.test.leaves ? `Left the page ${a.test.leaves === 1 ? 'once' : `${a.test.leaves} times`} during the test. Ask about it in the interview.` : 'Stayed on the page during the test.'}</p>
+                </>
+              ) : <p className="mute">Not finished yet. You see the result here.</p>}
+            </section>
+          )}
           {!!a.badges.length && (
             <section className="card">
               <h2 className="card-title"><Icon name="badge" />Verified skills</h2>
@@ -87,7 +106,6 @@ function Stage({ c }) {
   const { applicant: a, busy, move } = c;
   const { stage, contact } = a;
   const deciding = ['applied', 'shortlisted', 'interview'].includes(stage);
-  const ask = (text, next) => () => window.confirm(text) && move(next);
 
   return (
     <section className="card" aria-label="Hiring stage">
@@ -95,7 +113,10 @@ function Stage({ c }) {
       {stage === 'interview' && (
         <div className="iv-note">
           <Icon name="calendar" size={20} />
-          <div><b>Interview on {hiringModel.time(a.interview_at)}</b>{a.interview_info && <p className="keep-lines">{a.interview_info}</p>}</div>
+          <div><b>Interview on {hiringModel.time(a.interview_at)}</b>{a.interview_info && <p className="keep-lines">{a.interview_info}</p>}
+            <p>{a.interview_reply ? <ReplyTag reply={a.interview_reply} /> : <span className="mute small">No reply from them yet.</span>}</p>
+            {a.interview_reply_note && <p className="keep-lines">“{a.interview_reply_note}”</p>}
+          </div>
         </div>
       )}
       {contact ? (
@@ -107,31 +128,22 @@ function Stage({ c }) {
       ) : (
         <p className="locked"><Icon name="lock" size={18} />{stage === 'rejected' ? 'Contact details are hidden again.' : `Shortlist ${a.name} to see their email, phone number and resume file.`}</p>
       )}
+      {(a.decision.reason || a.decision.message) && <Told decision={a.decision} title={`What ${a.name} was told`} />}
       <div className="row">
         {stage === 'applied' && <button className="btn" disabled={busy} onClick={() => move('shortlisted')}>Shortlist</button>}
-        {stage === 'shortlisted' && <button className="btn" disabled={busy} onClick={c.openInterview}>Set an interview</button>}
-        {stage === 'interview' && <button className="btn ghost" disabled={busy} onClick={c.openInterview}>Change the interview</button>}
-        {['shortlisted', 'interview'].includes(stage) && <button className={`btn${stage === 'interview' ? '' : ' ghost'}`} disabled={busy} onClick={ask(`Select ${a.name} for this job? They get a message about it.`, 'selected')}>Select</button>}
-        {deciding && <button className="btn text" disabled={busy} onClick={ask(`Reject ${a.name}? They get a message about it.`, 'rejected')}>Reject</button>}
+        {stage === 'shortlisted' && <button className="btn" disabled={busy} onClick={() => c.openStep('interview')}>Set an interview</button>}
+        {stage === 'interview' && <button className="btn ghost" disabled={busy} onClick={() => c.openStep('interview')}>Change the interview</button>}
+        {['shortlisted', 'interview'].includes(stage) && <button className={`btn${stage === 'interview' ? '' : ' ghost'}`} disabled={busy} onClick={() => c.openStep('selected')}>Select</button>}
+        {deciding && <button className="btn text" disabled={busy} onClick={() => c.openStep('rejected')}>Reject</button>}
+        {contact && <ChatButton small={false} unread={a.unread} onClick={c.openChat} />}
         {!deciding && <button className="btn ghost" disabled={busy} onClick={() => move('shortlisted')}>Move back to Shortlisted</button>}
       </div>
-      <Err m={!c.interview && c.err} />
+      <Err m={!c.step && c.err} />
       <Progress on={busy} />
       {stage === 'applied' && <p className="mute small">Applicants get a message each time you move them to another stage.</p>}
 
-      {c.interview && (
-        <Drawer
-          title={`Interview with ${a.name}`}
-          onClose={() => c.setInterview(null)}
-          footer={<><button className="btn" form="interview-form" disabled={busy}>Save and tell them</button><button type="button" className="btn ghost" onClick={() => c.setInterview(null)}>Cancel</button></>}
-        >
-          <form id="interview-form" onSubmit={e => { e.preventDefault(); move('interview', c.interview); }}>
-            <Field label="Date and time" type="datetime-local" required value={c.interview.at} onChange={e => c.setInterview({ ...c.interview, at: e.target.value })} />
-            <TextField label="Where or how (optional)" rows={4} maxLength={500} placeholder="Google Meet link, or the office address and who to ask for" value={c.interview.info} onChange={e => c.setInterview({ ...c.interview, info: e.target.value })} />
-            <Err m={c.err} />
-          </form>
-        </Drawer>
-      )}
+      {c.step && <StageDrawer c={c} />}
+      {c.chatting && <ChatDrawer side="applicants" id={a.id} name={a.name} about={`About ${a.job}. They get a notification about new messages.`} onClose={c.closeChat} />}
     </section>
   );
 }

@@ -31,6 +31,7 @@ const TERMS = [
   </>],
   ['Applying for jobs', <>
     <p>When you apply, the details shown on the application form are shared with that company, as the Privacy Policy explains. Give true information and apply only for yourself. The company decides whom to contact and hire; SkillSetu takes no part in that decision and does not promise a reply.</p>
+    <p>Some jobs have a skill test with one try. Take it yourself and without help. The company sees the result and how often you left the page.</p>
     <p>A company marked “Not verified” has not been checked by us. “Verified company” means that we checked its name and website, not that we guarantee its jobs. You can report a job from its page.</p>
   </>],
   ['Rules for recruiters', <>
@@ -39,7 +40,9 @@ const TERMS = [
       <li>Never ask applicants for money, bank details, passwords or OTPs.</li>
       <li>Use applicants' details only to hire for the job they applied to. Do not sell, publish or pass them on, and delete your copies when you no longer need them.</li>
       <li>Choose people fairly and follow the law. Do not reject anyone because of religion, caste, gender, disability or another reason that has nothing to do with the work.</li>
-      <li>The match score compares skills only. Read the application before you decide; do not reject people on the score alone.</li>
+      <li>The match score compares skills only. Read the application before you decide; do not reject people on the score, an answer or a test result alone.</li>
+      <li>Ask only questions that matter for the work. Do not ask about religion, caste, family plans, health or other private matters.</li>
+      <li>Keep chats, messages and invitations polite and about the job. Keep a downloaded list of applicants safe, and delete it when you no longer need it.</li>
     </ul>
     <p>We may remove jobs and accounts that break these rules.</p>
   </>],
@@ -70,24 +73,25 @@ const PRIVACY = [
       <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
       <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
-      <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, the match score, and the stage of your application.</li>
-      <li><b>Recruiters:</b> your name, job title, work email and phone number, your company's details and logo, the jobs you post, and your notes about applicants.</li>
+      <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, your answers to the company's questions, the match score, the stage of your application, your replies to interviews, and your chat with the company. If the job has a skill test: your answers, the result, and how often you left the page during it.</li>
+      <li><b>Recruiters:</b> your name, job title, work email and phone number, your company's details and logo, the jobs you post, your notes about applicants, and the messages and invitations you send.</li>
     </ul>
   </>],
   ['What companies see', <>
-    <p>A company sees your details only if you apply to one of its jobs, and each application is for one company.</p>
+    <p>A company learns who you are only if you apply to one of its jobs, and each application is for one company.</p>
     <ul>
-      <li><b>When you apply:</b> your name, match score, skills, education, experience, projects, Verified badges and message. We hide email addresses, phone numbers and links in these texts. This is a best effort and may miss some.</li>
-      <li><b>Only after the company shortlists you:</b> your email, phone number and resume file. If it rejects you later, they are hidden again, but the company may have saved them.</li>
+      <li><b>When you apply:</b> your name, match score, skills, education, experience, projects, Verified badges, message and answers to the company's questions. If the job has a skill test, also its result and how often you left the page. We hide email addresses, phone numbers and links in these texts. This is a best effort and may miss some.</li>
+      <li><b>Only after the company shortlists you:</b> your email, phone number and resume file. You can then also chat. If it rejects you later, these and the chat are hidden from it again, but the company may have saved them.</li>
+      <li><b>Only if you turn on “Let companies find me”:</b> recruiters can see how your skills fit a job you have not applied to, and whether a skill has a Verified badge. They do not see your name, contact details, resume or any other text. They can invite you to apply, and learn only that the invitation was sent or declined. It is off until you turn it on, and you can turn it off at any time.</li>
       <li><b>Never:</b> your practice test scores, other job matches, roadmaps or other applications.</li>
     </ul>
-    <p>You can withdraw an application until the company rejects it. That deletes the application, and the company no longer sees it on SkillSetu. Deleting your account does the same for all of them.</p>
+    <p>You can withdraw an application until the company rejects it. That deletes the application and its chat, and the company no longer sees it on SkillSetu. We keep the result of a job's skill test, because each person has one try, and the company sees it again only if you apply to that job again. Deleting your account does the same for all of them.</p>
     <p>Job seekers see a company's public details on its jobs. The recruiter's name, job title and work email are shown only to applicants they shortlist. The phone number and notes are not shown to anyone.</p>
   </>],
   ['How AI is used', <>
     <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed. In the resume builder, text is sent only when you ask the AI for a summary or better wording, without the name and contact details at the top of your resume.</p>
     <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
-    <p>When a recruiter asks for it, the AI also finds the skills in their job description. Applications are not sent to the AI: the match score is simple arithmetic, and no one is rejected automatically.</p>
+    <p>When a recruiter asks for it, the AI also finds the skills in their job description. The AI writes the questions of a job's skill test from the job title and its skills. Applications, answers and chats are not sent to the AI: the match score is simple arithmetic, and no one is rejected automatically.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],
   ['Other services', <>

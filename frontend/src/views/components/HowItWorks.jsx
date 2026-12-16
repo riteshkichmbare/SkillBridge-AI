@@ -11,18 +11,17 @@ const STEPS = [
 ];
 
 /**
- * "How it works": the steps on the right, and on the left a laptop that shows the screen of the
+ * "How it works" for job seekers: the steps on the right, and on the left a laptop that shows the screen of the
  * active step. On wide screens scrolling moves through the steps; choosing one jumps to it.
  */
-export default function HowItWorks() {
+export default function HowItWorks({ onSignup }) {
   const c = useHowItWorksController(STEPS.length);
   return (
     <section className="hiw" id="how" aria-labelledby="hiw-title">
       <div className="home-wrap hiw-head">
-        <h2 className="home-h2" id="hiw-title">How it works</h2>
-        <span className="hiw-bar" aria-hidden="true" />
-        <p className="home-sub">From resume to ready, in five steps. Your first match takes a few minutes.</p>
-        <p className="hiw-alert"><Icon name="bolt" size={16} />A skill the job asks for that your resume does not show can cost you the interview. Check before you apply.</p>
+        <h2 className="home-h2" id="hiw-title">Looking for a job? Get ready in five steps.</h2>
+        <p className="home-sub">Find out which skills are missing before a company does. Your first match takes a few minutes.</p>
+        <button className="btn big" onClick={onSignup}>Check my resume</button>
       </div>
       <div ref={c.track} className="hiw-track" style={c.wide ? { height: `${STEPS.length * 70 + 40}vh` } : undefined}>
         <div className="hiw-stage home-wrap">

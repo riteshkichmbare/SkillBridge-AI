@@ -36,7 +36,7 @@ function renderApp(replies) {
 
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
-const HOME = { level: 1, name: 'Find out what to learn for the job you want.' };
+const HOME = { level: 1, name: 'Skills on one side. Jobs on the other. We build the bridge.' };
 const DASH = { level: 1, name: 'Dashboard' };
 
 // Visitors start on the home page.
@@ -396,30 +396,40 @@ test('takes a multiple-choice test, shows the score at the end and lists it in t
   await screen.findByRole('heading', { level: 1, name: 'Results' });
 });
 
-test('the home page tabs show what each starting point gives you', async () => {
+test('the home page lets visitors fill the skill gaps, filter applicants and see both sides of an application', async () => {
   renderApp(loggedOut);
   await screen.findByRole('heading', HOME);
-  expect(screen.getByRole('tab', { name: 'From a job description' }).getAttribute('aria-selected')).toBe('true');
-  screen.getByText('Example gaps for a data analyst job');
-  fireEvent.click(screen.getByRole('tab', { name: 'From a skill gap' }));
-  screen.getByText('Example practice questions');
-  expect(screen.getByRole('tabpanel').textContent).toContain('Which SQL clause filters groups after GROUP BY?');
+  const bridge = within(screen.getByRole('group', { name: /^Try it: fill the skill gaps/ }));
+  bridge.getByText('50%');
+  for (const skill of ['React', 'Git', 'SQL']) fireEvent.click(bridge.getByRole('button', { name: `Learn ${skill}` }));
+  bridge.getByText('100%');
+  bridge.getByText('Asha made it across.');
+  fireEvent.click(bridge.getByRole('button', { name: 'Start again' }));
+  bridge.getByText('50%');
+
+  const demo = within(screen.getByRole('group', { name: /^Try it: filter the applicants/ }));
+  demo.getByText('Karan Patel');
+  fireEvent.click(demo.getByRole('button', { name: 'React' }));
+  expect(demo.queryByText('Karan Patel')).toBeNull();
+  fireEvent.click(demo.getByRole('button', { name: 'a Verified skill' }));
+  expect(demo.getAllByRole('listitem').length).toBe(2);
+
+  expect(screen.queryByText('asha@example.com', { selector: 'b' })).toBeNull();
+  click(/Shortlisted$/);
+  screen.getByText('asha@example.com', { selector: 'b' });
 });
 
 test('shows the home page to visitors and opens the right form', async () => {
   renderApp(loggedOut);
   await screen.findByRole('heading', HOME);
-  screen.getByRole('heading', { name: 'How it works' });
-  click('Get started free');
-  await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
-  await screen.findByRole('heading', HOME);
-  click('Create your free account');
-  await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
-  click('Sign up');
-  await screen.findByRole('heading', { name: 'Create account' });
-  fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
+  const home = () => fireEvent.click(screen.getByRole('button', { name: 'SkillSetu home' }));
+  // [button, the side of the website that the sign-up form starts on]
+  for (const [name, side] of [['Find a job', /I'm looking for a job/], ['Hire people', /I'm hiring/], ['Create a job seeker account', /I'm looking for a job/], ['Create a recruiter account', /I'm hiring/], ['Sign up', /I'm looking for a job/]]) {
+    click(name);
+    await screen.findByRole('heading', { name: 'Create account' });
+    expect(screen.getByRole('radio', { name: side }).checked).toBe(true);
+    home();
+  }
   await openLogin();
 });
 

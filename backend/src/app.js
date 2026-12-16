@@ -12,8 +12,11 @@ import { router as gaps } from './modules/gaps/router.js'
 import { builderRouter } from './modules/builder/router.js'
 import { badgesRouter } from './modules/badges/router.js'
 import { publicRouter } from './modules/public/router.js'
+import { candidatesRouter } from './modules/hiring/candidates.js'
+import { messagesRouter } from './modules/hiring/messages.js'
 import { recruiterRouter } from './modules/hiring/recruiter.js'
 import { seekerRouter } from './modules/hiring/seeker.js'
+import { jobTestsRouter } from './modules/hiring/tests.js'
 import { improverRouter } from './modules/improver/router.js'
 import { interviewsRouter } from './modules/interviews/router.js'
 import { matchingRouter } from './modules/matching/router.js'
@@ -76,7 +79,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), seekerRouter(), recruiterRouter())
+  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), seekerRouter(), recruiterRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

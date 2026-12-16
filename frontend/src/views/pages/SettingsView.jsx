@@ -1,4 +1,5 @@
 import { useSettingsController } from '../../controllers/useSettingsController';
+import FindMeSwitch from '../components/FindMeSwitch';
 import TwoFactorCard from '../components/TwoFactorCard';
 import Icon from '../components/Icon';
 import { Err, PageHeader } from '../components/ui';
@@ -11,17 +12,18 @@ export default function SettingsView({ user, setUser, onOut }) {
 
   return (
     <>
-      <PageHeader icon="user" title="Settings" sub={recruiter ? 'Notifications, security and your data. Your name and contact details are on the Company page.' : 'Notifications, security and your data. Your name, photo, details and career goal are on Your profile.'} />
+      <PageHeader icon="user" title="Settings" sub={recruiter ? 'Notifications, security and your data. Your name and contact details are under Company details in the profile menu.' : 'Notifications, security and your data. Your name, photo, details and career goal are on Your profile.'} />
       <div className="card">
         <h2 className="card-title"><Icon name="bell" />Notifications</h2>
-        <p>{recruiter ? 'The bell at the top tells you when someone applies to one of your jobs.' : 'The bell at the top tells you about your job applications, new jobs for your target role, weeks without study and finished test results.'}</p>
+        <p>{recruiter ? 'The bell at the top tells you when someone applies, writes to you or replies to an interview.' : 'The bell at the top tells you about your job applications, new jobs for your target role, weeks without study and finished test results.'}</p>
         <label className="inline">
           <input type="checkbox" checked={Boolean(s.byEmail)} disabled={s.byEmail === null || s.saving} onChange={e => s.changeByEmail(e.target.checked)} />
           Also send them by email to {user?.email}
         </label>
-        <p className="mute small">{recruiter ? 'One email for each new applicant.' : 'At most one email about new jobs a day and one study reminder a week.'} Turn it off here at any time.</p>
+        <p className="mute small">{recruiter ? 'One email for each new applicant, reply and chat.' : 'At most one email about new jobs a day and one study reminder a week.'} Turn it off here at any time.</p>
         <Err m={s.emailErr} />
       </div>
+      {!recruiter && <FindMeSwitch />}
       <TwoFactorCard user={user} setUser={setUser} />
       <div className="card danger-zone">
         <h2 className="card-title"><Icon name="trash" />Delete account</h2>

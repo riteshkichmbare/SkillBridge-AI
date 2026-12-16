@@ -76,7 +76,7 @@ export function useOpeningsController({ prefs, go }) {
 export function useOpeningController({ id, user }) {
   const { data: job, setData: setJob, busy, err, run } = useLoad(() => openingModel.get(id));
   const [resumes, setResumes] = useState([]);
-  const [form, setForm] = useState({ name: openingModel.startName(user), phone: '', message: '', agree: false });
+  const [form, setForm] = useState({ name: openingModel.startName(user), phone: '', message: '', agree: false, answers: {} });
   const asked = useRef(0);
 
   const setField = (name, value) => setForm(f => ({ ...f, [name]: value }));
@@ -98,22 +98,64 @@ export function useOpeningController({ id, user }) {
     if (turn === asked.current) setJob(j => ({ ...j, match }));
   });
   const apply = () => run(async () => {
-    const application = await openingModel.apply(id, { ...form, resumeId: job.match.resume_id });
+    const application = await openingModel.apply(id, { ...form, answers: job.questions.map((_, i) => form.answers[i] || ''), resumeId: job.match.resume_id });
     setJob(j => ({ ...j, application }));
     toast('Application sent. Good luck!', 'party');
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
   });
 
-  return { job, resumes, form, setField, chooseResume, apply, toForm, busy, err };
+  const setAnswer = (i, value) => setForm(f => ({ ...f, answers: { ...f.answers, [i]: value } }));
+
+  return { job, resumes, form, setField, setAnswer, chooseResume, apply, toForm, busy, err };
 }
 
-// My applications.
-export function useApplicationsController() {
+// My applications, with the interviews, chats and skill tests that belong to them.
+export function useApplicationsController({ go }) {
   const { data: applications, setData, busy, err, run } = useLoad(openingModel.applications);
   const withdraw = application => run(async () => {
     await openingModel.withdraw(application.id);
     setData(list => list.filter(a => a.id !== application.id));
     toast(`You withdrew from “${application.title}”.`);
   });
-  return { applications, busy, err, withdraw };
+  const [chatting, setChatting] = useState(null);
+  const openChat = application => {
+    setChatting(application);
+    setData(list => list.map(a => (a.id === application.id ? { ...a, unread: 0 } : a)));
+  };
+  // The interview that needs another time: { application, note }.
+  const [changing, setChanging] = useState(null);
+  const reply = (application, answer, note) => run(async () => {
+    const saved = await openingModel.replyInterview(application.id, answer, note);
+    setData(list => list.map(a => (a.id === saved.id ? saved : a)));
+    setChanging(null);
+    toast(answer === 'accept' ? `Confirmed. ${application.company} knows you will be there.` : `${application.company} got your message.`);
+  });
+  // After a "no": the job match with this job's skills, where the roadmap starts.
+  const learn = application => run(async () => {
+    jobSearchModel.setPendingJob(await openingModel.get(application.post_id));
+    go('match');
+  });
+
+  return { applications, busy, err, withdraw, chatting, openChat, closeChat: () => setChatting(null), changing, setChanging, reply, learn };
+}
+
+// Invitations from companies. The page works without them, so a failed load only leaves them out.
+export function useInvitationsController() {
+  const { data: invitations, setData, busy, err, run } = useLoad(() => openingModel.invitations().catch(() => []));
+  const decline = invitation => run(async () => {
+    await openingModel.decline(invitation.id);
+    setData(list => list.filter(i => i.id !== invitation.id));
+    toast('Invitation declined. The company never learned who you are.');
+  });
+  return { invitations: invitations || [], busy, err, decline };
+}
+
+// The switch that lets companies find this job seeker. `open` is null until it is known.
+export function useVisibilityController() {
+  const { data, setData, busy, err, run } = useLoad(() => openingModel.visible().then(open => ({ open }), () => null));
+  const change = open => run(async () => {
+    setData({ open: await openingModel.setVisible(open) });
+    toast(open ? 'Companies can find you now, without your name.' : 'Companies can no longer find you.');
+  });
+  return { open: data?.open ?? null, busy, err, change };
 }
