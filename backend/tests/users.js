@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { vi } from 'vitest'
 
 /**
@@ -15,4 +16,18 @@ export async function signUp(browser, email, password = 'correct horse', type = 
   }
   await db.user.updateMany({ where: { email }, data: { emailVerified: true } })
   return browser.post('/api/auth/login').send({ email, password })
+}
+
+/** The current 6-digit code of an authenticator app, from the address in its QR code. */
+export function authenticatorCode(totpURI) {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const bits = [...new URL(totpURI).searchParams.get('secret')]
+    .map((letter) => letters.indexOf(letter).toString(2).padStart(5, '0'))
+    .join('')
+  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
+  const hash = createHmac('sha1', key).update(counter).digest()
+  const offset = hash[hash.length - 1] & 0xf
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
 }

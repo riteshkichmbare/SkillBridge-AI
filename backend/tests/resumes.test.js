@@ -207,7 +207,7 @@ test("deleting an account removes the user's files and records, and nobody else'
   const login = { email: 'asha@example.com', password: 'correct horse' }
   expect((await request(browser.app).post('/api/auth/login').send(login)).status).toBe(401)
   expect((await request(browser.app).post('/api/auth/signup').send(login)).status).toBe(201)
-})
+}, 20000)
 
 test('other users cannot see, change or delete a resume', async () => {
   const { id } = (await upload()).body

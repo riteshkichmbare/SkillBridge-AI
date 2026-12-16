@@ -70,8 +70,9 @@ export const TASKS = {
   interview: 'gemini',
   improve: 'cloudflare',
   game: 'openrouter',
-  // Shares its model with `resume`: its answers are short, and smaller models answered worse.
+  // These two share their model with `resume`: their answers are short, and smaller models answered support questions worse.
   support: 'gpt-120b',
+  safety: 'gpt-120b',
 }
 
 export function modelsFor(task, available = models) {

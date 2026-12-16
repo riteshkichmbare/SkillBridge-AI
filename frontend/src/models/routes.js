@@ -9,16 +9,20 @@ export const PATHS = {
   interview: '/interview',
   results: '/results',
   settings: '/settings',
+  mydata: '/my-data',
   profile: '/profile',
   improve: '/improve',
+  letter: '/cover-letter',
   builder: '/builder',
   openings: '/openings',
   applications: '/applications',
   jobtest: '/jobtest',
+  jobcheck: '/job-check',
   postings: '/postings',
   postjob: '/postjob',
   applicants: '/applicants',
   company: '/company',
+  feedback: '/feedback',
   terms: '/terms',
   privacy: '/privacy',
 };
@@ -27,7 +31,7 @@ export const PATHS = {
 export const LEGAL_PAGES = ['terms', 'privacy'];
 
 // The pages of the Recruiter portal. The Dashboard and Settings have the same address in both portals.
-const RECRUITER_PAGES = ['dashboard', 'postings', 'postjob', 'applicants', 'company', 'settings', ...LEGAL_PAGES];
+const RECRUITER_PAGES = ['dashboard', 'postings', 'postjob', 'applicants', 'company', 'settings', 'mydata', 'feedback', ...LEGAL_PAGES];
 const ONLY_RECRUITER = ['postings', 'postjob', 'applicants', 'company'];
 
 /** The page a logged-in user really gets: an address of the other portal, or the home page, opens the Dashboard. */

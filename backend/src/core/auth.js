@@ -5,7 +5,9 @@
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { fromNodeHeaders } from 'better-auth/node'
+import { createAuthMiddleware } from 'better-auth/api'
 import { twoFactor } from 'better-auth/plugins'
+import { currentVisitor, record } from '../modules/activity/service.js'
 import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
 import { config } from './config.js'
 import { db } from './db.js'
@@ -15,13 +17,10 @@ import { HttpError } from './errors.js'
 const SESSION_DAYS = 7
 const appUrl = new URL(config.appUrl)
 
-/** Google and GitHub buttons only appear once their keys are in .env. */
+/** The Google button only appears once its keys are in .env. */
 const socialProviders = {}
 if (config.googleClientId && config.googleClientSecret) {
   socialProviders.google = { clientId: config.googleClientId, clientSecret: config.googleClientSecret }
-}
-if (config.githubClientId && config.githubClientSecret) {
-  socialProviders.github = { clientId: config.githubClientId, clientSecret: config.githubClientSecret }
 }
 
 /**
@@ -37,9 +36,27 @@ function trustedOrigins(request) {
   return origins
 }
 
+/**
+ * What to write in the login history after Better Auth answered one of its own addresses with a new session.
+ * A password login is not here: the accounts module records it, because it may still need a code.
+ */
+const ACTIVITY = {
+  '/callback/:id': 'login_google',
+  '/verify-email': 'login_link',
+  '/two-factor/verify-backup-code': 'login_backup',
+  '/two-factor/disable': '2fa_off',
+}
+
+const recordActivity = createAuthMiddleware(async ({ path, context: { session, newSession } }) => {
+  if (!newSession) return
+  // The same address finishes a login and, for someone already logged in, turns 2FA on.
+  const kind = path === '/two-factor/verify-totp' ? (session ? '2fa_on' : 'login_code') : ACTIVITY[path]
+  if (kind) await record(newSession.user.id, kind)
+})
+
 export const auth = betterAuth({
   appName: 'SkillSetu',
-  // Links in emails and Google/GitHub redirects go to the frontend, which forwards /api here.
+  // Links in emails and Google redirects go to the frontend, which forwards /api here.
   baseURL: config.appUrl,
   basePath: '/api/auth',
   // app.js only lets a few addresses through. This closes the riskiest ones a second time, from the inside.
@@ -48,7 +65,7 @@ export const auth = betterAuth({
   database: prismaAdapter(db, { provider: 'mysql' }),
   trustedOrigins,
   telemetry: { enabled: false },
-  // When a Google or GitHub login fails before Better Auth knows where to send the user (such as a
+  // When a Google login fails before Better Auth knows where to send the user (such as a
   // return link opened twice), go to the app's login form, which explains it, not Better Auth's own page.
   onAPIError: { errorURL: `${config.appUrl}/login` },
   advanced: {
@@ -64,6 +81,11 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+  // Better Auth would believe any X-Forwarded-For header. Express only believes our own servers'.
+  databaseHooks: {
+    session: { create: { before: async (session) => ({ data: { ...session, ipAddress: currentVisitor().ip } }) } },
+  },
+  hooks: { after: recordActivity },
   // Reset and confirmation links are saved only as hashes, so a copy of the database cannot use them.
   verification: { storeIdentifier: 'hashed' },
   emailAndPassword: {
@@ -72,6 +94,7 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: ({ user }) => record(user.id, 'password_changed'),
     resetPasswordTokenExpiresIn: 30 * 60,
     // The same scrypt format as before Better Auth, so old passwords still work.
     password: { hash: hashPassword, verify: ({ hash, password }) => checkPassword(password, hash) },
@@ -99,22 +122,22 @@ export const auth = betterAuth({
   },
   socialProviders,
   account: {
-    // Logging in with Google or GitHub joins an existing account with the same email, but only if they say
-    // the email is confirmed. Do not add trustedProviders: it skips that check, so a stranger could add
-    // someone's email to a GitHub account and get into their account here.
+    // Logging in with Google joins an existing account with the same email, but only if Google says the
+    // email is confirmed. Do not add trustedProviders: it skips that check, so a stranger could add
+    // someone's email to a Google account and get into their account here.
     accountLinking: { enabled: true },
   },
   plugins: [
     twoFactor({
       issuer: 'SkillSetu',
-      // People who only log in with Google or GitHub have no password to type.
+      // People who only log in with Google have no password to type.
       allowPasswordless: true,
     }),
   ],
 })
 
-/** Which "Log in with ..." buttons to show. */
-export const loginProviders = () => ({ google: 'google' in socialProviders, github: 'github' in socialProviders })
+/** Whether to show the "Continue with Google" button. */
+export const loginProviders = () => ({ google: 'google' in socialProviders })
 
 const DEFAULT_HOURS = 6
 
@@ -125,7 +148,7 @@ export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountTy
   name: name ?? '',
   image: image ?? null,
   twoFactor: Boolean(twoFactorEnabled),
-  // null: they have not chosen yet, after a first login with Google or GitHub.
+  // null: they have not chosen yet, after a first login with Google.
   accountType: accountType ?? null,
   preferences: { role: targetRole ?? '', hours: weeklyHours ?? DEFAULT_HOURS },
 })
@@ -133,16 +156,20 @@ export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountTy
 /** The headers of an Express request, as Better Auth reads them. */
 export const authHeaders = (req) => fromNodeHeaders(req.headers)
 
+const getSession = (req) => auth.api.getSession({ headers: authHeaders(req) })
+
 /** The logged-in user, or null. */
 export async function getUser(req) {
-  const session = await auth.api.getSession({ headers: authHeaders(req) })
+  const session = await getSession(req)
   return session ? userToJson(session.user) : null
 }
 
 /** Put this before any handler that needs a logged-in user. */
 export async function requireUser(req, res, next) {
-  req.user = await getUser(req)
-  if (!req.user) throw new HttpError(401, 'Please log in.')
+  const login = await getSession(req)
+  if (!login) throw new HttpError(401, 'Please log in.')
+  req.user = userToJson(login.user)
+  req.sessionId = Number(login.session.id)
   next()
 }
 

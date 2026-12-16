@@ -1,7 +1,13 @@
-/** The support chat: short answers about using the app. Nothing is saved, and it cannot see or change any account. */
+/**
+ * The support chat: short answers about using the app. Nothing is saved, and it cannot see or change any account.
+ * And the Feedback page, which is saved and emailed to the team.
+ */
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
+import { config } from '../../core/config.js'
+import { db } from '../../core/db.js'
+import { sendEmailLater } from '../../core/email.js'
 import { validate } from '../../core/errors.js'
 import { generate } from '../../core/llm.js'
 import { limitPerUser } from '../../core/requests.js'
@@ -28,6 +34,19 @@ const AskBody = z.object(
   },
   'Type your question.',
 )
+
+const TOPICS = { idea: 'An idea', problem: 'A problem', like: 'Something they like', other: 'Something else' }
+
+const FeedbackBody = z
+  .object(
+    {
+      rating: z.int('Choose a rating from 1 to 5 stars.').min(1, 'Choose a rating from 1 to 5 stars.').max(5, 'Choose a rating from 1 to 5 stars.'),
+      topic: z.enum(Object.keys(TOPICS), 'Choose what your feedback is about.'),
+      message: z.string('Type your message.').trim().max(1000, 'Use at most 1000 characters for your message.').default(''),
+    },
+    'Choose a rating from 1 to 5 stars.',
+  )
+  .refine(({ topic, message }) => topic !== 'problem' || message, 'Tell us what is not working, so we can fix it.')
 
 const Reply = z.object({ answer: z.string().trim().min(1) })
 
@@ -58,6 +77,7 @@ export function supportRouter() {
 
   // The chat shares the AI's free limits with the rest of the app.
   const limitQuestions = limitPerUser(QUESTIONS, `You have asked ${QUESTIONS} questions. Please try again in 15 minutes, or email us.`)
+  const limitFeedback = limitPerUser(5, 'Thank you, we have your feedback. You can send more in 15 minutes.')
 
   router.post('/support/ask', requireUser, limitQuestions, async (req, res) => {
     const { question, history } = validate(AskBody, req.body)
@@ -66,6 +86,18 @@ export function supportRouter() {
       .join('\n\n')
     const { answer } = await generate('support', INSTRUCTIONS, `${conversation}\n\n${LAST}`, Reply)
     res.json({ answer: shorten(answer), left: req.rateLimit.remaining })
+  })
+
+  router.post('/support/feedback', requireUser, limitFeedback, async (req, res) => {
+    const { rating, topic, message } = validate(FeedbackBody, req.body)
+    await db.feedback.create({ data: { userId: req.user.id, rating, topic, message: message || null } })
+    // It is already saved, so nobody waits for the email. It goes to the app's own inbox.
+    sendEmailLater({
+      to: config.emailFrom || 'the SkillSetu team',
+      subject: `SkillSetu feedback: ${rating} of 5 stars`,
+      text: `From: ${req.user.email} (${req.user.accountType ?? 'no type yet'})\nAbout: ${TOPICS[topic]}\n\n${message || 'No message.'}`,
+    })
+    res.status(201).json({ detail: 'Thank you for your feedback.' })
   })
 
   return router

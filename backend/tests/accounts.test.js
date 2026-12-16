@@ -1,8 +1,7 @@
-import { createHmac } from 'node:crypto'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { startTestDatabase } from './database.js'
-import { signUp } from './users.js'
+import { authenticatorCode, signUp } from './users.js'
 
 const account = { email: 'asha@example.com', password: 'correct horse' }
 let createApp, database, db, app
@@ -147,15 +146,16 @@ test("Better Auth's own sign-in and sign-up addresses are turned off", async () 
   expect((await request(app).post('/api/auth/request-password-reset').send(account)).status).toBe(404)
 })
 
-test('shows Google and GitHub buttons only when they are set up', async () => {
-  expect((await request(app).get('/api/auth/providers')).body).toEqual({ google: false, github: false })
+test('shows the Google button only when it is set up', async () => {
+  expect((await request(app).get('/api/auth/providers')).body).toEqual({ google: false })
 })
 
 test('blocks repeated password guesses', async () => {
   const guess = () => request(app).post('/api/auth/login').send({ ...account, password: 'a guess!' })
   for (let i = 0; i < 10; i++) expect((await guess()).status).toBe(401)
   expect((await guess()).status).toBe(429)
-})
+  // Every guess hashes a password, which is slow on purpose.
+}, 20000)
 
 test('remembers preferences after a refresh and a new login', async () => {
   const browser = request.agent(app)
@@ -273,20 +273,6 @@ test('replies never contain the password hash or the 2FA secret', async () => {
     expect(text).not.toContain(secret)
   }
 })
-
-/** The current 6-digit code of an authenticator app, from the address in its QR code. */
-function authenticatorCode(totpURI) {
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  const bits = [...new URL(totpURI).searchParams.get('secret')]
-    .map((letter) => letters.indexOf(letter).toString(2).padStart(5, '0'))
-    .join('')
-  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)))
-  const counter = Buffer.alloc(8)
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
-  const hash = createHmac('sha1', key).update(counter).digest()
-  const offset = hash[hash.length - 1] & 0xf
-  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
-}
 
 test('2FA: turn it on with an authenticator app, then log in with a code or a backup code', async () => {
   const browser = request.agent(app)

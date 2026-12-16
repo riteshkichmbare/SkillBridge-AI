@@ -169,9 +169,9 @@ const LETTER = `You write a short cover letter for a student or junior job seeke
 - Start with "Dear Hiring Manager,". End with "Yours sincerely," and then "[Your name]" on its own line.
 - Say which job it is for, then connect 2 or 3 real things from the resume to what the job asks for,
   then say why they want this job and ask for an interview.
-- Do not mention any job skill that the resume does not show.
+- Never mention a skill in "leave_out", not even to say it matches the job or that they are learning it: the resume does not show it.
 - If "still_studying" is true, the person is a student: never call them a graduate or say they finished.
-- Do not name the company unless the job ad names it.
+- Do not name the company unless the job ad names it, and say nothing about it that the ad does not say: no praise of its reputation, team or products.
 ${HONEST}
 Reply with "letter": the whole letter as plain text, with a blank line between paragraphs.
 ${DATA_ONLY}`
@@ -181,7 +181,8 @@ export function stillStudying(parsed, year = new Date().getFullYear()) {
   return (parsed?.education || []).some((line) => (String(line).match(/\b(19|20)\d{2}\b/g) || []).some((y) => Number(y) > year))
 }
 
-const SAYS_GRADUATED = /\b(graduated|graduate|recent grad|have completed|completed my|finished my)\b/i
+// "Will graduate in 2027" is true for a student.
+const SAYS_GRADUATED = /\b(graduated|(?<!\b(will|to) )graduate|recent grad|have completed|completed my|finished my)\b/i
 
 /** A cover letter draft. The name is added by the app, so it is never sent. */
 export async function writeCoverLetter(parsed, job) {
@@ -189,13 +190,14 @@ export async function writeCoverLetter(parsed, job) {
   const studying = stillStudying(parsed)
   const Reply = z
     .object({ letter: z.string() })
-    // Too short to be a letter, claims a skill the resume does not show, or calls a student a graduate:
+    // Too short to be a letter, cut off before the end, claims a skill the resume does not show, or calls a student a graduate:
     // ask the next model.
-    .refine(({ letter }) => letter.trim().split(/\s+/).length >= 80 && !claims(letter, unshown).length)
+    .refine(({ letter }) => letter.trim().split(/\s+/).length >= 80 && /sincerely/i.test(letter.slice(-80)) && !claims(letter, unshown).length)
     .refine(({ letter }) => !(studying && SAYS_GRADUATED.test(letter)))
   const data = JSON.stringify({
     today: new Date().toISOString().slice(0, 10),
     still_studying: studying,
+    leave_out: unshown,
     job: { ...jobData(job), description: clean(job.description, MAX_JOB_TEXT) },
     resume: {
       skills: (parsed?.skills || []).map(({ name, evidence }) => (evidence ? `${name}: ${clean(evidence)}` : name)),

@@ -8,12 +8,15 @@ It has two sides. Job seekers match resumes, learn and apply. Recruiters post jo
 Usual order: upload a resume, match a job, build a roadmap, take practice tests.
 
 ACCOUNT AND LOGIN
-- Sign up with an email and a password of at least 8 characters. Google or GitHub login also works where its button is shown.
+- Sign up with an email and a password of at least 8 characters. Google login also works where its button is shown.
 - After signing up, open the link in the confirmation email. It works for 1 hour. No email? Check the spam folder, or try to log in: that sends a new link.
 - Forgot or want to change the password: on the login page choose "Forgot password". The emailed link works once, for 30 minutes. To get there when logged in, log out first.
 - After 10 wrong passwords, wait 15 minutes.
 - Two-step verification with an authenticator app is turned on in Settings. Each backup code works once.
+- Login activity in Settings shows the devices that are logged in now, with a button to log each one out, and the history of logins, wrong passwords and security changes with device, IP address and time. It is kept for 90 days.
+- Saw a login that was not you? Log that device out in Settings, change the password with "Forgot password" (this logs out every device), and turn on two-step verification.
 - Name, photo, personal details and career goal: open the menu at the top right, then Your profile, then Edit profile.
+- Download everything saved about you as a PDF: in Settings choose "Download your data", then "Save as PDF".
 - Delete the account in Settings, under "Delete account". This removes the files and all data for good.
 
 RESUMES (Resumes page)
@@ -21,6 +24,7 @@ RESUMES (Resumes page)
 - After uploading, choose Review, correct the skills the AI found, and confirm. Only confirmed resumes can be matched.
 - Resume strength is out of 100. Five parts count: skills listed, skills backed by a project or job, work experience, projects and education. Each missing point has a tip.
 - The Resume improver (a button on the Resumes page) needs a job match first. It checks the resume like an ATS, suggests better wording, and writes a tailored version and a cover letter.
+- Cover letter: the "Cover letter" button on the Resumes page or under a match score. Pick one of the matched jobs, choose "Write a cover letter", edit it, then "Save as PDF" or copy it. It is not kept after leaving the page, so save it first.
 
 RESUME BUILDER (the "Build a resume" button on the Resumes page)
 - Writes a resume step by step, from the profile or from nothing. It saves by itself, and a preview shows the result. Up to 20 resumes can be kept.
@@ -40,6 +44,11 @@ JOBS (Jobs page, for job seekers)
 - "Chat" opens once the company shortlists the person, and closes if it rejects them.
 - "Let companies find me" (in Settings) is off at first. When it is on, recruiters see how the person's skills fit their job, without a name or contact details, and can invite them. The company learns who it is only if the person applies.
 - "Not verified" means the SkillSetu team has not checked the company. Never pay for a job. "Report this job" on the job's page sends an email to the team.
+
+FAKE JOB DETECTOR (the "Fake job check" tab on the Jobs page, for job seekers)
+- Paste a job post, email or WhatsApp message in English, Hindi or Hinglish. It shows High risk, Be careful, or No warning signs found, with the exact words and why they matter. A job on SkillSetu has a "Check for warning signs" button on its page.
+- It looks for things like asking for money or an OTP, paid "like and review" tasks, jobs without an interview, free email addresses and pressure to hurry. It is a guide: "No warning signs found" does not prove that a job is real. The text is not saved.
+- Someone who already paid should call their bank and the cyber crime helpline 1930.
 
 FOR RECRUITERS
 - After signing up with "I'm hiring", fill in the company details once. To change them, open the profile menu (the round picture at the top right) and choose "Company details".
@@ -76,6 +85,9 @@ NOTIFICATIONS
 
 PRIVACY
 - Email addresses, phone numbers, links and the name on the first line are removed from a resume before the AI reads it. This is a best effort. The Privacy Policy is in the footer.
+
+FEEDBACK
+- "Send feedback" in the menu at the top right, or "Feedback" at the bottom of every page: choose 1 to 5 stars and a topic, and write a message. The team reads it. For a question that needs an answer, use "Email a person" instead.
 
 PROBLEMS
 - "The AI is busy": the free AI limit was reached. Wait a minute and try again.

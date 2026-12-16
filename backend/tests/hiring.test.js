@@ -128,7 +128,7 @@ test('each account has one type, and only its own pages', async () => {
   expect((await seeker.get('/api/auth/me')).body.user.accountType).toBe('seeker')
 })
 
-test('someone new from Google or GitHub chooses their type once', async () => {
+test('someone new from Google chooses their type once', async () => {
   await db.user.update({ where: { id: seeker.userId }, data: { accountType: null } })
   expect((await seeker.get('/api/auth/me')).body.user.accountType).toBeNull()
   const refused = await seeker.get('/api/resumes')

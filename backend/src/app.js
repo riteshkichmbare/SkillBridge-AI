@@ -7,10 +7,13 @@ import { auth } from './core/auth.js'
 import { config } from './core/config.js'
 import { handleError, HttpError } from './core/errors.js'
 import { accountsRouter } from './modules/accounts/router.js'
+import { activityRouter } from './modules/activity/router.js'
+import { rememberVisitor } from './modules/activity/service.js'
 import { router as dashboard } from './modules/dashboard/router.js'
 import { router as gaps } from './modules/gaps/router.js'
 import { builderRouter } from './modules/builder/router.js'
 import { badgesRouter } from './modules/badges/router.js'
+import { exportRouter } from './modules/export/router.js'
 import { publicRouter } from './modules/public/router.js'
 import { candidatesRouter } from './modules/hiring/candidates.js'
 import { messagesRouter } from './modules/hiring/messages.js'
@@ -23,6 +26,7 @@ import { matchingRouter } from './modules/matching/router.js'
 import { notificationsRouter } from './modules/notifications/router.js'
 import { resumesRouter } from './modules/resumes/router.js'
 import { roadmapsRouter } from './modules/roadmaps/router.js'
+import { safetyRouter } from './modules/safety/router.js'
 import { supportRouter } from './modules/support/router.js'
 
 // The only addresses of Better Auth that the app uses. Everything else it offers stays closed, such as its
@@ -30,7 +34,6 @@ import { supportRouter } from './modules/support/router.js'
 const BETTER_AUTH_ROUTES = new Set([
   'POST /api/auth/sign-in/social',
   'GET /api/auth/callback/google',
-  'GET /api/auth/callback/github',
   'GET /api/auth/verify-email',
   'POST /api/auth/two-factor/enable',
   'POST /api/auth/two-factor/disable',
@@ -68,6 +71,7 @@ export function createApp() {
   // Requests come through the frontend's server. This finds the visitor's own address behind it, so the
   // limits count each visitor separately, and one person's wrong passwords do not lock out everyone.
   app.set('trust proxy', config.trustProxy)
+  app.use(rememberVisitor)
   // Standard browser protections on every answer. The API only sends JSON and redirects,
   // so its content policy allows nothing to load or run, and no other site may frame it.
   app.use(helmet({
@@ -79,7 +83,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), seekerRouter(), recruiterRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter())
+  app.use('/api', accountsRouter(), activityRouter(), exportRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

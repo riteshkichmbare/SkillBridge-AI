@@ -28,14 +28,17 @@ export const realApi = {
   forgot: e => http('POST', '/auth/forgot-password', { email: e }),
   resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
   providers: () => http('GET', '/auth/providers'),
-  // Better Auth sends the browser to Google or GitHub, which send it back to the app.
+  // Better Auth sends the browser to Google, which sends it back to the app.
   socialLogin: provider => http('POST', '/auth/sign-in/social', { provider, callbackURL: '/', errorCallbackURL: '/', disableRedirect: true }),
   verifyCode: code => http('POST', '/auth/two-factor/verify-totp', { code }),
   verifyBackupCode: code => http('POST', '/auth/two-factor/verify-backup-code', { code }),
   enableTwoFactor: password => http('POST', '/auth/two-factor/enable', password ? { password } : {}),
   disableTwoFactor: password => http('POST', '/auth/two-factor/disable', password ? { password } : {}),
+  activity: () => http('GET', '/activity'), logOutDevice: id => http('DELETE', `/activity/devices/${id}`),
+  logOutOtherDevices: () => http('DELETE', '/activity/devices'),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p), saveProfile: b => http('PUT', '/users/me/profile', b),
+  exportData: () => http('GET', '/users/me/export'),
   getProfile: () => http('GET', '/users/me/profile'),
   getPublicSettings: () => http('GET', '/users/me/public'), savePublicSettings: b => http('PUT', '/users/me/public', b),
   publicProfile: slug => http('GET', `/public/${encodeURIComponent(slug)}`),
@@ -59,6 +62,8 @@ export const realApi = {
   videos: (rid, iid) => http('GET', `/roadmaps/${rid}/items/${iid}/videos`),
   game: (rid, iid) => http('POST', `/roadmaps/${rid}/items/${iid}/game`),
   askSupport: (question, history) => http('POST', '/support/ask', { question, history }),
+  checkJob: text => http('POST', '/job-check', { text }),
+  sendFeedback: b => http('POST', '/support/feedback', b),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
   notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
 };

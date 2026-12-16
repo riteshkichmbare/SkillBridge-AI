@@ -13,13 +13,17 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Jobs:** jobs from recruiters and remote jobs open to India in one list. Match any job, or a pasted one, with a resume, and see a score that can be checked line by line.
 - **Recruiter portal:** post jobs with questions and a skill test, see applicants sorted by match, invite suggested
   candidates, shortlist, chat, set interviews, and download the list for Excel. Charts show where applicants get to.
+- **Fake job detector:** paste a job post or message and see its scam warning signs, with the exact words.
 - **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
 - **Practice tests:** 10-question tests on a job's skills, with every result saved.
 - **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
-- **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
-- **Accounts:** email confirmation, two-step verification, Google and GitHub login, and account deletion.
+- **Feedback:** a star rating and a message from any logged-in user, saved and emailed to the team.
+- **Dashboard and notifications:** a skill radar chart against the newest matched job, progress over time, and reminders in the bell or by email.
+- **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
+- **Login activity:** the devices that are logged in now, and a history with device, IP address and time.
+- **Your data:** everything saved about a user on one page, which they can save as a PDF.
 
 ## Run with Docker
 
@@ -87,16 +91,22 @@ The first run takes longer because it downloads MySQL.
 - A new endpoint takes `requireSeeker` (job seekers) or `requireRecruiter` before its handler, or `requireUser`
   when both may use it. The handler then reads `req.user.id`.
 - An account is for a job seeker or a recruiter (`users.account_type`). It is chosen when signing up and cannot be
-  changed. It is empty only for someone new from Google or GitHub, who is asked first.
+  changed. It is empty only for someone new from Google, who is asked first.
 - Logins are run by [Better Auth](https://better-auth.com), set up in `backend/src/core/auth.js`.
   The accounts module keeps the app's own addresses (`/api/auth/signup`, `/login`, `/logout`, `/me`,
   `/forgot-password`, `/reset-password`), and Better Auth answers the rest of `/api/auth`
-  (two-step verification, Google and GitHub, email links).
+  (two-step verification, Google login, email links).
 - `BETTER_AUTH_SECRET` in `.env` must be set and must never change: it encrypts the 2FA secrets.
 - New accounts must confirm their email before logging in.
 - Two-step verification works with any authenticator app (turned on in Settings), with 10 backup codes.
-- "Continue with Google/GitHub" appears once their keys are in `.env` (see `.env.example`).
+- "Continue with Google" appears once its keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
+- Login activity (Settings) lists those sessions and the `activity` table, which is kept for 90 days. The code is in
+  `backend/src/modules/activity/`. Call `record(userId, kind)` to add a line, and give the new kind its text in
+  `frontend/src/models/activityModel.js`.
+- "Download your data" (Settings) shows what `backend/src/modules/export/service.js` collects. **When a new table holds
+  user data, add it there:** a test fails until you do. The browser makes the PDF, like the other reports.
+- Behind another proxy, set `TRUST_PROXY` to its address, or every login shows the proxy's IP address.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
   Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the
   backend terminal, and in production sign-up is turned off until they are set.
@@ -134,6 +144,13 @@ The first run takes longer because it downloads MySQL.
   counts fully if the resume proves it, half if it is only listed, and not at all if it is missing.
 - Gaps are ranked in `backend/src/modules/gaps/rank.js`: required before preferred, then missing before weak.
 - "React", "ReactJS" and "React.js" are one skill. Add other spellings to `backend/src/modules/skills/standard.js`.
+
+## Fake job detector
+
+- `backend/src/modules/safety/signs.js` has the list of signs and the rules that find the common ones. The AI adds signs
+  written in other words or in Hindi. What it finds is only used if its quote is really in the text.
+- One serious sign, or three others, is a high risk. The result never says that a job is safe.
+- Without the AI, the rules still work and the page says so. Nothing is saved.
 
 ## Recruiter portal
 
@@ -192,6 +209,12 @@ The first run takes longer because it downloads MySQL.
 - Each user can ask 10 questions in 15 minutes. Chats are not saved.
 - The mic and read-aloud use the browser's own speech tools, so they need no key.
 
+## Feedback
+
+- The Feedback page saves to the `feedback` table and emails a copy to the app's own address (`EMAIL_FROM`, or
+  `SMTP_USER` when that is empty). Without SMTP the copy is printed in the backend terminal.
+- There is no page to read it yet. The admin portal can list the table.
+
 ## Notifications
 
 - The backend looks for new jobs and sends study reminders while it runs. Emails for them can be turned off in Settings.
@@ -210,6 +233,7 @@ so each big task starts with a different one. If that fails, the other models ar
 | `improve` (improver and builder) | gpt-oss-120b on Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
 | `game` (Skill Quest) | nemotron-3.5-super-vl | `OPENROUTER_API_KEY` |
 | `support` | gpt-oss-120b | `GROQ_API_KEY` |
+| `safety` (fake job detector) | gpt-oss-120b | `GROQ_API_KEY` |
 
 Use your own keys. More keys from the same account do not raise its limits. Test them with:
 
@@ -245,6 +269,9 @@ Each module has a folder in `backend/src/modules/`.
 | `public` | added later | Shreya |
 | `notifications` | added later | Ritesh |
 | `support` | added later | Ritesh |
+| `safety` | added later | Ritesh |
+| `activity` | added later | Ritesh |
+| `export` | added later | Ritesh |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.

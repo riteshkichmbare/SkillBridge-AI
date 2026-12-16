@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { useOpeningController } from '../../controllers/useOpeningsController';
 import { hiringModel } from '../../models/hiringModel';
+import { jobSearchModel } from '../../models/jobSearchModel';
+import { safetyModel } from '../../models/safetyModel';
 import { CompanyCheck, CompanyLogo, JobFacts, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { Empty, Err, Field, Meter, Progress, SelectField, TextField, tone, VERDICTS } from '../components/ui';
@@ -79,6 +81,7 @@ export default function OpeningView({ id, user, go }) {
           </section>
           <section className="card safety">
             <p><Icon name="shield" size={18} /><span><b>Never pay to get a job.</b> A real company does not ask for money, bank passwords or OTPs.{!company.verified && ' SkillSetu has not checked this company, so look it up before you share more.'}</span></p>
+            <button className="link" onClick={() => { safetyModel.setPending(`${jobSearchModel.toText(job)}\n${company.about}`); go('jobcheck'); }}><Icon name="search" size={16} /> Check for warning signs</button>
             {CONTACT_URL && <a href={`${CONTACT_URL}?subject=${encodeURIComponent(`Report job ${job.id}: ${job.title}`)}`}><Icon name="flag" size={16} /> Report this job</a>}
           </section>
         </div>

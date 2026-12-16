@@ -87,6 +87,7 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
 
             <div className="pp-foot">
               <button onClick={() => goTo('settings')}><Icon name="lock" size={19} />Settings &amp; privacy</button>
+              <button aria-current={page === 'feedback' ? 'page' : undefined} onClick={() => goTo('feedback')}><Icon name="star" size={19} />Send feedback</button>
               <button className="danger-item" onClick={() => pick(onLogout)}><Icon name="logout" size={19} />Log out</button>
             </div>
 

@@ -5,7 +5,7 @@ import AccountTypes from '../components/AccountTypes';
 import Logo from '../components/Logo';
 import { Err, Progress } from '../components/ui';
 
-/** For someone new from Google or GitHub: are they looking for a job, or hiring? */
+/** For someone new from Google: are they looking for a job, or hiring? */
 export default function ChooseTypeView({ user, onChosen, onLogout }) {
   const [type, setType] = useState(authModel.rememberedType);
   const { busy, err, run } = useTask();

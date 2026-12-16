@@ -16,10 +16,10 @@ model User {
   /// Better Auth needs a name. Email sign-up uses the part of the email before the @.
   name             String   @default("") @db.VarChar(200)
   emailVerified    Boolean  @default(false) @map("email_verified")
-  /// The profile picture from Google or GitHub.
+  /// The profile picture from Google.
   image            String?  @db.Text
   twoFactorEnabled Boolean? @default(false) @map("two_factor_enabled")
-  /// How they use the app: "seeker" or "recruiter". Chosen once. Empty after a first Google or GitHub
+  /// How they use the app: "seeker" or "recruiter". Chosen once. Empty after a first Google
   /// login, until they choose.
   accountType      String?  @map("account_type") @db.VarChar(20)
   targetRole       String?  @map("target_role") @db.VarChar(200)
@@ -44,6 +44,8 @@ model User {
   applications  Application[]
   invitations   Invitation[]
   jobTests      JobTest[]
+  feedback      Feedback[]
+  activity      Activity[]
 
   @@map("users")
 }
@@ -96,7 +98,7 @@ model Session {
   @@map("sessions")
 }
 
-/// A way to log in: "credential" (email and password, with the password hash), "google" or "github".
+/// A way to log in: "credential" (email and password, with the password hash), or "google".
 model Account {
   id                    Int       @id @default(autoincrement())
   accountId             String    @map("account_id") @db.VarChar(255)
@@ -574,6 +576,44 @@ model Message {
 
   @@index([applicationId])
   @@map("application_messages")
+}
+
+// ---- activity ----
+
+/// The login history in Settings. Kept for 90 days (notifications/checks.js).
+model Activity {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// "login_password", "wrong_password", "2fa_on" and so on. The texts are in the frontend's activityModel.js.
+  kind      String   @db.VarChar(20)
+  /// "Chrome on Windows".
+  device    String   @db.VarChar(60)
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("activity")
+}
+
+// ---- support ----
+
+/// What a user says about the app. The team also gets it by email (support/router.js).
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// 1 to 5 stars.
+  rating    Int
+  /// "idea", "problem", "like" or "other".
+  topic     String   @db.VarChar(20)
+  message   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("feedback")
 }
 
 // ---- notifications ----

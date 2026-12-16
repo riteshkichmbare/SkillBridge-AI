@@ -1,11 +1,12 @@
 import { useSettingsController } from '../../controllers/useSettingsController';
 import FindMeSwitch from '../components/FindMeSwitch';
+import LoginActivityCard from '../components/LoginActivityCard';
 import TwoFactorCard from '../components/TwoFactorCard';
 import Icon from '../components/Icon';
 import { Err, PageHeader } from '../components/ui';
 
 /* Settings (S4, S5) */
-export default function SettingsView({ user, setUser, onOut }) {
+export default function SettingsView({ user, setUser, go, onOut }) {
   const s = useSettingsController({ onOut });
   const recruiter = user?.accountType === 'recruiter';
   const { confirming, setConfirming, err, deleteAccount } = s;
@@ -25,9 +26,16 @@ export default function SettingsView({ user, setUser, onOut }) {
       </div>
       {!recruiter && <FindMeSwitch />}
       <TwoFactorCard user={user} setUser={setUser} />
+      {/* The key loads it again when two-step verification changes, which is in the history too. */}
+      <LoginActivityCard key={String(user.twoFactor)} twoFactor={user.twoFactor} />
+      <div className="card">
+        <h2 className="card-title"><Icon name="download" />Your data</h2>
+        <p>See everything SkillSetu has saved about you, and download it as a PDF.</p>
+        <button className="btn ghost" onClick={() => go('mydata')}>Download your data</button>
+      </div>
       <div className="card danger-zone">
         <h2 className="card-title"><Icon name="trash" />Delete account</h2>
-        <p>{recruiter ? 'This permanently removes your company, your jobs and every application to them.' : 'This permanently removes your files and records. Companies no longer see your applications.'}</p>
+        <p>{recruiter ? 'This permanently removes your company, your jobs and every application to them.' : 'This permanently removes your files and records. Companies no longer see your applications.'} Download your data first if you want to keep a copy.</p>
         {confirming ? (
           <div className="row">
             <button className="btn danger" onClick={deleteAccount}>Yes, delete everything</button>

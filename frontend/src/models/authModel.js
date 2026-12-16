@@ -20,15 +20,15 @@ function sixDigits(code) {
   return digits;
 }
 
-// Better Auth sends the browser back with ?error=... when an email link or Google/GitHub login fails.
+// Better Auth sends the browser back with ?error=... when an email link or Google login fails.
 export function takeLoginError() {
   const params = new URLSearchParams(window.location.search);
   const error = params.get('error');
   if (!error) return '';
   window.history.replaceState(null, '', window.location.pathname);
   if (/token/i.test(error)) return 'This confirmation link is not valid or has expired. Log in to get a new one.';
-  // Google or GitHub sent the browser back with a one-time code that was already used or too old.
-  if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" or "Continue with GitHub" again.';
+  // Google sent the browser back with a one-time code that was already used or too old.
+  if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" again.';
   return 'Could not log in with that account. Please try again.';
 }
 
@@ -45,13 +45,13 @@ export const authModel = {
     return api.signup(email, password, accountType);
   },
 
-  // 'seeker' or 'recruiter'. It is remembered in this tab, so the choice is still there after the trip to Google or GitHub.
+  // 'seeker' or 'recruiter'. It is remembered in this tab, so the choice is still there after the trip to Google.
   rememberType: type => { try { sessionStorage.setItem(TYPE_KEY, type); } catch { /* Storage is blocked: they choose again. */ } },
   rememberedType() {
     try { return sessionStorage.getItem(TYPE_KEY) === 'recruiter' ? 'recruiter' : 'seeker'; } catch { return 'seeker'; }
   },
 
-  // For someone new from Google or GitHub. It can be chosen only once.
+  // For someone new from Google. It can be chosen only once.
   chooseType: async type => (await api.chooseType(type)).user,
 
   // The second step of logging in with 2FA. Backup codes look like "abcde-12345".
@@ -61,8 +61,8 @@ export const authModel = {
     return (await api.me()).user;
   },
 
-  // Which "Continue with ..." buttons to show.
-  providers: () => api.providers().catch(() => ({ google: false, github: false })),
+  // Whether to show the "Continue with Google" button.
+  providers: () => api.providers().catch(() => ({ google: false })),
 
   async socialLogin(provider) {
     const { url } = await api.socialLogin(provider);
@@ -106,5 +106,7 @@ export const authModel = {
     return canvas.toDataURL('image/jpeg', 0.85);
   },
 
+  /** { date, sections } of everything saved about the user: see the backend's export/service.js. */
+  exportData: () => api.exportData(),
   deleteAccount: () => api.deleteAccount(),
 };

@@ -9,6 +9,8 @@ import { notify } from './service.js'
 const DAY = 24 * 60 * 60 * 1000
 // Read notifications are deleted after this long.
 const KEEP_DAYS = 90
+// So is the login history. The privacy policy says so too.
+const ACTIVITY_DAYS = 90
 
 const day = (moment) => moment.toISOString().slice(0, 10)
 
@@ -101,6 +103,12 @@ export async function runChecks(now = new Date()) {
     [
       'old notifications',
       () => db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - KEEP_DAYS * DAY) } } }),
+    ],
+    // Both hold IP addresses, so they are not kept longer than the privacy policy says.
+    ['old logins', () => db.session.deleteMany({ where: { expiresAt: { lt: now } } })],
+    [
+      'old login history',
+      () => db.activity.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - ACTIVITY_DAYS * DAY) } } }),
     ],
   ]
   for (const [name, check] of checks) {

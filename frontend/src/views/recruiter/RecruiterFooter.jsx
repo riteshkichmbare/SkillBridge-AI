@@ -48,6 +48,7 @@ export default function RecruiterFooter({ open }) {
         <nav className="foot-col" aria-label="Help and rules">
           <h3>Help and rules</h3>
           <button onClick={openRules}>Rules for recruiters</button>
+          <button onClick={() => open('feedback')}>Feedback</button>
           <button onClick={() => open('terms')}>Terms and Conditions</button>
           <button onClick={() => open('privacy')}>Privacy Policy</button>
         </nav>

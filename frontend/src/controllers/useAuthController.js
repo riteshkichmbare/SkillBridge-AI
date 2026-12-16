@@ -10,7 +10,7 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
   // 'seeker' or 'recruiter', chosen when signing up.
   const [accountType, setAccountType] = useState(authModel.rememberedType);
   const [msg, setMsg] = useState('');
-  const [providers, setProviders] = useState({ google: false, github: false });
+  const [providers, setProviders] = useState({ google: false });
   const { busy, err, run, setErr } = useTask();
 
   useEffect(() => {

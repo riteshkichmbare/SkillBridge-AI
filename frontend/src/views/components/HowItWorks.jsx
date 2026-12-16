@@ -3,7 +3,7 @@ import Icon from './Icon';
 
 // [title, text, icon, colour]
 const STEPS = [
-  ['Create your free account', 'Sign up with your email, Google or GitHub. No fees and no trial that runs out.', 'user', 'blue'],
+  ['Create your free account', 'Sign up with your email or Google. No fees and no trial that runs out.', 'user', 'blue'],
   ['Upload and improve your resume', 'Get a strength score out of 100. The resume improver checks it like an ATS, rewrites weak lines and writes a tailored resume and cover letter.', 'resume', 'teal'],
   ['Match a real job', 'Paste a job description or search remote jobs open in India. See your score, how it was worked out, and which skills are missing.', 'target', 'green'],
   ['Learn on your roadmap', 'A week-by-week plan that fits your hours. Every task has something to read, video lectures and a game that teaches the topic.', 'map', 'amber'],

@@ -15,8 +15,8 @@ export const TABS = [
 const keyOf = s => `${s.section}-${s.index}`;
 
 // The resume improver for one job match: the ATS check, better wording, a tailored resume and a cover letter.
-export function useImproverController({ match, user }) {
-  const [tab, setTab] = useState('ats');
+export function useImproverController({ match, setMatch, user, startTab }) {
+  const [tab, setTab] = useState(startTab);
   const [job, setJob] = useState(null);
   const [resume, setResume] = useState(null);
   const loading = useTask();
@@ -71,6 +71,22 @@ export function useImproverController({ match, user }) {
   const [letter, setLetter] = useState('');
   const writeLetter = () => lettering.run(async () => setLetter(improverModel.signLetter(await improverModel.coverLetter(job.match_id), displayName(user))));
 
+  // The other jobs the user matched. Without the list, the page still works for this job.
+  const [jobs, setJobs] = useState([]);
+  useEffect(() => { matchModel.history().then(setJobs, () => {}); }, []);
+  const pickJob = id => {
+    if (letter && !window.confirm('Change the job? Your cover letter on this page will be cleared.')) return;
+    loading.run(async () => {
+      const next = await matchModel.get(id);
+      // What was written for the old job does not fit the new one.
+      setSuggestions(null);
+      setTailored(null);
+      setLetter('');
+      setCopied('');
+      setMatch(next);
+    });
+  };
+
   const [copied, setCopied] = useState('');
   const copy = async (what, text) => {
     try {
@@ -83,7 +99,7 @@ export function useImproverController({ match, user }) {
   };
 
   return {
-    tab, setTab, job, resume, ats, loading,
+    tab, setTab, jobs, pickJob, picking: loading.busy || writing.busy || tailoring.busy || lettering.busy, job, resume, ats, loading,
     keyOf, suggestions, drafts, done, lineErr, suggest, setDraft, saveLine, skipLine, writing, saving,
     tailored, tailor, tailoring, letter, setLetter, writeLetter, lettering,
     copied, copy,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Icon from '../components/Icon';
 
-const UPDATED = '15 December 2026';
+const UPDATED = '16 December 2026';
 
 // The team's support email, shown in the footer and on the Terms and Privacy pages. Empty hides the contact links.
 export const SUPPORT_EMAIL = 'skillsetu32@gmail.com';
@@ -69,12 +69,13 @@ const TERMS = [
 const PRIVACY = [
   ['What we collect', <>
     <ul>
-      <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google or GitHub, we receive your email, name and profile picture from them.</li>
-      <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
+      <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google, we receive your email, name and profile picture from it.</li>
+      <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login history: the time, browser and IP address of logins, wrong passwords and security changes. It helps you notice someone else in your account. You can see it in Settings.</li>
       <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
       <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, your answers to the company's questions, the match score, the stage of your application, your replies to interviews, and your chat with the company. If the job has a skill test: your answers, the result, and how often you left the page during it.</li>
       <li><b>Recruiters:</b> your name, job title, work email and phone number, your company's details and logo, the jobs you post, your notes about applicants, and the messages and invitations you send.</li>
+      <li><b>Feedback:</b> the stars, topic and message you send on the Feedback page. We save it with your account and email it to our team with your email address.</li>
     </ul>
   </>],
   ['What companies see', <>
@@ -91,6 +92,7 @@ const PRIVACY = [
   ['How AI is used', <>
     <p>To read your resume and job descriptions and to write practice questions, text is sent to an AI service (Groq). Before a resume is sent, we remove email addresses, phone numbers, web links and the name on the first line. This is a best effort: it may miss details such as a postal address, so leave out anything you do not want processed. In the resume builder, text is sent only when you ask the AI for a summary or better wording, without the name and contact details at the top of your resume.</p>
     <p>Questions you type in the support chat are also sent to the AI service, after email addresses, phone numbers and links are removed. We do not save the chat.</p>
+    <p>Text you paste in the fake job detector is sent to the AI service too, after email addresses, phone numbers and links are removed. We do not save it. The result is a guide: it can miss a scam or be wrong about an honest job.</p>
     <p>When a recruiter asks for it, the AI also finds the skills in their job description. The AI writes the questions of a job's skill test from the job title and its skills. Applications, answers and chats are not sent to the AI: the match score is simple arithmetic, and no one is rejected automatically.</p>
     <p>Resume text and AI replies are never written to our logs. The AI service is used only to run the feature you asked for.</p>
   </>],
@@ -98,7 +100,7 @@ const PRIVACY = [
     <ul>
       <li><b>Job search:</b> the role you type, or the role in your goal when you open the Jobs page, is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
       <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
-      <li><b>Google and GitHub:</b> only if you choose to log in with them.</li>
+      <li><b>Google:</b> only if you choose to log in with it.</li>
       <li><b>Email:</b> to send confirmation and password reset links, and notifications if you turn them on.</li>
     </ul>
     <p>We do not sell your data, show ads, or share it for marketing. Companies get your details only when you apply to them.</p>
@@ -107,12 +109,13 @@ const PRIVACY = [
     <p>We use one login cookie so you stay logged in, for up to 7 days. It is needed for the site to work. We do not use advertising or tracking cookies.</p>
   </>],
   ['How long we keep data', <>
-    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account.</p>
+    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account. Login history is deleted after 90 days. Feedback you sent is also in our email inbox: ask us if you want it deleted there too.</p>
   </>],
   ['Your choices and rights', <>
     <ul>
       <li>See and correct what was read from your resume on the Resumes page.</li>
       <li>Change your name, photo and goals in Settings.</li>
+      <li>See everything we have saved about you and download it as a PDF: choose “Download your data” in Settings.</li>
       <li>Delete resumes, or your whole account, at any time.</li>
     </ul>
     <p>For any other request about your personal data, <Contact />.</p>

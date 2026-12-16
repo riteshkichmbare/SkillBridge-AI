@@ -17,7 +17,8 @@ const resume = {
 const ok = body => () => Response.json(body);
 const fail = (status, detail) => () => Response.json({ detail }, { status });
 const noNotes = { items: [], unread: 0, byEmail: false };
-const loggedIn = { 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
+const noActivity = { devices: [], history: [] };
+const loggedIn = { 'GET /api/activity': ok(noActivity), 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
 const loggedOut = { ...loggedIn, 'GET /api/auth/me': ok({ user: null }) };
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
@@ -162,8 +163,8 @@ test('with 2FA on, asks for the authenticator code or a backup code after the pa
   expect(sent('POST /api/auth/two-factor/verify-backup-code')).toEqual({ code: 'abcde-12345' });
 });
 
-test('shows Google and GitHub buttons only when the server has them', async () => {
-  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+test('shows the Google button only when the server has it, and never GitHub', async () => {
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true }) });
   await openLogin();
   await screen.findByRole('button', { name: 'Continue with Google' });
   expect(screen.queryByRole('button', { name: 'Continue with GitHub' })).toBeNull();
@@ -176,9 +177,9 @@ test('explains a broken confirmation link', async () => {
   expect(window.location.search).toBe('');
 });
 
-test('explains a Google or GitHub login that took too long or was opened twice', async () => {
+test('explains a Google login that took too long or was opened twice', async () => {
   window.history.replaceState(null, '', '/login?error=state_mismatch');
-  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true, github: false }) });
+  renderApp({ ...loggedOut, 'GET /api/auth/providers': ok({ google: true }) });
   await screen.findByRole('heading', { level: 2, name: 'Log in' });
   expect((await screen.findByRole('alert')).textContent).toMatch('That login took too long or was opened twice.');
   expect(window.location.search).toBe('');
@@ -692,7 +693,7 @@ test('shows the Terms and Privacy Policy to visitors, from the home page and the
 
   click('Sign up');
   await screen.findByRole('heading', { name: 'Create account' });
-  screen.getByText(/By signing up, or continuing with Google or GitHub, you agree to the/);
+  screen.getByText(/By signing up, or continuing with Google, you agree to the/);
   click('Privacy Policy');
   await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
   click('← Back');
@@ -808,6 +809,70 @@ test('notification emails are turned on in Settings', async () => {
   fireEvent.click(box);
   await waitFor(() => expect(box.checked).toBe(true));
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
+});
+
+test('Download your data opens a page with everything, to save as a PDF', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const sections = [
+    { title: 'Account and profile', items: [{ title: 'Account', rows: [['Name', 'Asha'], ['Logs in with', ['Google']]] }] },
+    { title: 'Login history', items: [{ rows: [], table: { columns: ['What', 'Time'], rows: [[{ activity: 'wrong_password' }, { date: '2026-12-16T10:12:00Z' }]] } }] },
+  ];
+  renderApp({ ...loggedIn, 'GET /api/users/me/export': ok({ date: '2026-12-16T10:12:00Z', sections }) });
+  fireEvent.click(await screen.findByRole('button', { name: 'Download your data' }));
+  await screen.findByRole('heading', { level: 1, name: 'Your data' });
+  expect(window.location.pathname).toBe('/my-data');
+  await screen.findByRole('cell', { name: 'Wrong password' });
+  screen.getByText('Google');
+  const print = vi.fn(() => expect(document.title).toBe('SkillSetu - My data, 2026-12-16'));
+  vi.stubGlobal('print', print);
+  click('Save as PDF');
+  expect(print).toHaveBeenCalledOnce();
+});
+
+test('the dashboard draws a radar chart of the skills once there are three', async () => {
+  const radar = [
+    { skill: 'React', level: 1, required: true }, { skill: 'Object-oriented programming', level: 0.5, required: true }, { skill: 'Docker', level: 0, required: false },
+  ];
+  const replies = skills => ({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }], skills: { title: 'Web Intern', strong: 1, weak: 1, missing: 8, radar: skills } }) });
+  renderApp(replies(radar));
+  const chart = await screen.findByRole('img', { name: /Your skills compared/ });
+  // Proven: on the outer line, at the top. Missing: in the middle.
+  const dots = [...chart.querySelectorAll('circle')].map(c => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]);
+  expect(dots[0]).toEqual([200, 45]);
+  expect(dots[2]).toEqual([200, 150]);
+  within(chart).getByText('Object-oriente…');
+  const row = screen.getByText('Object-oriented programming').closest('li');
+  expect(row.textContent).toMatch(/Must have.*weak/i);
+  screen.getByText(/the 3 most important of 10 skills/);
+  cleanup();
+
+  renderApp(replies(radar.slice(0, 2)));
+  await screen.findByRole('heading', { name: 'Skills for Web Intern' });
+  screen.getByText(/Match a job that asks for 3 or more skills/);
+  expect(screen.queryByRole('img', { name: /Your skills compared/ })).toBeNull();
+});
+
+test('Settings shows the login activity and logs out another device', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const date = '2026-12-16T10:12:00Z';
+  const here = { id: 2, device: 'Chrome on Windows', ip: '203.0.113.7', date, current: true };
+  const phone = { id: 1, device: 'Safari on iPhone', ip: '198.51.100.4', date, current: false };
+  const history = Array.from({ length: 8 }, (_, i) => ({ id: i, kind: i ? 'login_password' : 'wrong_password', device: 'Edge on Windows', ip: null, date }));
+  const replies = { ...loggedIn, 'GET /api/activity': ok({ devices: [here, phone], history }), 'DELETE /api/activity/devices/1': fail(503, 'Database down.') };
+  renderApp(replies);
+  await screen.findByText('This device');
+  screen.getByText('Wrong password');
+  expect(screen.getAllByText('Edge on Windows')).toHaveLength(6);
+  click('Show 2 more');
+  expect(screen.getAllByText('Edge on Windows')).toHaveLength(8);
+
+  click(/^Log out Safari on iPhone/);
+  expect((await screen.findByRole('alert')).textContent).toBe('Database down.');
+  screen.getByText('Safari on iPhone');
+  replies['DELETE /api/activity/devices/1'] = ok({ devices: [here], history });
+  click(/^Log out Safari on iPhone/);
+  await waitFor(() => expect(screen.queryByText('Safari on iPhone')).toBeNull());
+  expect(screen.queryByRole('button', { name: 'Log out all other devices' })).toBeNull();
 });
 
 test('Settings says so when the email setting cannot load', async () => {
@@ -1212,12 +1277,49 @@ test('the cover letter is signed with the name in the browser, and can be edited
   expect(box.value).toBe('Dear Hiring Manager,\n\nHello.');
 });
 
+test('a cover letter can be written for another matched job', async () => {
+  window.history.replaceState(null, '', '/resumes');
+  const history = [{ id: 3, title: 'Web Developer', score: 50, date: '2026-12-10' }, { id: 2, title: 'Data Analyst', score: 40, date: '2026-12-09' }];
+  renderApp({
+    ...withMatch,
+    'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history }),
+    'GET /api/matches/2/gaps': ok({ ...jobMatch, match_id: 2, title: 'Data Analyst' }),
+    'POST /api/matches/3/cover-letter': ok({ letter: 'For the web job' }),
+    'POST /api/matches/2/cover-letter': ok({ letter: 'For the data job' }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Cover letter' }));
+  await screen.findByRole('tab', { name: 'Cover letter', selected: true });
+  expect(window.location.pathname).toBe('/cover-letter');
+  click('Write a cover letter');
+  expect((await screen.findByLabelText(/^Your cover letter/)).value).toBe('For the web job');
+
+  // Changing the job asks first, because the letter is cleared.
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  type('Job', '2');
+  expect(screen.getByLabelText(/^Your cover letter/).value).toBe('For the web job');
+  confirm.mockReturnValue(true);
+  type('Job', '2');
+  await screen.findByText('Data Analyst', { selector: 'b' });
+  expect(screen.queryByLabelText(/^Your cover letter/)).toBeNull();
+  click('Write a cover letter');
+  expect((await screen.findByLabelText(/^Your cover letter/)).value).toBe('For the data job');
+});
+
 test('the resume improver asks for a job match first', async () => {
   window.history.replaceState(null, '', '/improve');
   renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]) });
   await screen.findByRole('heading', { name: 'Choose a job first' });
   click('Match my resume with a job');
   expect(window.location.pathname).toBe('/openings');
+});
+
+test.each(['/improve', '/builder'])('%s has a way back to the resumes', async path => {
+  window.history.replaceState(null, '', path);
+  renderApp({ ...loggedIn, 'GET /api/resumes': ok([cv]), 'GET /api/resume-drafts': ok([]) });
+  fireEvent.click(await screen.findByRole('button', { name: '← Resumes' }));
+  await screen.findByRole('heading', { level: 1, name: 'Resumes' });
+  expect(window.location.pathname).toBe('/resumes');
 });
 
 // ---- Resume builder ----
@@ -1564,4 +1666,65 @@ test('support chat: without a mic it says so, and a refused question stays in th
   click('Send');
   await screen.findByText(/You have asked 10 questions/);
   expect(screen.getByLabelText('Your question').value).toBe('One more?');
+});
+
+// ---- Feedback ----
+test('sends feedback with stars, a topic and a message', async () => {
+  const sent = renderApp({ ...loggedIn, 'POST /api/support/feedback': ok({ detail: 'Thank you for your feedback.' }) });
+  await screen.findByRole('heading', DASH);
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Feedback' }));
+  await screen.findByRole('heading', { level: 1, name: 'Feedback' });
+  expect(window.location.pathname).toBe('/feedback');
+
+  click('Send feedback');
+  expect((await screen.findByRole('alert')).textContent).toBe('Choose a rating from 1 to 5 stars.');
+  fireEvent.click(screen.getByRole('radio', { name: '2 of 5: Bad' }));
+  type('What is it about?', 'problem');
+  click('Send feedback');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Tell us what is not working, so we can fix it.'));
+  type('What is not working?', 'The timer stops.');
+  click('Send feedback');
+  await screen.findByRole('heading', { name: 'Thank you for your feedback' });
+  expect(sent('POST /api/support/feedback')).toEqual({ rating: 2, topic: 'problem', message: 'The timer stops.' });
+});
+
+test('keeps the message when feedback could not be sent', async () => {
+  window.history.replaceState(null, '', '/feedback');
+  renderApp({ ...loggedIn, 'POST /api/support/feedback': fail(500, 'Something went wrong.') });
+  fireEvent.click(await screen.findByRole('radio', { name: '5 of 5: Great' }));
+  type('Your message (optional)', 'I like the roadmap.');
+  click('Send feedback');
+  await screen.findByRole('alert');
+  expect(screen.getByLabelText('Your message (optional)').value).toBe('I like the roadmap.');
+});
+
+// ---- Fake job detector ----
+test('the fake job detector shows the warning signs with the exact words', async () => {
+  window.history.replaceState(null, '', '/job-check');
+  const why = 'A real company never takes a fee.';
+  const signs = [{ sign: 'money', strong: true, title: 'It asks you for money', why, quotes: ['Pay Rs 999 for your ID card'] }];
+  const sent = renderApp({ ...loggedIn, 'POST /api/job-check': ok({ risk: 'high', signs, used_ai: false }) });
+  await screen.findByRole('heading', { level: 1, name: 'Fake job detector' });
+  click('Check for warning signs');
+  expect((await screen.findByRole('alert')).textContent).toMatch('Paste the whole job post');
+  type('Job post or message', 'Work from home. Pay Rs 999 for your ID card today.');
+  click('Check for warning signs');
+  await screen.findByRole('heading', { name: 'High risk: this looks like a scam' });
+  expect(sent('POST /api/job-check')).toEqual({ text: 'Work from home. Pay Rs 999 for your ID card today.' });
+  screen.getByText('Pay Rs 999 for your ID card');
+  screen.getByText(why);
+  screen.getByText(/The AI was busy/);
+  // Another text needs another check.
+  type('Job post or message', 'Something else');
+  expect(screen.queryByRole('heading', { name: /High risk/ })).toBeNull();
+});
+
+test('finding no warning signs never says that a job is real', async () => {
+  window.history.replaceState(null, '', '/job-check');
+  renderApp({ ...loggedIn, 'POST /api/job-check': ok({ risk: 'none', signs: [], used_ai: true }) });
+  await screen.findByRole('heading', { level: 1, name: 'Fake job detector' });
+  type('Job post or message', 'Junior developer at Acme. Two interviews in Pune.');
+  click('Check for warning signs');
+  await screen.findByRole('heading', { name: 'No warning signs found' });
+  screen.getByText(/This does not prove that the job is real/);
 });
