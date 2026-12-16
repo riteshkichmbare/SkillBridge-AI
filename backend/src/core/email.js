@@ -32,7 +32,12 @@ export async function checkSmtpLogin() {
     await smtp.verify()
     console.log(`Emails: sending through ${config.smtpHost}`)
   } catch (error) {
-    console.error(`Emails: could not log in to ${config.smtpHost}. Check SMTP_ in .env. (${error.message})`)
+    // EAUTH: the server answered and refused the password. Anything else never got that far.
+    const problem =
+      error.code === 'EAUTH'
+        ? `${config.smtpHost} refused the login. Check SMTP_USER and SMTP_PASS in .env.`
+        : `could not reach ${config.smtpHost}. Check your internet connection, then SMTP_HOST and SMTP_PORT in .env.`
+    console.error(`Emails: ${problem} (${error.message})`)
   }
 }
 
