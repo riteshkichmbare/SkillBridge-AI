@@ -67,7 +67,7 @@ const PRIVACY = [
   ['What we collect', <>
     <ul>
       <li><b>Account:</b> your email, name, optional photo, and your password, stored only as a secure hash. If you log in with Google, we receive your email, name and profile picture from it.</li>
-      <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login sessions.</li>
+      <li><b>Security:</b> whether two-step verification is on, its secret and backup codes, and your login history: the time, browser and IP address of logins, wrong passwords and security changes. It helps you notice someone else in your account. You can see it in Settings.</li>
       <li><b>Resumes:</b> the files you upload, and the education, experience, projects and skills read from them. Also the resumes you write in the resume builder, with the contact details you put on them.</li>
       <li><b>Your activity:</b> job descriptions you paste, match scores and skill gaps, roadmaps and ticked tasks, practice test questions and answers, and your goals (target role and weekly hours).</li>
       <li><b>Job applications:</b> the name, phone number and message you send, a copy of the education, experience, projects and skills from the resume you chose, the match score, and the stage of your application.</li>
@@ -105,7 +105,7 @@ const PRIVACY = [
     <p>We use one login cookie so you stay logged in, for up to 7 days. It is needed for the site to work. We do not use advertising or tracking cookies.</p>
   </>],
   ['How long we keep data', <>
-    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account. Feedback you sent is also in our email inbox: ask us if you want it deleted there too.</p>
+    <p>We keep your data while your account exists. You can delete a resume at any time, and deleting your account removes your uploaded files and everything linked to your account. Login history is deleted after 90 days. Feedback you sent is also in our email inbox: ask us if you want it deleted there too.</p>
   </>],
   ['Your choices and rights', <>
     <ul>

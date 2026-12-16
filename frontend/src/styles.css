@@ -1843,3 +1843,13 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .risk-signs blockquote { margin: 0 0 .4rem; padding: .5rem .9rem; border-left: 3px solid var(--rule); border-radius: 0 10px 10px 0; background: var(--surf2); overflow-wrap: anywhere }
 .risk-signs p { margin: 0 }
 .risk-checks { display: grid; gap: .4rem; margin: 0 0 1rem; padding-left: 1.2rem }
+
+/* Login activity */
+.card:has(.activity) h3 { margin-top: 1.4rem }
+.activity { list-style: none; padding: 0; margin: 0 0 1rem }
+.activity li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .7rem 0; border-bottom: 1px solid var(--line) }
+.activity li:last-child { border-bottom: 0 }
+.activity li > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere }
+.activity li > div > span:not(.pill) { display: block }
+.activity-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--surf2); color: var(--mute) }
+.activity .warn .activity-icon { background: var(--warnbg); color: var(--warn) }

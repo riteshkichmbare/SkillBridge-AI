@@ -10,6 +10,7 @@ import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerVisitor } from '../../core/requests.js'
+import { record, recordByEmail } from '../activity/service.js'
 
 const CHECK_EMAIL = 'We sent a link to your email. Open it to confirm your email and log in.'
 
@@ -194,9 +195,17 @@ export function accountsRouter() {
     const { email, password } = validate(LoginBody, req.body)
     const result = await callAuth(req, res, (headers) =>
       auth.api.signInEmail({ body: { email, password }, headers, returnHeaders: true }),
-    )
+    ).catch((error) => {
+      // Not waited for: a slower answer would tell a stranger that this email has an account.
+      if (error.status === 401) recordByEmail(email, 'wrong_password')
+      throw error
+    })
     // The password was right, and the authenticator app's code comes next (POST /api/auth/two-factor/verify-totp).
-    if (result.twoFactorRedirect) return res.json({ user: null, twoFactor: true })
+    if (result.twoFactorRedirect) {
+      await recordByEmail(email, 'code_needed')
+      return res.json({ user: null, twoFactor: true })
+    }
+    await record(result.user.id, 'login_password')
     res.json({ user: userToJson(result.user) })
   })
 
@@ -220,7 +229,9 @@ export function accountsRouter() {
   })
 
   router.post('/auth/logout', async (req, res) => {
+    const user = await getUser(req)
     await logOut(req, res)
+    if (user) await record(user.id, 'logout')
     res.json({ user: null })
   })
 

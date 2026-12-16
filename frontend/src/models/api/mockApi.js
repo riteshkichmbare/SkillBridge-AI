@@ -5,6 +5,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], drafts: [], iv: 0, id: 100, byEmail: false,
   // A sample, so the bell has something to show in mock mode.
   notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
+const minutesAgo = n => new Date(Date.now() - n * 60000).toISOString();
+const PHONE = { device: 'Chrome on Android', ip: '198.51.100.24' };
+const LAPTOP = { device: 'Chrome on Windows', ip: '203.0.113.7' };
+const activity = {
+  devices: [{ id: 3, ...LAPTOP, date: minutesAgo(1), current: true }, { id: 2, ...PHONE, date: minutesAgo(300), current: false }, { id: 1, device: 'Safari on iPad', ip: '2001:0db8:85a3:0000:0000:8a2e:0370:7334', date: minutesAgo(3000), current: false }],
+  history: [['login_password', LAPTOP, 1], ['login_password', PHONE, 300], ['wrong_password', PHONE, 301], ['logout', LAPTOP, 1500], ['2fa_off', LAPTOP, 1510], ['login_code', LAPTOP, 2900], ['code_needed', LAPTOP, 2901], ['2fa_on', LAPTOP, 4000]]
+    .map(([kind, from, ago], i) => ({ id: 100 - i, kind, ...from, date: minutesAgo(ago) })),
+};
+const mockLogOut = async ends => {
+  await wait(300);
+  activity.devices = activity.devices.filter(d => d.current || !ends(d));
+  activity.history = [{ id: ++db.id, kind: 'device_out', ...LAPTOP, date: minutesAgo(0) }, ...activity.history];
+  return { ...activity };
+};
 const EMPTY_RESUME = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
 const SAMPLE_RESUME = { ...EMPTY_RESUME, name: 'Asha Verma', headline: 'Junior data analyst', email: 'asha@example.com', phone: '+91 98765 43210', city: 'Nadiad, Gujarat', linkedin: 'https://linkedin.com/in/asha-verma', github: 'https://github.com/asha-verma',
   summary: 'Final-year BCA student who turns messy spreadsheets into clear reports. Looking for a first role in data analysis.',
@@ -68,6 +82,8 @@ export const mockApi = {
   login: async (email) => { await wait(300); return { user: db.users[email] ||= { id: 1, email, accountType: /^hr/.test(email) ? 'recruiter' : /^new/.test(email) ? null : 'seeker', preferences: { role: '', hours: 6 } } }; },
   chooseType: async accountType => { await wait(200); const u = Object.values(db.users)[0]; u.accountType = accountType; return { user: { ...u } }; },
   providers: async () => ({ google: false }), socialLogin: async () => ({ url: '/' }),
+  activity: async () => { await wait(200); return { ...activity }; },
+  logOutDevice: id => mockLogOut(d => d.id === id), logOutOtherDevices: () => mockLogOut(() => true),
   verifyCode: async () => wait(300), verifyBackupCode: async () => wait(300), disableTwoFactor: async () => wait(300),
   enableTwoFactor: async () => { await wait(300); return { totpURI: 'otpauth://totp/SkillSetu:demo?secret=JBSWY3DPEHPK3PXP&issuer=SkillSetu', backupCodes: ['demo1-code1', 'demo2-code2'] }; },
   forgot: async () => wait(300), logout: async () => {}, deleteAccount: async () => { Object.assign(db, { resumes: [], matches: [], roadmaps: [], interviews: [] }); },

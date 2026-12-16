@@ -7,6 +7,8 @@ import { auth } from './core/auth.js'
 import { config } from './core/config.js'
 import { handleError, HttpError } from './core/errors.js'
 import { accountsRouter } from './modules/accounts/router.js'
+import { activityRouter } from './modules/activity/router.js'
+import { rememberVisitor } from './modules/activity/service.js'
 import { router as dashboard } from './modules/dashboard/router.js'
 import { router as gaps } from './modules/gaps/router.js'
 import { builderRouter } from './modules/builder/router.js'
@@ -65,6 +67,7 @@ export function createApp() {
   // Requests come through the frontend's server. This finds the visitor's own address behind it, so the
   // limits count each visitor separately, and one person's wrong passwords do not lock out everyone.
   app.set('trust proxy', config.trustProxy)
+  app.use(rememberVisitor)
   // Standard browser protections on every answer. The API only sends JSON and redirects,
   // so its content policy allows nothing to load or run, and no other site may frame it.
   app.use(helmet({
@@ -76,7 +79,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
-  app.use('/api', accountsRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter())
+  app.use('/api', accountsRouter(), activityRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

@@ -26,6 +26,8 @@ export const realApi = {
   verifyBackupCode: code => http('POST', '/auth/two-factor/verify-backup-code', { code }),
   enableTwoFactor: password => http('POST', '/auth/two-factor/enable', password ? { password } : {}),
   disableTwoFactor: password => http('POST', '/auth/two-factor/disable', password ? { password } : {}),
+  activity: () => http('GET', '/activity'), logOutDevice: id => http('DELETE', `/activity/devices/${id}`),
+  logOutOtherDevices: () => http('DELETE', '/activity/devices'),
   logout: () => http('POST', '/auth/logout'), deleteAccount: () => http('DELETE', '/users/me'),
   savePrefs: p => http('PUT', '/users/me/preferences', p), saveProfile: b => http('PUT', '/users/me/profile', b),
   getProfile: () => http('GET', '/users/me/profile'),

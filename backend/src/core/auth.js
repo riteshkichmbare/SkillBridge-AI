@@ -5,7 +5,9 @@
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { fromNodeHeaders } from 'better-auth/node'
+import { createAuthMiddleware } from 'better-auth/api'
 import { twoFactor } from 'better-auth/plugins'
+import { currentVisitor, record } from '../modules/activity/service.js'
 import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
 import { config } from './config.js'
 import { db } from './db.js'
@@ -34,6 +36,24 @@ function trustedOrigins(request) {
   return origins
 }
 
+/**
+ * What to write in the login history after Better Auth answered one of its own addresses with a new session.
+ * A password login is not here: the accounts module records it, because it may still need a code.
+ */
+const ACTIVITY = {
+  '/callback/:id': 'login_google',
+  '/verify-email': 'login_link',
+  '/two-factor/verify-backup-code': 'login_backup',
+  '/two-factor/disable': '2fa_off',
+}
+
+const recordActivity = createAuthMiddleware(async ({ path, context: { session, newSession } }) => {
+  if (!newSession) return
+  // The same address finishes a login and, for someone already logged in, turns 2FA on.
+  const kind = path === '/two-factor/verify-totp' ? (session ? '2fa_on' : 'login_code') : ACTIVITY[path]
+  if (kind) await record(newSession.user.id, kind)
+})
+
 export const auth = betterAuth({
   appName: 'SkillSetu',
   // Links in emails and Google redirects go to the frontend, which forwards /api here.
@@ -61,6 +81,11 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+  // Better Auth would believe any X-Forwarded-For header. Express only believes our own servers'.
+  databaseHooks: {
+    session: { create: { before: async (session) => ({ data: { ...session, ipAddress: currentVisitor().ip } }) } },
+  },
+  hooks: { after: recordActivity },
   // Reset and confirmation links are saved only as hashes, so a copy of the database cannot use them.
   verification: { storeIdentifier: 'hashed' },
   emailAndPassword: {
@@ -69,6 +94,7 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: ({ user }) => record(user.id, 'password_changed'),
     resetPasswordTokenExpiresIn: 30 * 60,
     // The same scrypt format as before Better Auth, so old passwords still work.
     password: { hash: hashPassword, verify: ({ hash, password }) => checkPassword(password, hash) },
@@ -130,16 +156,20 @@ export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountTy
 /** The headers of an Express request, as Better Auth reads them. */
 export const authHeaders = (req) => fromNodeHeaders(req.headers)
 
+const getSession = (req) => auth.api.getSession({ headers: authHeaders(req) })
+
 /** The logged-in user, or null. */
 export async function getUser(req) {
-  const session = await auth.api.getSession({ headers: authHeaders(req) })
+  const session = await getSession(req)
   return session ? userToJson(session.user) : null
 }
 
 /** Put this before any handler that needs a logged-in user. */
 export async function requireUser(req, res, next) {
-  req.user = await getUser(req)
-  if (!req.user) throw new HttpError(401, 'Please log in.')
+  const login = await getSession(req)
+  if (!login) throw new HttpError(401, 'Please log in.')
+  req.user = userToJson(login.user)
+  req.sessionId = Number(login.session.id)
   next()
 }
 

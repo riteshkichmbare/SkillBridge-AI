@@ -13,6 +13,8 @@ ACCOUNT AND LOGIN
 - Forgot or want to change the password: on the login page choose "Forgot password". The emailed link works once, for 30 minutes. To get there when logged in, log out first.
 - After 10 wrong passwords, wait 15 minutes.
 - Two-step verification with an authenticator app is turned on in Settings. Each backup code works once.
+- Login activity in Settings shows the devices that are logged in now, with a button to log each one out, and the history of logins, wrong passwords and security changes with device, IP address and time. It is kept for 90 days.
+- Saw a login that was not you? Log that device out in Settings, change the password with "Forgot password" (this logs out every device), and turn on two-step verification.
 - Name, photo, personal details and career goal: open the menu at the top right, then Your profile, then Edit profile.
 - Delete the account in Settings, under "Delete account". This removes the files and all data for good.
 

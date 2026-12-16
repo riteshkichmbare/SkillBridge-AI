@@ -17,7 +17,8 @@ const resume = {
 const ok = body => () => Response.json(body);
 const fail = (status, detail) => () => Response.json({ detail }, { status });
 const noNotes = { items: [], unread: 0, byEmail: false };
-const loggedIn = { 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
+const noActivity = { devices: [], history: [] };
+const loggedIn = { 'GET /api/activity': ok(noActivity), 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
 const loggedOut = { ...loggedIn, 'GET /api/auth/me': ok({ user: null }) };
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
@@ -798,6 +799,29 @@ test('notification emails are turned on in Settings', async () => {
   fireEvent.click(box);
   await waitFor(() => expect(box.checked).toBe(true));
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
+});
+
+test('Settings shows the login activity and logs out another device', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const date = '2026-12-16T10:12:00Z';
+  const here = { id: 2, device: 'Chrome on Windows', ip: '203.0.113.7', date, current: true };
+  const phone = { id: 1, device: 'Safari on iPhone', ip: '198.51.100.4', date, current: false };
+  const history = Array.from({ length: 8 }, (_, i) => ({ id: i, kind: i ? 'login_password' : 'wrong_password', device: 'Edge on Windows', ip: null, date }));
+  const replies = { ...loggedIn, 'GET /api/activity': ok({ devices: [here, phone], history }), 'DELETE /api/activity/devices/1': fail(503, 'Database down.') };
+  renderApp(replies);
+  await screen.findByText('This device');
+  screen.getByText('Wrong password');
+  expect(screen.getAllByText('Edge on Windows')).toHaveLength(6);
+  click('Show 2 more');
+  expect(screen.getAllByText('Edge on Windows')).toHaveLength(8);
+
+  click(/^Log out Safari on iPhone/);
+  expect((await screen.findByRole('alert')).textContent).toBe('Database down.');
+  screen.getByText('Safari on iPhone');
+  replies['DELETE /api/activity/devices/1'] = ok({ devices: [here], history });
+  click(/^Log out Safari on iPhone/);
+  await waitFor(() => expect(screen.queryByText('Safari on iPhone')).toBeNull());
+  expect(screen.queryByRole('button', { name: 'Log out all other devices' })).toBeNull();
 });
 
 test('Settings says so when the email setting cannot load', async () => {

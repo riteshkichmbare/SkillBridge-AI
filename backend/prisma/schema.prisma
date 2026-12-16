@@ -43,6 +43,7 @@ model User {
   company       Company?
   applications  Application[]
   feedback      Feedback[]
+  activity      Activity[]
 
   @@map("users")
 }
@@ -494,6 +495,25 @@ model Application {
   @@index([userId])
   @@index([resumeId])
   @@map("applications")
+}
+
+// ---- activity ----
+
+/// The login history in Settings. Kept for 90 days (notifications/checks.js).
+model Activity {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// "login_password", "wrong_password", "2fa_on" and so on. The texts are in the frontend's activityModel.js.
+  kind      String   @db.VarChar(20)
+  /// "Chrome on Windows".
+  device    String   @db.VarChar(60)
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("activity")
 }
 
 // ---- support ----

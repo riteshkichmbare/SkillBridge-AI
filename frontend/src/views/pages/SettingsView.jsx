@@ -1,4 +1,5 @@
 import { useSettingsController } from '../../controllers/useSettingsController';
+import LoginActivityCard from '../components/LoginActivityCard';
 import TwoFactorCard from '../components/TwoFactorCard';
 import Icon from '../components/Icon';
 import { Err, PageHeader } from '../components/ui';
@@ -23,6 +24,8 @@ export default function SettingsView({ user, setUser, onOut }) {
         <Err m={s.emailErr} />
       </div>
       <TwoFactorCard user={user} setUser={setUser} />
+      {/* The key loads it again when two-step verification changes, which is in the history too. */}
+      <LoginActivityCard key={String(user.twoFactor)} twoFactor={user.twoFactor} />
       <div className="card danger-zone">
         <h2 className="card-title"><Icon name="trash" />Delete account</h2>
         <p>{recruiter ? 'This permanently removes your company, your jobs and every application to them.' : 'This permanently removes your files and records. Companies no longer see your applications.'}</p>

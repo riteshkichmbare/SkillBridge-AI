@@ -21,6 +21,7 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Feedback:** a star rating and a message from any logged-in user, saved and emailed to the team.
 - **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
 - **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
+- **Login activity:** the devices that are logged in now, and a history with device, IP address and time.
 
 ## Run with Docker
 
@@ -98,6 +99,10 @@ The first run takes longer because it downloads MySQL.
 - Two-step verification works with any authenticator app (turned on in Settings), with 10 backup codes.
 - "Continue with Google" appears once its keys are in `.env` (see `.env.example`).
 - Logins last 7 days and are stored in the `sessions` table. The browser holds an HttpOnly cookie.
+- Login activity (Settings) lists those sessions and the `activity` table, which is kept for 90 days. The code is in
+  `backend/src/modules/activity/`. Call `record(userId, kind)` to add a line, and give the new kind its text in
+  `frontend/src/models/activityModel.js`.
+- Behind another proxy, set `TRUST_PROXY` to its address, or every login shows the proxy's IP address.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
   Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the
   backend terminal, and in production sign-up is turned off until they are set.
@@ -253,6 +258,7 @@ Each module has a folder in `backend/src/modules/`.
 | `notifications` | added later | Ritesh |
 | `support` | added later | Ritesh |
 | `safety` | added later | Ritesh |
+| `activity` | added later | Ritesh |
 
 Shared backend code is in `backend/src/core/`: settings, database, login check, errors and the LLM wrapper.
 The agreed gap format is in `backend/src/modules/gaps/schemas.js`.
