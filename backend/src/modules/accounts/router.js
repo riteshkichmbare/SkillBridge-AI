@@ -8,16 +8,21 @@ import { ACCOUNT_TYPES, auth, authHeaders, getUser, loginProviders, requireUser,
 import { config } from '../../core/config.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
+import { checkPassword, hashPassword } from './passwords.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerVisitor } from '../../core/requests.js'
 import { record, recordByEmail } from '../activity/service.js'
 
-const CHECK_EMAIL = 'We sent a link to your email. Open it to confirm your email and log in.'
+const CHECK_EMAIL = 'We sent a 6-digit code to your email.'
+const WRONG_CODE = 'That code is not right or has expired. Check the newest email, or ask for a new code.'
 
 // Better Auth's errors, in the words the rest of the app uses.
 const MESSAGES = {
   INVALID_EMAIL_OR_PASSWORD: [401, 'Wrong email or password.'],
-  EMAIL_NOT_VERIFIED: [403, 'Please confirm your email first. We sent you a new link. Check your Spam folder too.'],
+  EMAIL_NOT_VERIFIED: [403, CHECK_EMAIL],
+  INVALID_OTP: [400, WRONG_CODE],
+  OTP_EXPIRED: [400, WRONG_CODE],
+  TOO_MANY_ATTEMPTS: [400, 'Too many wrong codes. Ask for a new code.'],
   INVALID_TOKEN: [400, 'This reset link is not valid or has expired. Please request a new one.'],
   USER_ALREADY_EXISTS: [409, 'An account with this email already exists.'],
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: [409, 'An account with this email already exists.'],
@@ -77,6 +82,8 @@ const LoginBody = z.object(
   { email, password: z.string('Enter your password.').min(1, 'Enter your password.').max(128, 'Wrong email or password.') },
   'Enter your email and password.',
 )
+
+const ConfirmBody = LoginBody.extend({ code: z.string('Enter the 6-digit code.').regex(/^\d{6}$/, 'Enter the 6-digit code.') })
 
 const PreferencesBody = z.object(
   {
@@ -178,28 +185,64 @@ export function accountsRouter() {
   // Stops someone flooding an inbox with reset emails.
   const limitResetEmails = limitPerVisitor(5, 'Too many requests. Please try again in 15 minutes.')
 
-  router.post('/auth/signup', limitFailures, async (req, res) => {
+  // Stops someone flooding an inbox with codes. Logging in counts only when it sends one.
+  const limitCodes = (options) =>
+    limitPerVisitor(5, 'We sent several codes to this email. Please try again in 15 minutes.', {
+      keyGenerator: (req) => String(req.body?.email).trim().toLowerCase(),
+      ...options,
+    })
+  const limitLoginCodes = limitCodes({ skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => !res.locals.codeSent })
+
+  /** The email and password login of an account whose email is not confirmed yet. */
+  const findUnconfirmed = (email) => db.account.findFirst({ where: { providerId: 'credential', user: { email, emailVerified: false } } })
+
+  router.post('/auth/signup', limitFailures, limitCodes(), async (req, res) => {
     const { email, password, account_type } = validate(SignupBody, req.body)
     checkEmailIsSetUp()
-    await callAuth(req, res, (headers) =>
-      auth.api.signUpEmail({ body: { email, password, name: email.split('@')[0] }, headers, returnHeaders: true }),
-    )
-    // Only a new account. One that already has a type, or is in use, stays as it is.
-    await db.user.updateMany({ where: { email, accountType: null, emailVerified: false }, data: { accountType: account_type } })
+    const unconfirmed = await findUnconfirmed(email)
+    if (unconfirmed) {
+      // They signed up before and never confirmed. Start again with the new password, and send a new code.
+      await db.account.update({ where: { id: unconfirmed.id }, data: { password: await hashPassword(password) } })
+      await callAuth(req, res, (headers) =>
+        auth.api.sendVerificationOTP({ body: { email, type: 'email-verification' }, headers, returnHeaders: true }),
+      )
+    } else {
+      await callAuth(req, res, (headers) =>
+        auth.api.signUpEmail({ body: { email, password, name: email.split('@')[0] }, headers, returnHeaders: true }),
+      )
+    }
+    // Only until the email is confirmed. An account in use stays as it is.
+    await db.user.updateMany({ where: { email, emailVerified: false }, data: { accountType: account_type } })
     // The same reply when the email already has an account, so nobody can find out who has one.
-    // Better Auth then sends no new link.
     res.status(201).json({ user: null, detail: CHECK_EMAIL })
   })
 
-  router.post('/auth/login', limitFailures, async (req, res) => {
+  // The code from the email. The password is asked too: someone else may have signed up with this email first,
+  // and the owner's code must not switch on an account with a stranger's password.
+  router.post('/auth/confirm-email', limitFailures, async (req, res) => {
+    const { email, password, code } = validate(ConfirmBody, req.body)
+    const unconfirmed = await findUnconfirmed(email)
+    // Hashing takes as long as checking, so the speed does not tell who has an account.
+    const samePassword = unconfirmed ? await checkPassword(password, unconfirmed.password) : !(await hashPassword(password))
+    if (!samePassword) throw new HttpError(400, WRONG_CODE)
+    const { user } = await callAuth(req, res, (headers) =>
+      auth.api.verifyEmailOTP({ body: { email, otp: code }, headers, returnHeaders: true }),
+    )
+    res.json({ user: userToJson(user) })
+  })
+
+  router.post('/auth/login', limitFailures, limitLoginCodes, async (req, res) => {
     const { email, password } = validate(LoginBody, req.body)
     const result = await callAuth(req, res, (headers) =>
       auth.api.signInEmail({ body: { email, password }, headers, returnHeaders: true }),
     ).catch((error) => {
       // Not waited for: a slower answer would tell a stranger that this email has an account.
       if (error.status === 401) recordByEmail(email, 'wrong_password')
-      throw error
+      // The password was right, but the email is not confirmed yet. Better Auth just sent a new code.
+      if (error.status !== 403) throw error
+      res.locals.codeSent = true
     })
+    if (!result) return res.json({ user: null, confirmEmail: true })
     // The password was right, and the authenticator app's code comes next (POST /api/auth/two-factor/verify-totp).
     if (result.twoFactorRedirect) {
       await recordByEmail(email, 'code_needed')

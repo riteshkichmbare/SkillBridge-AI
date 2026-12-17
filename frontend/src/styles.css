@@ -1896,21 +1896,3 @@ fieldset.yesno label:has(:checked) { border-color: var(--pri); background: var(-
   .mydata dl > div { grid-template-columns: 11rem 1fr }
   .mydata table { min-width: 0; font-size: .8rem }
 }
-
-/* Skill radar on the dashboard */
-.radar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; margin: .6rem 0 1.2rem }
-.radar figure { margin: 0 }
-.radar svg { display: block; width: 100%; max-width: 480px; margin: 0 auto }
-.radar text { fill: var(--ink); font: 600 13px var(--sans) }
-.radar-grid { fill: none; stroke: var(--line) }
-.radar-need { fill: none; stroke: var(--mute); stroke-width: 2; stroke-linejoin: round }
-.radar-you { fill: var(--pri); fill-opacity: .14; stroke: var(--pri); stroke-width: 2.5; stroke-linejoin: round }
-.radar-dot { fill: var(--pri); stroke: var(--surf); stroke-width: 2 }
-.radar figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; font-size: .9rem }
-.radar-key { width: 18px; height: 3px; border-radius: 2px; background: var(--mute) }
-.radar-key.you { background: var(--pri) }
-.radar-key.need { margin-left: .8rem }
-.radar ul { list-style: none; margin: 0; padding: 0 }
-.radar li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
-.radar li:last-child { border-bottom: 0 }
-@media (max-width: 700px) { .radar { grid-template-columns: 1fr } }

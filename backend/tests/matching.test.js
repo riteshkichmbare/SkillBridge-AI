@@ -113,21 +113,7 @@ test('scores a resume, ranks the gaps and shows them on the dashboard', async ()
   expect(dashboard.history).toEqual([
     { id: body.match_id, title: 'Junior Developer', score: 60, date: body.date },
   ])
-  expect(dashboard.skills).toEqual({
-    title: 'Junior Developer', strong: 1, weak: 1, missing: 1,
-    radar: [
-      { skill: 'React', level: 1, required: true },
-      { skill: 'SQL', level: 0.5, required: true },
-      { skill: 'AWS', level: 0, required: false },
-    ],
-  })
-
-  // A newer match with too few skills for a shape does not take the chart away.
-  const saved = await db.matchResult.findUnique({ where: { id: body.match_id } })
-  await db.matchResult.create({ data: { resumeId: saved.resumeId, jobId: saved.jobId, score: 100, skillDetails: saved.skillDetails.slice(0, 1), gaps: [] } })
-  const later = (await browser.get('/api/dashboard')).body
-  expect(later.history[0].score).toBe(100)
-  expect(later.skills.radar).toHaveLength(3)
+  expect(dashboard.skills).toEqual({ title: 'Junior Developer', strong: 1, weak: 1, missing: 1 })
 })
 
 test("uses the user's corrections", async () => {

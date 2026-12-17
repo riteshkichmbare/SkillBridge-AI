@@ -25,6 +25,7 @@ export const realApi = {
   me: () => http('GET', '/auth/me'),
   signup: (e, p, type = 'seeker') => http('POST', '/auth/signup', { email: e, password: p, account_type: type }),
   chooseType: type => http('PUT', '/users/me/account-type', { account_type: type }), login: (e, p) => http('POST', '/auth/login', { email: e, password: p }),
+  confirmEmail: (e, p, code) => http('POST', '/auth/confirm-email', { email: e, password: p, code }),
   forgot: e => http('POST', '/auth/forgot-password', { email: e }),
   resetPassword: (token, p) => http('POST', '/auth/reset-password', { token, new_password: p }),
   providers: () => http('GET', '/auth/providers'),

@@ -13,21 +13,10 @@ const HISTORY_LENGTH = 20
 
 export const router = Router()
 
-// A radar chart needs 3 corners to have a shape, and more than 8 make it hard to read.
-const RADAR_MIN = 3
-const RADAR_SKILLS = 8
-
-/**
- * How many skills of a match are strong, weak and missing (S17), and the most important ones for the
- * radar chart. `level` is 1 for a proven skill, 0.5 for a weak one and 0 for a missing one.
- */
-function countSkills({ title, strong, gaps, details }) {
+/** How many skills of a match are strong, weak and missing (S17). */
+function countSkills({ title, strong, gaps }) {
   const count = (status) => gaps.filter((gap) => gap.status === status).length
-  const radar = details
-    .map(({ skill, value, importance }) => ({ skill, level: value, required: importance === 'required' }))
-    .sort((a, b) => b.required - a.required)
-    .slice(0, RADAR_SKILLS)
-  return { title, strong: strong.length, weak: count('weak'), missing: count('missing'), radar }
+  return { title, strong: strong.length, weak: count('weak'), missing: count('missing') }
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -79,8 +68,7 @@ router.get('/dashboard', requireSeeker, async (req, res) => {
   res.json({
     resumes,
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
-    // The newest match that the radar chart can draw, or else the newest one.
-    skills: matches.length ? countSkills(matches.find(({ details }) => details.length >= RADAR_MIN) ?? matches[0]) : null,
+    skills: matches.length ? countSkills(matches[0]) : null,
     progress: countProgress(roadmap),
     interviews: interviews.map(({ id, job, skill, overallScore, createdAt }) => ({
       id,

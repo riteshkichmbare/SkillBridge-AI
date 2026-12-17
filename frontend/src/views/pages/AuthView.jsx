@@ -15,12 +15,12 @@ const RECRUITER_PERKS = [
   ['badge', 'Spot skills verified with a test'],
 ];
 
-const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification' };
-const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify' };
+const TITLES = { login: 'Log in', signup: 'Create account', forgot: 'Reset password', code: 'Two-step verification', confirm: 'Confirm your email' };
+const BUTTONS = { login: 'Log in', signup: 'Sign up', forgot: 'Send reset link', code: 'Verify', confirm: 'Confirm and log in' };
 
 /* Auth (S1–S3), with 2FA and Google login */
 export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
-  const { accountType, setAccountType, mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin } =
+  const { accountType, setAccountType, mode, setMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, newCode, socialLogin } =
     useAuthController({ onIn, initialMode });
   const hiring = mode === 'signup' && accountType === 'recruiter';
   const social = (mode === 'login' || mode === 'signup') && providers.google;
@@ -54,6 +54,12 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
                 onChange={e => setField('code', e.target.value)}
               />
             </>
+          ) : mode === 'confirm' ? (
+            <>
+              <p className="mute">We sent a 6-digit code to <b>{form.email.trim()}</b>. It works for 15 minutes.</p>
+              <Field label="Code from the email" autoComplete="one-time-code" inputMode="numeric" maxLength={7} required autoFocus value={form.code} onChange={e => setField('code', e.target.value)} />
+              <p className="mute small">Can’t find the email? Check your Spam folder.</p>
+            </>
           ) : (
             <>
               {mode === 'signup' && <AccountTypes value={accountType} onChange={setAccountType} />}
@@ -64,8 +70,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
             </>
           )}
           <Err m={err} />
-          {/* Both messages here are about an email we sent. */}
-          {msg && <div role="status"><p>{msg}</p><p className="mute small">Can’t find the email? Check your Spam folder.</p></div>}
+          {msg && <div role="status"><p>{msg}</p>{mode === 'forgot' && <p className="mute small">Can’t find the email? Check your Spam folder.</p>}</div>}
           <Progress on={busy} />
           <button className="btn wide" disabled={busy}>{BUTTONS[mode]}</button>
           {mode === 'signup' && (
@@ -99,6 +104,7 @@ export default function AuthView({ mode: initialMode, onIn, onBack, onLegal }) {
                 {'  |  '}
               </>
             )}
+            {mode === 'confirm' && <><button type="button" className="link" disabled={busy} onClick={newCode}>Send a new code</button>{'  |  '}</>}
             {mode !== 'login' && <button type="button" className="link" onClick={() => setMode('login')}>Back to log in</button>}
           </p>
         </form>

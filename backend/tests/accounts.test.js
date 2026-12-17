@@ -36,11 +36,9 @@ async function withEmails(send) {
   }
 }
 
-/** The address in the newest confirmation email, without the frontend's part. */
-const confirmLink = (emails) => {
-  const url = new URL(emails.match(/http\S+verify-email\S+/g).at(-1))
-  return url.pathname + url.search
-}
+/** The code in the newest confirmation email. */
+const emailedCode = (emails) => [...emails.matchAll(/Your code is (\d{6})/g)].at(-1)[1]
+const confirmEmail = (browser, code, login = account) => browser.post('/api/auth/confirm-email').send({ ...login, code })
 
 const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, accountType: 'seeker', twoFactor: false, preferences: { role: '', hours: 6 } }
 
@@ -48,20 +46,17 @@ test('sign up, confirm the email, log out and log in again', async () => {
   const browser = request.agent(app)
   const signup = await withEmails(() => browser.post('/api/auth/signup').send(account))
   expect(signup.response.status).toBe(201)
-  expect(signup.response.body).toEqual({
-    user: null,
-    detail: 'We sent a link to your email. Open it to confirm your email and log in.',
-  })
+  expect(signup.response.body).toEqual({ user: null, detail: 'We sent a 6-digit code to your email.' })
   expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
 
-  // Logging in before confirming sends the link again.
+  // Logging in before confirming sends a new code, and the old one stops working.
   const early = await withEmails(() => browser.post('/api/auth/login').send(account))
-  expect(early.response.status).toBe(403)
-  expect(early.response.body.detail).toBe('Please confirm your email first. We sent you a new link. Check your Spam folder too.')
-  expect(early.emails).toContain('verify-email')
+  expect(early.response.body).toEqual({ user: null, confirmEmail: true })
+  const [old, code] = [emailedCode(signup.emails), emailedCode(early.emails)]
+  if (old !== code) expect((await confirmEmail(browser, old)).status).toBe(400)
 
-  const confirm = await browser.get(confirmLink(early.emails))
-  expect(confirm.status).toBe(302)
+  const confirm = await confirmEmail(browser, code)
+  expect(confirm.body).toEqual({ user })
   expect(confirm.headers['set-cookie'][0]).toMatch(/^skillbridge\.session_token=.*HttpOnly.*SameSite=Lax/)
   expect((await browser.get('/api/auth/me')).body).toEqual({ user })
   expect((await browser.get('/api/dashboard')).status).toBe(200)
@@ -76,12 +71,63 @@ test('sign up, confirm the email, log out and log in again', async () => {
   expect((await browser.get('/api/dashboard')).status).toBe(200)
 })
 
-test('a made-up confirmation link does not log in', async () => {
+test('a code stops working after 5 wrong tries, after 15 minutes, and once it is used', async () => {
+  const browser = request.agent(app)
+  const { emails } = await withEmails(() => browser.post('/api/auth/signup').send(account))
+  const code = emailedCode(emails)
+  const wrong = code === '123456' ? '654321' : '123456'
+  expect((await confirmEmail(browser, '12345')).body.detail).toBe('Enter the 6-digit code.')
+  for (let i = 0; i < 5; i++) expect((await confirmEmail(browser, wrong)).body.detail).toMatch('That code is not right')
+  expect((await confirmEmail(browser, code)).status).toBe(400)
+
+  const next = await withEmails(() => browser.post('/api/auth/login').send(account))
+  await db.verification.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
+  expect((await confirmEmail(browser, emailedCode(next.emails))).body.detail).toMatch('has expired')
+  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+
+  app = createApp()
+  const other = request.agent(app)
+  const last = await withEmails(() => other.post('/api/auth/login').send(account))
+  expect((await confirmEmail(other, emailedCode(last.emails))).status).toBe(200)
+  expect((await confirmEmail(request.agent(app), emailedCode(last.emails))).status).toBe(400)
+}, 20_000)
+
+test('signing up again before confirming sends a new code and takes the new password', async () => {
   const browser = request.agent(app)
   await withEmails(() => browser.post('/api/auth/signup').send(account))
-  await browser.get('/api/auth/verify-email?token=made-up&callbackURL=/')
-  expect((await browser.get('/api/auth/me')).body).toEqual({ user: null })
+  const again = { ...account, password: 'another password', account_type: 'recruiter' }
+  const { response, emails } = await withEmails(() => browser.post('/api/auth/signup').send(again))
+  expect(response.status).toBe(201)
+  expect((await confirmEmail(browser, emailedCode(emails), again)).body.user).toMatchObject({ email: account.email, accountType: 'recruiter' })
+  expect(await db.user.count()).toBe(1)
+  expect((await request(app).post('/api/auth/login').send(account)).status).toBe(401)
 })
+
+test('a code from the owner does not switch on an account with a stranger\'s password', async () => {
+  await withEmails(() => request(app).post('/api/auth/signup').send(account))
+  const stranger = { ...account, password: 'strangers password' }
+  const { emails } = await withEmails(() => request(app).post('/api/auth/signup').send(stranger))
+  expect((await confirmEmail(request(app), emailedCode(emails))).status).toBe(400)
+  expect((await db.user.findFirst()).emailVerified).toBe(false)
+})
+
+test('signing up with an email in use changes nothing, looks the same, and tells its owner', async () => {
+  await signUp(request.agent(app), account.email, account.password)
+  const stranger = { ...account, password: 'strangers password', account_type: 'recruiter' }
+  const { response, emails } = await withEmails(() => request(app).post('/api/auth/signup').send(stranger))
+  expect(response.body).toEqual({ user: null, detail: 'We sent a 6-digit code to your email.' })
+  expect(emails).toContain('You already have a SkillSetu account')
+  expect(emails).not.toContain('Your code is')
+  expect((await request(app).post('/api/auth/login').send(account)).body).toEqual({ user })
+})
+
+test('one inbox gets at most 5 codes in 15 minutes from each page', async () => {
+  const send = (path, email = account.email) => withEmails(() => request(app).post(path).send({ ...account, email }))
+  await send('/api/auth/signup')
+  for (let i = 0; i < 5; i++) expect((await send('/api/auth/login')).response.status).toBe(200)
+  expect((await send('/api/auth/login')).response.status).toBe(429)
+  expect((await send('/api/auth/signup', 'ravi@example.com')).response.status).toBe(201)
+}, 20_000)
 
 test('a copied cookie stops working after logout', async () => {
   const login = await signUp(request.agent(app), account.email, account.password)
@@ -97,16 +143,17 @@ test('expired sessions are refused', async () => {
   expect((await browser.get('/api/dashboard')).status).toBe(401)
 })
 
-test('stores only a hash of the password and of email links', async () => {
+test('stores only a hash of the password, the emailed code and reset links', async () => {
   const { emails } = await withEmails(() => request(app).post('/api/auth/signup').send(account))
-  const token = new URL(emails.match(/http\S+/)[0]).searchParams.get('token')
-  const stored = JSON.stringify([await db.user.findMany(), await db.account.findMany(), await db.verification.findMany()])
+  const verifications = await db.verification.findMany()
+  expect(verifications).toHaveLength(1)
+  expect(`${verifications[0].identifier} ${verifications[0].value}`).not.toContain(emailedCode(emails))
+  const stored = JSON.stringify([await db.user.findMany(), await db.account.findMany(), verifications])
   expect(stored).toMatch(/scrypt\$/)
   expect(stored).not.toContain(account.password)
   const reset = await withEmails(() => request(app).post('/api/auth/forgot-password').send({ email: account.email }))
   const resetToken = reset.emails.match(/token=([\w-]+)/)[1]
   expect(JSON.stringify(await db.verification.findMany())).not.toContain(resetToken)
-  expect(token).toBeTruthy()
 })
 
 test('old passwords from before Better Auth still work', async () => {
@@ -131,7 +178,7 @@ test('signing up again does not reveal the account, and invalid details are refu
   await signUp(request.agent(app), account.email, account.password)
   const again = await withEmails(() => request(app).post('/api/auth/signup').send({ ...account, password: 'another one' }))
   expect(again.response.status).toBe(201)
-  expect(again.emails).toBe('')
+  expect(again.response.body.detail).toBe('We sent a 6-digit code to your email.')
   expect((await request(app).post('/api/auth/login').send(account)).status).toBe(200)
 
   const signup = async (body) => (await request(app).post('/api/auth/signup').send(body)).body.detail

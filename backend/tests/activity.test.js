@@ -112,13 +112,13 @@ test('records a wrong password, a logout and a new password', async () => {
   expect(await kinds(browser)).toEqual(['login_password', 'password_changed', 'logout', 'wrong_password', 'login_password'])
 }, 20_000)
 
-test('opening the confirmation link counts as a login', async () => {
+test('confirming the email counts as a login', async () => {
   const browser = device(IPHONE, '198.51.100.4')
   const log = vi.spyOn(console, 'log').mockImplementation(() => {})
   await browser.post('/api/auth/signup').send(account)
-  const link = new URL(log.mock.calls.flat().join('\n').match(/http\S+verify-email\S+/)[0])
+  const [, code] = log.mock.calls.flat().join('\n').match(/Your code is (\d{6})/)
   log.mockRestore()
-  await browser.get(link.pathname + link.search)
+  await browser.post('/api/auth/confirm-email').send({ ...account, code })
   const { devices, history } = await load(browser)
   expect(history).toMatchObject([{ kind: 'login_link', device: 'Safari on iPhone', ip: '198.51.100.4' }])
   expect(devices).toMatchObject([{ ip: '198.51.100.4', current: true }])

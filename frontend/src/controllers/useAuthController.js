@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { authModel, takeLoginError } from '../models/authModel';
 import { useTask } from './useTask';
 
-// Modes: login, signup, forgot (reset email), code (the authenticator app's code after the password).
+// Modes: login, signup, forgot (reset email), code (the authenticator app's code after the password),
+// confirm (the code we emailed to a new account).
 export function useAuthController({ onIn, initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ email: '', password: '', code: '' });
   const [backup, setBackup] = useState(false);
+  // 'signup' or 'login': what sent the code, so a new code is asked for in the same way.
+  const [codeFrom, setCodeFrom] = useState('signup');
   // 'seeker' or 'recruiter', chosen when signing up.
   const [accountType, setAccountType] = useState(authModel.rememberedType);
   const [msg, setMsg] = useState('');
@@ -26,6 +29,17 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
     setErr('');
   };
 
+  // Signs up or logs in. Either one may send a code to the email, which comes next.
+  const enter = async how => {
+    const { user, twoFactor } = how === 'signup'
+      ? await authModel.signup(form.email, form.password, accountType)
+      : await authModel.login(form.email, form.password);
+    if (user) return onIn(user);
+    setField('code', '');
+    setCodeFrom(how);
+    changeMode(twoFactor ? 'code' : 'confirm');
+  };
+
   const submit = () => run(async () => {
     if (mode === 'forgot') {
       await authModel.forgotPassword(form.email);
@@ -36,19 +50,16 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
       onIn(await authModel.verifyCode(form.code, backup));
       return;
     }
-    if (mode === 'signup') {
-      const { user, detail } = await authModel.signup(form.email, form.password, accountType);
-      if (user) return onIn(user);
-      changeMode('login');
-      setMsg(detail);
+    if (mode === 'confirm') {
+      onIn(await authModel.confirmEmail(form.email, form.password, form.code));
       return;
     }
-    const { user, twoFactor } = await authModel.login(form.email, form.password);
-    if (twoFactor) {
-      changeMode('code');
-      return;
-    }
-    onIn(user);
+    await enter(mode);
+  });
+
+  const newCode = () => run(async () => {
+    await enter(codeFrom);
+    setMsg('We sent a new code. Only the newest one works.');
   });
 
   const socialLogin = provider => run(() => {
@@ -56,5 +67,5 @@ export function useAuthController({ onIn, initialMode = 'login' }) {
     return authModel.socialLogin(provider);
   });
 
-  return { accountType, setAccountType, mode, setMode: changeMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, socialLogin };
+  return { accountType, setAccountType, mode, setMode: changeMode, form, setField, backup, setBackup, msg, providers, busy, err, submit, newCode, socialLogin };
 }

@@ -14,19 +14,18 @@ function checkPassword(password) {
 }
 
 // Authenticator apps show codes like "123 456".
-function sixDigits(code) {
+function sixDigits(code, from = 'your authenticator app') {
   const digits = code.replace(/\s/g, '');
-  if (!/^\d{6}$/.test(digits)) throw new Error('Enter the 6-digit code from your authenticator app.');
+  if (!/^\d{6}$/.test(digits)) throw new Error(`Enter the 6-digit code from ${from}.`);
   return digits;
 }
 
-// Better Auth sends the browser back with ?error=... when an email link or Google login fails.
+// Better Auth sends the browser back with ?error=... when a Google login fails.
 export function takeLoginError() {
   const params = new URLSearchParams(window.location.search);
   const error = params.get('error');
   if (!error) return '';
   window.history.replaceState(null, '', window.location.pathname);
-  if (/token/i.test(error)) return 'This confirmation link is not valid or has expired. Log in to get a new one.';
   // Google sent the browser back with a one-time code that was already used or too old.
   if (/state/i.test(error)) return 'That login took too long or was opened twice. Please click "Continue with Google" again.';
   return 'Could not log in with that account. Please try again.';
@@ -36,14 +35,18 @@ export const authModel = {
   // The login cookie keeps the user signed in after a page refresh. Returns null when logged out.
   restoreUser: async () => (await api.me()).user,
 
-  // Returns { user } when logged in, or { twoFactor: true } when the authenticator app's code comes next.
+  // Returns { user } when logged in, { twoFactor: true } when the authenticator app's code comes next,
+  // or { confirmEmail: true } when the email is not confirmed yet. A new code was then sent to it.
   login: (email, password) => api.login(email, password),
 
-  // Returns { detail } with "check your email", or { user } with the sample data.
+  // Sends a code to the email. Returns { detail }, or { user } with the sample data.
   async signup(email, password, accountType) {
     checkPassword(password);
     return api.signup(email, password, accountType);
   },
+
+  // The code from the email finishes the sign-up and logs in.
+  confirmEmail: async (email, password, code) => (await api.confirmEmail(email, password, sixDigits(code, 'the email'))).user,
 
   // 'seeker' or 'recruiter'. It is remembered in this tab, so the choice is still there after the trip to Google.
   rememberType: type => { try { sessionStorage.setItem(TYPE_KEY, type); } catch { /* Storage is blocked: they choose again. */ } },
