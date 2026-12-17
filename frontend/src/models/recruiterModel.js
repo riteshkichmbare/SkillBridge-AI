@@ -6,6 +6,49 @@ const LOGO_SIZE = 160;
 const MAX_LOGO = 60_000;
 export const MAX_COMPARE = 3;
 
+// The same rules as the server, so the form can say what is wrong next to the field before anything is sent.
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/;
+const FEE = /\b(?:registration|security|training|joining|processing|application|interview|placement|kit)\s+(?:fees?|deposit|charges?|amount)\b|\bpay\s+(?:a\s+|the\s+)?(?:fee|deposit)\b|\brefundable\s+(?:fee|deposit|amount)\b/i;
+const LOWEST_PAY = { month: 1000, year: 12000 };
+const twice = list => new Set(list.map(text => text.trim().toLowerCase())).size < list.length;
+const localDay = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+
+/** What is wrong with a job form, as { field: message }. Empty when it can be posted. */
+export function postProblems(form, skills) {
+  const problems = {};
+  const title = form.title.trim();
+  const text = form.description.trim();
+  if (!title) problems.title = 'Enter the job title.';
+  else if (title.length < 3 || !/\p{L}/u.test(title)) problems.title = 'Enter a real job title, like Junior web developer.';
+  else if (CONTACT.test(title)) problems.title = 'Remove the phone number or email from the title.';
+  if (text.length < 80) problems.description = `Write at least 80 characters about the work (${text.length} so far).`;
+  else if (CONTACT.test(text)) problems.description = 'Remove the phone number or email. Applicants reach you through SkillSetu, and you see their details when you shortlist them.';
+  else if (FEE.test(`${title} ${text}`)) problems.description = 'Remove the request for money. Jobs on SkillSetu never ask applicants to pay a fee or deposit.';
+
+  if (!skills.length) problems.skills = 'Add at least one skill, so applicants can be matched.';
+  else if (!skills.some(s => s.importance === 'required')) problems.skills = 'Mark at least one skill as a must-have.';
+  else if (twice(skills.map(s => s.name))) problems.skills = 'A skill is in the list twice. Remove one of them.';
+
+  if (form.workplace !== 'remote' && !form.city.trim()) problems.city = 'Enter the city of the office.';
+  const [min, max] = [form.pay_min, form.pay_max].map(v => (String(v).trim() === '' ? null : Number(v)));
+  if ([min, max].some(v => v !== null && (!Number.isInteger(v) || v < 0))) problems.pay = 'Enter the pay in whole rupees, without commas.';
+  else if (max !== null && min === null) problems.pay = 'Enter the lowest pay too.';
+  else if (max !== null && max < min) problems.pay = 'The highest pay must not be below the lowest.';
+  else if ([min, max].some(v => v && v < LOWEST_PAY[form.pay_period])) problems.pay = `That pay looks too low. Enter it in rupees, like ${form.pay_period === 'year' ? '300000 a year' : '15000 a month'}.`;
+  else if (form.pay_period === 'month' && [min, max].some(v => v > 1_000_000)) problems.pay = 'That is more than ₹10 lakh a month. Did you mean a year?';
+
+  const openings = Number(form.openings);
+  if (!Number.isInteger(openings) || openings < 1 || openings > 1000) problems.openings = 'Enter a number of openings from 1 to 1000.';
+  if (!form.last_date) problems.last_date = 'Choose the last date to apply.';
+  else if (form.last_date < localDay(Date.now())) problems.last_date = 'This date has passed. Choose a later one.';
+  else if (form.last_date > localDay(Date.now() + 365 * DAY)) problems.last_date = 'Choose a last date within a year.';
+
+  const questions = form.questions.map(q => q.text);
+  if (questions.some(q => !q.trim())) problems.questions = 'Write each question, or remove the empty one.';
+  else if (twice(questions)) problems.questions = 'A question is asked twice. Remove one of them.';
+  return problems;
+}
+
 const EMPTY_COMPANY = {
   contact_name: '', contact_title: '', contact_email: '', contact_phone: '',
   name: '', website: '', industry: '', size: '1-10', city: '', about: '', logo: null,

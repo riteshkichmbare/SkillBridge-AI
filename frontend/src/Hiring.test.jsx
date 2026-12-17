@@ -155,6 +155,37 @@ test('posts a job with the skills the AI found', async () => {
   });
 });
 
+test('says what is wrong with a job next to each field, and sends nothing until it is fixed', async () => {
+  const server = open('/postjob', { ...hiring, 'POST /api/postings': ok(post), 'GET /api/postings/4': ok({ ...post, applicants: [] }) });
+  await screen.findByLabelText('Job title');
+  click('Post this job');
+  expect((await screen.findByRole('alert')).textContent).toBe('Fix the 4 problems marked in red, then post the job.');
+  expect(screen.getByLabelText('Job title').getAttribute('aria-invalid')).toBe('true');
+  screen.getByText('Enter the job title.');
+  screen.getByText('Add at least one skill, so applicants can be matched.');
+  screen.getByText('Enter the city of the office.');
+
+  type('Job title', post.title);
+  type('Description', `${description} WhatsApp 98765 43210 for details.`);
+  type('Add a skill', 'React');
+  click('Add');
+  type('City', 'Ahmedabad');
+  type('Lowest salary in ₹ (optional)', '15');
+  screen.getByText(/^Remove the phone number or email\./);
+  screen.getByText('That pay looks too low. Enter it in rupees, like 15000 a month.');
+  type('Description', `${description} A registration fee of ₹500 is needed.`);
+  screen.getByText(/^Remove the request for money\./);
+  click('Post this job');
+  expect(server.calls('POST /api/postings')).toBe(0);
+
+  type('Description', description);
+  type('Lowest salary in ₹ (optional)', '15000');
+  expect(screen.queryByRole('alert')).toBeNull();
+  click('Post this job');
+  await screen.findByRole('heading', { name: 'No applicants yet' });
+  expect(server.sent('POST /api/postings')).toMatchObject({ title: post.title, pay_min: 15000, city: 'Ahmedabad' });
+});
+
 test('pauses and closes a job, and says why a job cannot be opened again', async () => {
   vi.stubGlobal('confirm', () => true);
   const replies = { ...hiring, 'PATCH /api/postings/4/status': ok({ ...post, status: 'paused', accepting: false }) };

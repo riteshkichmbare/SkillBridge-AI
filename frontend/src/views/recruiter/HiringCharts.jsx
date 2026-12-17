@@ -1,12 +1,13 @@
 import { hiringModel } from '../../models/hiringModel';
 import Icon from '../components/Icon';
-import { DayColumns, ScoreSplit } from './Charts';
+import { DayColumns, Gauge, ScoreSplit } from './Charts';
 
 // With fewer applicants, percentages say little.
 const FEW = 5;
 const width = (n, of) => `${of ? Math.max(n ? 2 : 0, (n / of) * 100) : 0}%`;
+const share = (n, of) => (of ? Math.round((n / of) * 100) : 0);
 
-/** How many applicants reached each stage, also if they were rejected later. Each bar is as long as its share of all applicants. */
+/** How many applicants reached each stage, also if they were rejected later. Each ring fills by its share of all applicants. */
 export function Pipeline({ reached }) {
   const all = reached[0].count;
   return (
@@ -15,8 +16,9 @@ export function Pipeline({ reached }) {
       <ol>
         {reached.map(({ stage, count }) => (
           <li key={stage} className={stage}>
-            <span className="pipe-label"><b>{count}</b><span>{hiringModel.stage(stage)}</span>{all >= FEW && <small>{Math.round((count / all) * 100)}%</small>}</span>
-            <span className="pipe-bar" aria-hidden="true"><i style={{ width: width(count, all) }} /></span>
+            <Gauge percent={share(count, all)} tone={stage}><b>{count}</b></Gauge>
+            <span className="pipe-name">{hiringModel.stage(stage)}</span>
+            {all >= FEW && <small>{share(count, all)}%</small>}
           </li>
         ))}
       </ol>
@@ -28,7 +30,7 @@ export function Pipeline({ reached }) {
 /** Which jobs bring applicants, and the skills they lack. The numbers are always written next to the bars. */
 export default function HiringCharts({ charts: { reached, jobs, gaps, days, scores }, go }) {
   if (!reached[0].count) return null;
-  const most = Math.max(...jobs.map(j => j.applicants));
+  const total = jobs.reduce((sum, j) => sum + j.applicants, 0);
 
   return (
     <section className="desk-grid numbers" aria-labelledby="numbers-title">
@@ -44,12 +46,14 @@ export default function HiringCharts({ charts: { reached, jobs, gaps, days, scor
       </section>
       <section className="card">
         <h3 className="card-title"><Icon name="briefcase" />Applicants for each job</h3>
-        <ul className="bars">
+        <p className="mute small">Each ring is the job's share of everyone who applied.</p>
+        <ul className="gauges jobs-gauges">
           {jobs.map(job => (
             <li key={job.id}>
               <button onClick={() => go('postings', job.id)}>
-                <span className="bar-text"><span className="grow">{job.title}</span><span className="job-count"><b>{job.applicants}</b> {job.applicants === 1 ? 'applicant' : 'applicants'}</span></span>
-                <span className="bar" aria-hidden="true"><i style={{ width: width(job.applicants, most) }} /></span>
+                <Gauge percent={share(job.applicants, total)}><b>{job.applicants}</b><small>{share(job.applicants, total)}%</small></Gauge>
+                <span className="gauge-name">{job.title}</span>
+                <small>{job.applicants === 1 ? '1 applicant' : `${job.applicants} applicants`}</small>
               </button>
             </li>
           ))}

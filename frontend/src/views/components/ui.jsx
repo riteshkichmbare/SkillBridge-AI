@@ -102,9 +102,18 @@ export function Empty({ icon, title, children }) {
 // Clicking anywhere in the box opens the browser's calendar, not only clicking the small icon.
 export const DateField = props => <Field type="date" onClick={e => e.currentTarget.showPicker?.()} {...props} />;
 
-export function Field({ label, ...props }) {
+/** Says what is wrong with a field, right under it. */
+export const FieldError = ({ id, m }) => (m ? <p id={id} className="field-err"><Icon name="x" size={14} />{m}</p> : null);
+
+export function Field({ label, error, ...props }) {
   const id = useId();
-  return <><label htmlFor={id}>{label}</label><input id={id} {...props} /></>;
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} {...props} />
+      <FieldError id={`${id}-err`} m={error} />
+    </>
+  );
 }
 
 /** A list to choose from. `options` is a list of [value, text]. */
@@ -118,12 +127,14 @@ export function SelectField({ label, options, ...props }) {
   );
 }
 
-export function TextField({ label, hint, ...props }) {
+export function TextField({ label, hint, error, ...props }) {
   const id = useId();
+  const described = [error && `${id}-err`, hint && `${id}-hint`].filter(Boolean).join(' ');
   return (
     <>
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      <textarea id={id} aria-invalid={error ? true : undefined} aria-describedby={described || undefined} {...props} />
+      <FieldError id={`${id}-err`} m={error} />
       {hint && <p id={`${id}-hint`} className="mute small">{hint}</p>}
     </>
   );

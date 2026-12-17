@@ -174,6 +174,25 @@ test('posts, edits, pauses and deletes a job', async () => {
     { last_date: date(-2) }, { last_date: date(500) }, { last_date: 'soon' }, { city: '' }, { pay_min: null }, { pay_min: 40000 }, { pay_min: -1 },
     { skills: [] }, { skills: [{ name: 'React', importance: 'preferred' }] }, { openings: 0 }, { description: 'Short' }, { type: 'x' },
   ]
+  // Each problem is named, so the recruiter knows what to change.
+  const named = [
+    [{ title: '##' }, 'Enter a real job title, like Junior web developer.'],
+    [{ description: `${POST.description} Call 98765 43210 to apply.` }, /^Remove the phone number or email/],
+    [{ description: `${POST.description} Mail hr@acme.example today.` }, /^Remove the phone number or email/],
+    [{ description: `${POST.description} A registration fee of 500 is needed.` }, /^Remove the request for money/],
+    [{ skills: [...POST.skills, { name: 'react', importance: 'preferred' }] }, 'A skill is in the list twice. Remove one of them.'],
+    [{ questions: [{ text: 'When can you start?', type: 'text' }, { text: 'When can you start?', type: 'text' }] }, 'A question is asked twice. Remove one of them.'],
+    [{ pay_min: 15, pay_max: null }, 'That pay looks too low. Enter it in rupees, like 15000 a month.'],
+    [{ pay_min: 2_000_000, pay_max: null }, 'That is more than ₹10 lakh a month. Did you mean a year?'],
+  ]
+  for (const [change, message] of named) {
+    const { status, body } = await recruiter.post('/api/postings').send({ ...POST, ...change })
+    expect([status, body.detail]).toEqual([422, expect.stringMatching(message)])
+  }
+  // Unpaid work and a yearly salary are fine.
+  for (const fine of [{ pay_min: 0, pay_max: null }, { pay_min: 300000, pay_max: 500000, pay_period: 'year' }]) {
+    expect([fine, (await recruiter.put(`/api/postings/${post.id}`).send({ ...POST, ...fine })).status]).toEqual([fine, 200])
+  }
   for (const change of bad) {
     expect([change, (await recruiter.post('/api/postings').send({ ...POST, ...change })).status]).toEqual([change, 422])
   }

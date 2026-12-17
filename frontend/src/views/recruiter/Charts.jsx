@@ -4,29 +4,59 @@ import { VERDICTS } from '../components/ui';
 const share = (n, of) => Math.round((n / of) * 100);
 const dayName = day => new Date(`${day}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-/** One whole split into parts, as a tall bar. A part's share is printed inside it when it fits; the legend names the parts. */
-export function SplitBar({ label, parts }) {
-  const total = parts.reduce((sum, p) => sum + p.count, 0);
-  if (!total) return null;
+const R = 42;
+const ROUND = 2 * Math.PI * R;
+
+/** A ring that fills up to a percent, like a score. What it means is written in the middle and under it. */
+export function Gauge({ percent, tone = '', size = '', children }) {
   return (
-    <figure className="split">
-      <div className="split-bar" role="img" aria-label={`${label}: ${parts.map(p => `${p.name} ${p.count}`).join(', ')}`}>
-        {parts.filter(p => p.count).map(p => (
-          <span key={p.key} className={`split-part ${p.key}`} style={{ flexGrow: p.count }} title={`${p.name}: ${p.count} (${share(p.count, total)}%)`}>
-            {share(p.count, total) >= 14 && `${share(p.count, total)}%`}
-          </span>
-        ))}
-      </div>
-      <ul className="split-legend">
-        {parts.map(p => <li key={p.key}><i className={`dot ${p.key}`} />{p.name} <b>{p.count}</b></li>)}
-      </ul>
-    </figure>
+    <span className={`gauge ${tone} ${size}`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="gauge-track" cx="50" cy="50" r={R} />
+        {percent > 0 && <circle className="gauge-fill" cx="50" cy="50" r={R} style={{ strokeDasharray: ROUND, strokeDashoffset: ROUND * (1 - Math.min(100, percent) / 100) }} />}
+      </svg>
+      <span className="gauge-mid">{children}</span>
+    </span>
   );
 }
 
-/** Applicants in the three score bands, with the same words and colours as their scores. */
+/** One ring split into coloured parts, one for each group, with what it counts written in the middle. Parts at zero draw nothing. */
+export function SegmentRing({ parts, children }) {
+  const total = parts.reduce((sum, p) => sum + p.count, 0);
+  const gap = parts.filter(p => p.count).length > 1 ? 2 : 0;
+  let start = 0;
+  return (
+    <span className="gauge seg-ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="gauge-track" cx="50" cy="50" r={R} />
+        {total > 0 && parts.map(({ key, count }) => {
+          if (!count) return null;
+          const length = (ROUND * count) / total;
+          const arc = <circle key={key} className={`seg ${key}`} cx="50" cy="50" r={R} strokeDasharray={`${Math.max(0.5, length - gap)} ${ROUND}`} strokeDashoffset={-start} />;
+          start += length;
+          return arc;
+        })}
+      </svg>
+      <span className="gauge-mid">{children}</span>
+    </span>
+  );
+}
+
+/** Applicants in the three score bands as rings, with the same words and colours as their scores. */
 export function ScoreSplit({ bands }) {
-  return <SplitBar label="Match scores" parts={bands.map(({ band, count }) => ({ key: band, name: VERDICTS[band], count }))} />;
+  const total = bands.reduce((sum, b) => sum + b.count, 0);
+  if (!total) return null;
+  return (
+    <ul className="gauges" role="img" aria-label={`Match scores: ${bands.map(b => `${VERDICTS[b.band]} ${b.count}`).join(', ')}`}>
+      {bands.map(({ band, count }) => (
+        <li key={band}>
+          <Gauge percent={share(count, total)} tone={band}><b>{share(count, total)}%</b></Gauge>
+          <span className="gauge-name">{VERDICTS[band]}</span>
+          <small>{count} {count === 1 ? 'applicant' : 'applicants'}</small>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Score bands counted from a list of applicants. */

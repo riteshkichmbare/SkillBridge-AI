@@ -4,7 +4,7 @@ import { recruiterModel } from '../../models/recruiterModel';
 import { JobFacts } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { Empty, Err, PageHeader, Progress } from '../components/ui';
-import { SplitBar } from './Charts';
+import { SegmentRing } from './Charts';
 
 /** Open, Paused, Closed, or "Last date passed" for an open job that is too old. */
 export function PostStatus({ post: { status, accepting } }) {
@@ -48,17 +48,33 @@ function TimeLeft({ post }) {
 /** All jobs together: how many are open, and where all their applicants are now. */
 function Overview({ posts }) {
   const sum = key => posts.reduce((n, p) => n + p.applicants[key], 0);
+  const total = sum('total');
+  const parts = [...STAGES.map(([key]) => key), 'rejected'].map(key => ({ key, count: sum(key) }));
   return (
-    <section className="card overview" aria-label="All your jobs">
-      <dl className="overview-facts">
-        <div><dt>Jobs</dt><dd>{posts.length}</dd></div>
-        <div><dt>Open now</dt><dd>{posts.filter(p => groupOf(p) === 'open').length}</dd></div>
-        <div><dt>Applicants</dt><dd>{sum('total')}</dd></div>
-      </dl>
-      <div className="grow">
-        <h2>Where your applicants are now</h2>
-        {sum('total') ? <SplitBar label="Applicants by stage" parts={[...STAGES.map(([key]) => key), 'rejected'].map(key => ({ key, name: NAMES[key], count: sum(key) }))} /> : <p className="mute">Nobody has applied yet.</p>}
+    <section className="card overview" aria-labelledby="overview-title">
+      <SegmentRing parts={parts}>
+        <b>{total}</b><small>{total === 1 ? 'applicant' : 'applicants'}</small>
+      </SegmentRing>
+      <div className="overview-stages">
+        <h2 id="overview-title">Where your applicants are now</h2>
+        {total ? (
+          <ul>
+            {parts.map(({ key, count }) => (
+              <li key={key} className={count ? '' : 'none'}>
+                <i className={`swatch ${key}`} aria-hidden="true" />
+                <span className="grow">{NAMES[key]}</span>
+                <b>{count}</b>
+                <span className="mini-bar" aria-hidden="true"><i className={key} style={{ width: `${(count / total) * 100}%` }} /></span>
+                <small>{Math.round((count / total) * 100)}%</small>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mute">Nobody has applied yet. Applicants show up here as soon as they apply.</p>}
       </div>
+      <dl className="overview-facts">
+        <div><Icon name="briefcase" size={20} /><dt>Jobs</dt><dd>{posts.length}</dd></div>
+        <div><Icon name="check" size={20} /><dt>Open now</dt><dd>{posts.filter(p => groupOf(p) === 'open').length}</dd></div>
+      </dl>
     </section>
   );
 }
