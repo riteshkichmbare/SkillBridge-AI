@@ -863,11 +863,11 @@ test('Settings shows the login activity and logs out another device', async () =
   click('Show 2 more');
   expect(screen.getAllByText('Edge on Windows')).toHaveLength(8);
 
-  click(/^Log out Safari on iPhone/);
+  click(/^Log out device: Safari on iPhone/);
   expect((await screen.findByRole('alert')).textContent).toBe('Database down.');
   screen.getByText('Safari on iPhone');
   replies['DELETE /api/activity/devices/1'] = ok({ devices: [here], history });
-  click(/^Log out Safari on iPhone/);
+  click(/^Log out device: Safari on iPhone/);
   await waitFor(() => expect(screen.queryByText('Safari on iPhone')).toBeNull());
   expect(screen.queryByRole('button', { name: 'Log out all other devices' })).toBeNull();
 });

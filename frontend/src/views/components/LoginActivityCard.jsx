@@ -30,7 +30,7 @@ export default function LoginActivityCard({ twoFactor }) {
                   <b>{d.device}</b>{d.current && <> <span className="pill good small">This device</span></>}
                   <Place {...d} />
                 </div>
-                {!d.current && <button className="btn ghost small-btn" disabled={busy} aria-label={`Log out ${d.device}, IP address ${d.ip ?? 'not known'}`} onClick={() => logOutDevice(d.id)}>Log out device</button>}
+                {!d.current && <button className="btn ghost small-btn" disabled={busy} aria-label={`Log out device: ${d.device}, IP address ${d.ip ?? 'not known'}`} onClick={() => logOutDevice(d.id)}>Log out device</button>}
               </li>
             ))}
           </ul>
