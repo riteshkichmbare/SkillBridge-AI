@@ -2,7 +2,7 @@ import { useCandidatesController } from '../../controllers/useApplicantsControll
 import Drawer from '../components/Drawer';
 import Icon from '../components/Icon';
 import { SkillFit } from '../components/Hiring';
-import { Empty, Err, Progress, TextField, tone } from '../components/ui';
+import { Empty, Err, Progress, ScoreRing, TextField } from '../components/ui';
 
 /** Job seekers who fit this job and have not applied. Nobody's name is shown: they decide if the company learns it. */
 export default function Candidates({ post }) {
@@ -25,7 +25,7 @@ export default function Candidates({ post }) {
       <ul className="openings">
         {candidates?.map((x, i) => (
           <li key={x.code} className="opening applicant">
-            <span className={`score-big ${tone(x.score)}`}>{x.score}%<span className="sr-only"> match</span></span>
+            <ScoreRing score={x.score} />
             <div className="grow">
               <h2>Candidate {i + 1}</h2>
               <SkillFit details={x.details} />

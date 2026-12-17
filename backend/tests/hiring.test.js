@@ -260,7 +260,7 @@ test('applies once, and the recruiter is told', async () => {
   expect(items).toEqual([expect.objectContaining({ kind: 'applicant', body: 'Asha Verma applied for Junior web developer, with a match of 60%.', link: `postings/${post.id}` })])
 })
 
-test('the recruiter sees email, phone and resume only after shortlisting', async () => {
+test('the recruiter gets the resume file on applying, and email and phone only after shortlisting', async () => {
   const { post, id } = await applied()
   const secrets = /asha@example|43210|github\.com/i
   const hidden = [await recruiter.get(`/api/postings/${post.id}`), await recruiter.get(`/api/applicants/${id}`)]
@@ -268,11 +268,12 @@ test('the recruiter sees email, phone and resume only after shortlisting', async
     expect(text).not.toMatch(secrets)
     expect(body.applicants?.[0] ?? body).toMatchObject({ name: 'Asha Verma', score: 60, contact: null, projects: [expect.stringContaining('Quiz app in React')] })
   }
-  const refused = await recruiter.get(`/api/applicants/${id}/resume`)
-  expect([refused.status, refused.body.detail]).toEqual([403, 'Shortlist this applicant to open their resume.'])
+  const early = await recruiter.get(`/api/applicants/${id}/resume`)
+  expect(early.status).toBe(200)
+  expect(early.headers['content-disposition']).toContain('attachment; filename="Asha Verma.pdf"')
 
   const { body } = await setStage(id, 'shortlisted')
-  expect(body.contact).toEqual({ email: 'asha@example.com', phone: '+91 98765 43210', resume_file: 'Asha Verma.pdf' })
+  expect(body.contact).toEqual({ email: 'asha@example.com', phone: '+91 98765 43210' })
   expect(body.message).toContain('9876543210')
   const file = await recruiter.get(`/api/applicants/${id}/resume`)
   expect(file.status).toBe(200)
@@ -283,7 +284,8 @@ test('the recruiter sees email, phone and resume only after shortlisting', async
   // After a "no", it is hidden again.
   const rejected = await setStage(id, 'rejected')
   expect(rejected.text).not.toMatch(secrets)
-  expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(403)
+  // The file came with the application, so it stays.
+  expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(200)
 })
 
 test('nobody sees the applicants or jobs of another recruiter', async () => {
@@ -360,7 +362,7 @@ test('withdrawing, or deleting the resume or account, takes the data away from t
   const { post, resumeId, id } = await applied()
   await setStage(id, 'shortlisted')
   await seeker.delete(`/api/resumes/${resumeId}`)
-  expect((await recruiter.get(`/api/applicants/${id}`)).body.contact.resume_file).toBeNull()
+  expect((await recruiter.get(`/api/applicants/${id}`)).body.resume_file).toBeNull()
   expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(404)
   expect((await seeker.delete(`/api/applications/${id}`)).status).toBe(200)
   expect((await recruiter.get(`/api/applicants/${id}`)).status).toBe(404)
@@ -484,7 +486,13 @@ test('the charts count how far applicants got and what they lack', async () => {
     reached: [{ stage: 'applied', count: 1 }, { stage: 'shortlisted', count: 1 }, { stage: 'interview', count: 1 }, { stage: 'selected', count: 0 }],
     jobs: [{ id: post.id, title: 'Junior web developer', applicants: 1 }],
     gaps: [{ skill: 'Docker', missing: 1, asked: 1 }],
+    days: expect.any(Array),
+    scores: [{ band: 'good', count: 0 }, { band: 'warn', count: 1 }, { band: 'bad', count: 0 }],
   })
+  // Today's application is in the last of the 14 days.
+  expect(charts.days).toHaveLength(14)
+  expect(charts.days.at(-1)).toEqual({ day: new Date().toISOString().slice(0, 10), count: 1 })
+  expect(charts.days.slice(0, -1).every(({ count }) => count === 0)).toBe(true)
 })
 
 // The correct option always has the text "Right".

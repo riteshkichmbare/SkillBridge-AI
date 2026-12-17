@@ -28,7 +28,7 @@ export default function RecruiterPortal({ user, setUser, page, openId, go, onLog
     if (!data) return <><h1>Recruiter portal</h1><Err m={err} /><Progress on={busy} /></>;
     if (!company || page === 'company') return <CompanyView key={company ? 'edit' : 'first'} company={company} user={user} onSaved={onSaved} />;
     if (page === 'postings') return openId ? <PostingView key={openId} id={openId} go={go} /> : <PostingsView go={go} />;
-    if (page === 'postjob') return <PostFormView key={openId || 'new'} id={openId} go={go} />;
+    if (page === 'postjob') return <PostFormView key={openId || 'new'} id={openId} company={company} go={go} />;
     if (page === 'applicants') return <ApplicantView key={openId} id={openId} company={company} onTemplates={templates => setData({ company: { ...company, templates } })} go={go} />;
     return <RecruiterDashboardView user={user} company={company} go={go} />;
   };

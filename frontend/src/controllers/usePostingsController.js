@@ -5,7 +5,7 @@ import { useLoad } from './useLoad';
 
 const DONE = { open: 'is open for applications.', paused: 'is paused. Nobody can apply until you open it again.', closed: 'is closed.' };
 
-// My jobs: the list of job posts, and changing their status.
+// Manage jobs: the list of job posts, and changing their status.
 export function usePostingsController() {
   const { data, setData, busy, err, run } = useLoad(recruiterModel.postings);
 
@@ -25,7 +25,7 @@ export function usePostingsController() {
 
 // Posting a job, or editing one when `id` is given.
 export function usePostFormController({ id, go }) {
-  // "Copy" in My jobs starts a new job from an old one.
+  // "Copy" in Manage jobs starts a new job from an old one.
   const [copyId] = useState(() => (id ? null : recruiterModel.takeCopy()));
   const [options, setOptions] = useState([]);
   const { data: form, setData: setForm, busy, err, run } = useLoad(async () => {

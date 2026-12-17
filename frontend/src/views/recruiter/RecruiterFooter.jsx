@@ -3,12 +3,12 @@ import Logo from '../components/Logo';
 import { CONTACT_URL, SUPPORT_EMAIL } from '../pages/LegalView';
 
 // [link text, the page it opens]
-const HIRING = [['Dashboard', 'dashboard'], ['My jobs', 'postings'], ['Post a job', 'postjob']];
+const HIRING = [['Dashboard', 'dashboard'], ['Manage jobs', 'postings'], ['Post a job', 'postjob']];
 const ACCOUNT = [['Company details', 'company'], ['Settings', 'settings']];
 const STEPS = [
   ['Post a job', 'Describe the work. The AI finds the skills in it.'],
-  ['Compare applicants', 'The best skill match comes first.'],
-  ['Shortlist', 'See the contact details and resume, and chat.'],
+  ['Compare applicants', 'The best skill match comes first. Open each resume.'],
+  ['Shortlist', 'See their email and phone, and chat.'],
   ['Interview and select', 'Set a time. They confirm it or ask for another.'],
 ];
 

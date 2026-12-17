@@ -4,7 +4,7 @@ import ChatDrawer, { ChatButton } from '../components/ChatDrawer';
 import { Answer, ReplyTag, Told, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { VerifiedTag } from '../components/SkillBadges';
-import { Err, Meter, Progress, TextField, tone, VERDICTS } from '../components/ui';
+import { Err, Meter, Progress, ScoreRing, TextField, tone, VERDICTS } from '../components/ui';
 import StageDrawer from './StageDrawer';
 
 /* One applicant: how they fit, who they are, and the hiring stage */
@@ -14,7 +14,7 @@ export default function ApplicantView({ id, company, onTemplates, go }) {
   if (!a) {
     return (
       <>
-        <button className="link back-link" onClick={() => go('postings')}>← My jobs</button>
+        <button className="link back-link" onClick={() => go('postings')}>← Manage jobs</button>
         <h1>Applicant</h1>
         <Err m={c.err} />
         <Progress on={c.busy} />
@@ -27,11 +27,13 @@ export default function ApplicantView({ id, company, onTemplates, go }) {
   return (
     <>
       <button className="link back-link" onClick={() => go('postings', a.post_id)}>← {a.job}</button>
-      <header className="page-head">
+      <header className="page-head person-head">
+        <span className="face" aria-hidden="true">{a.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')}</span>
         <div className="grow">
           <h1>{a.name}</h1>
           <p className="mute">Applied for {a.job} on {hiringModel.date(a.applied)}{a.invited && ', after your invitation'}</p>
         </div>
+        <ScoreRing score={a.score} size="lg" />
       </header>
 
       <Stage c={c} />
@@ -123,11 +125,11 @@ function Stage({ c }) {
         <ul className="contact">
           <li><Icon name="mail" size={18} /><a href={`mailto:${contact.email}`}>{contact.email}</a></li>
           <li><Icon name="phone" size={18} />{contact.phone ? <a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a> : <span className="mute">No phone number given</span>}</li>
-          <li><Icon name="resume" size={18} />{contact.resume_file ? <a href={c.resumeUrl} download={contact.resume_file}>Download {contact.resume_file}</a> : <span className="mute">No resume file. The details are below.</span>}</li>
         </ul>
       ) : (
-        <p className="locked"><Icon name="lock" size={18} />{stage === 'rejected' ? 'Contact details are hidden again.' : `Shortlist ${a.name} to see their email, phone number and resume file.`}</p>
+        <p className="locked"><Icon name="lock" size={18} />{stage === 'rejected' ? 'Contact details are hidden again.' : `Shortlist ${a.name} to see their email and phone number.`}</p>
       )}
+      <p className="resume-file"><Icon name="resume" size={18} />{a.resume_file ? <a href={c.resumeUrl} download={a.resume_file}>Download {a.resume_file}</a> : <span className="mute">No resume file. The details are below.</span>}</p>
       {(a.decision.reason || a.decision.message) && <Told decision={a.decision} title={`What ${a.name} was told`} />}
       <div className="row">
         {stage === 'applied' && <button className="btn" disabled={busy} onClick={() => move('shortlisted')}>Shortlist</button>}

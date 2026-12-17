@@ -159,7 +159,9 @@ The first run takes longer because it downloads MySQL.
   or Rejected. Job seekers find these jobs on the Jobs page. The code is in `backend/src/modules/hiring/`
   (`recruiter.js` and `seeker.js`) and `frontend/src/views/recruiter/`.
 - The score is the same arithmetic as in Job match. It only sorts the applicants: nobody is rejected automatically.
-- **Contact details:** the email, phone number and resume file leave the server only for the stages in
+- **Resume file:** the recruiter can download it as soon as someone applies (`GET /api/applicants/:id/resume`), until
+  they withdraw or delete that resume. On a job's page, "Upload my resume" uploads a file, checks its skills and applies.
+- **Contact details:** the email and phone number leave the server only for the stages in
   `CONTACT_STAGES` (`hiring/schemas.js`). Before that they are also taken out of the resume text and the message.
   Keep every new endpoint on `applicantToJson`, which does this.
 - A new company shows "Not verified". There is no admin page yet, so after checking a company, set `verified` to 1 in

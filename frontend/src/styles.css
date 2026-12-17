@@ -1896,3 +1896,244 @@ fieldset.yesno label:has(:checked) { border-color: var(--pri); background: var(-
   .mydata dl > div { grid-template-columns: 11rem 1fr }
   .mydata table { min-width: 0; font-size: .8rem }
 }
+
+/* Uploading a resume on a job's page */
+.pick-resume { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem }
+.pick-resume > :first-child { flex: 1 1 16rem; min-width: 0 }
+.pick-resume .file-btn { margin-bottom: .1rem }
+.file-btn[aria-disabled="true"] { opacity: .6; pointer-events: none }
+.skill-check { list-style: none; margin: .6rem 0 .8rem; padding: 0; display: grid; gap: .5rem }
+.skill-check li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem }
+.skill-check input { flex: 1 1 12rem; min-width: 0 }
+.resume-file { display: flex; align-items: center; gap: .5rem; margin: .6rem 0 }
+.upload-here { display: grid; gap: .35rem; justify-items: start }
+.upload-here .inline { max-width: 26rem; margin: 0; text-align: left; font-size: .95rem }
+.empty .upload-here { justify-items: center; margin-top: .4rem }
+.pick-resume .upload-here { flex: 1 1 14rem }
+
+/* ==== Recruiter dashboard: the day at a glance on a navy desk, then cards ==== */
+:root { --marigold: #f2b33d; --desk-ink: #dbe4ff; --desk-mute: #a9b8de }
+.desk { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2.5rem; align-items: center; margin: 0 0 1.6rem; padding: 2.4rem 2.6rem; border-radius: var(--r-xl); background: var(--pri-deep); color: var(--desk-ink); box-shadow: var(--shadow-lg); position: relative; overflow: hidden; isolation: isolate }
+/* One quiet arc, echoing the logo's swoosh. */
+.desk::before { content: ""; position: absolute; z-index: -1; width: 520px; height: 520px; right: -170px; top: -260px; border-radius: 50%; border: 70px solid rgb(255 255 255 / 4%) }
+.desk h1 { color: #fff; font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.05; letter-spacing: -.035em; margin: .2rem 0 .7rem }
+.desk-co { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--desk-mute); font-weight: 600 }
+.desk-co .job-logo { width: 34px; height: 34px; font-size: .95rem; border-radius: 10px; background: rgb(255 255 255 / 10%); color: #fff }
+.desk-agenda { font-size: 1.12rem; line-height: 1.55; max-width: 34rem; margin: 0 0 1.5rem }
+.desk-agenda b { color: #fff }
+.desk .btn.desk-btn { background: #fff; color: var(--pri-deep); border-color: #fff }
+.desk .btn.desk-btn:hover { background: var(--desk-ink) }
+.desk .btn.desk-ghost { background: transparent; color: #fff; border: 1px solid rgb(255 255 255 / 28%) }
+.desk .btn.desk-ghost:hover { background: rgb(255 255 255 / 8%) }
+.desk-count { margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px; background: rgb(255 255 255 / 12%); font-size: .82rem; font-weight: 600 }
+.desk :focus-visible { outline-color: #fff }
+
+.pipeline { padding: 1.5rem 1.6rem; border-radius: var(--r-lg); background: rgb(255 255 255 / 5%); border: 1px solid rgb(255 255 255 / 9%) }
+.pipeline h2 { color: var(--desk-mute); font: 600 .95rem var(--sans); letter-spacing: 0; margin: 0 0 1rem }
+.pipeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .95rem }
+.pipe-label { display: flex; align-items: baseline; gap: .55rem; margin-bottom: .35rem }
+.pipe-label b { min-width: 2ch; color: #fff; font: 800 1.45rem/1 var(--head); font-variant-numeric: tabular-nums }
+.pipe-label span { font-weight: 600 }
+.pipe-label small { margin-left: auto; color: var(--desk-mute); font-size: .85rem; font-variant-numeric: tabular-nums }
+.pipe-bar { display: block; height: 12px; border-radius: 999px; background: rgb(255 255 255 / 8%) }
+.pipe-bar i { display: block; height: 100%; border-radius: inherit; background: #7da2ff; transform-origin: left; animation: grow .9s cubic-bezier(.2, .8, .2, 1) both }
+.pipeline li:nth-child(2) .pipe-bar i { animation-delay: .08s }
+.pipeline li:nth-child(3) .pipe-bar i { animation-delay: .16s }
+.pipeline li.selected .pipe-bar i { background: var(--marigold); animation-delay: .24s }
+.pipe-none { margin: 1rem 0 0; color: var(--desk-mute) }
+@keyframes grow { from { transform: scaleX(0) } }
+
+.desk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.2rem; align-items: start }
+.faces .face { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pri-soft); color: var(--pri); font: 750 .92rem var(--head) }
+.day { flex: none; display: grid; justify-items: center; width: 52px; padding: .3rem 0 .35rem; border-radius: 12px; background: var(--pri-soft); color: var(--pri); line-height: 1.1 }
+.day b { font: 800 1.35rem/1.1 var(--head); color: var(--pri-deep) }
+.day small { font-size: .74rem; font-weight: 600; color: var(--pri) }
+
+.bars { list-style: none; margin: .2rem 0 .8rem; padding: 0; display: grid; gap: .35rem }
+.bars button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: .55rem .5rem; border-radius: 10px; cursor: pointer }
+.bars button:hover { background: var(--surf2) }
+.bars button:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+.lack-bars li { padding: .45rem .5rem }
+.bar-text { display: flex; align-items: baseline; gap: .8rem; margin-bottom: .4rem; overflow-wrap: anywhere }
+.bar { display: block; height: 8px; border-radius: 999px; background: var(--surf2) }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--pri) }
+.lack-bars .bar i { background: #8794b0 }
+
+/* A score as a ring; the number stays in the middle. */
+.ring { --c: var(--ok-fill); --s: 60px; flex: none; position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--line) 0) }
+.ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--surf) }
+.ring b { position: relative; font: 800 .98rem/1 var(--head); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ok) }
+.ring.warn { --c: var(--warn-fill) } .ring.warn b { color: var(--warn) }
+.ring.bad { --c: var(--bad-fill) } .ring.bad b { color: var(--bad) }
+.ring.sm { --s: 44px } .ring.sm::before { inset: 4px } .ring.sm b { font-size: .8rem }
+.ring.lg { --s: 76px } .ring.lg::before { inset: 6px } .ring.lg b { font-size: 1.2rem }
+
+@media (max-width: 900px) {
+  .desk { grid-template-columns: 1fr; gap: 1.6rem; padding: 1.8rem 1.4rem }
+  .desk-grid { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) { .pipe-bar i { animation: none } }
+.person-head { align-items: center }
+.person-head .face, .faces .face { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--pri-soft); color: var(--pri); font-family: var(--head); font-weight: 750 }
+.person-head .face { width: 64px; height: 64px; font-size: 1.3rem; background: var(--pri-deep); color: #fff }
+.applicant .ring { margin-top: -.15rem }
+/* Where the applicants of a job are now. Stages run light to dark; selected is marigold, rejected grey. */
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; vertical-align: .05em }
+.stage-bar { display: flex; gap: 2px; height: 8px; margin: -.3rem 0 1.1rem; max-width: 30rem }
+.stage-bar i { min-width: 8px; border-radius: 999px }
+.dot.applied, .stage-bar .applied { background: #9db6f2 }
+.dot.shortlisted, .stage-bar .shortlisted { background: #3f68cf }
+.dot.interview, .stage-bar .interview { background: var(--pri-deep) }
+.dot.selected, .stage-bar .selected { background: var(--marigold) }
+.dot.rejected, .stage-bar .rejected { background: var(--rule) }
+
+/* ---- Recruiter charts ---- */
+/* A tall segmented bar: one whole split into parts, each share printed inside when it fits. */
+.split { margin: .4rem 0 0 }
+.split-bar { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden }
+.split-part { display: flex; align-items: center; min-width: 6px; padding: 0 .55rem; color: #fff; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: 4px }
+.split-part.good { background: var(--ok) } .split-part.warn { background: var(--warn-fill); color: var(--ink) } .split-part.bad { background: var(--bad) }
+.split-part.applied { background: #9db6f2; color: var(--ink) } .split-part.shortlisted { background: #3f68cf } .split-part.interview { background: var(--pri-deep) }
+.split-part.selected { background: var(--marigold); color: var(--ink) } .split-part.rejected { background: var(--rule); color: var(--ink) }
+.split-legend { list-style: none; margin: .8rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; font-size: .9rem; color: var(--mute) }
+.split-legend b { color: var(--ink); margin-left: .15rem }
+.dot.good { background: var(--ok) } .dot.warn { background: var(--warn-fill) } .dot.bad { background: var(--bad) }
+
+/* Columns: one per day, growing from the baseline; the number shows on hover or focus. */
+.cols { margin: 0 }
+.cols-total { margin: 0 0 1rem; color: var(--mute) }
+.cols-total b { color: var(--ink); font: 800 1.6rem/1 var(--head); margin-right: .2rem }
+.cols-plot { list-style: none; margin: 0; padding: 1.4rem 0 0; height: 150px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; border-bottom: 1px solid var(--rule) }
+.cols-plot li { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px; outline-offset: 1px }
+.cols-plot li:hover, .cols-plot li:focus-visible { background: var(--surf2) }
+.col { display: block; width: min(100%, 22px); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--pri); transform-origin: bottom; animation: rise .8s cubic-bezier(.2, .8, .2, 1) both }
+.cols-plot li:last-child .col { background: var(--pri-deep) }
+.col { position: relative }
+.cols-cap { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); font-size: .82rem; color: var(--ink) }
+.tip { position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: .35rem .6rem; border-radius: 8px; background: var(--pri-deep); color: #fff; font-size: .8rem; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s }
+.cols-plot li:hover .tip, .cols-plot li:focus-visible .tip { opacity: 1 }
+.cols-plot li:first-child .tip { left: 0; transform: none } .cols-plot li:last-child .tip { left: auto; right: 0; transform: none }
+.cols-axis { display: flex; justify-content: space-between; margin-top: .4rem; font-size: .82rem; color: var(--mute) }
+@keyframes rise { from { transform: scaleY(0) } }
+@media (prefers-reduced-motion: reduce) { .col { animation: none } }
+
+/* Manage jobs: all jobs together */
+.overview { display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; background: linear-gradient(var(--surf), var(--surf)) padding-box; border-left: 6px solid var(--pri-deep) }
+.overview h2 { font-size: 1rem; margin: 0 0 .2rem }
+.overview-facts { display: flex; gap: 2rem; margin: 0 }
+.overview-facts div { display: grid }
+.overview-facts dt { order: 2; color: var(--mute); font-size: .9rem }
+.overview-facts dd { margin: 0; font: 800 2rem/1.1 var(--head); letter-spacing: -.02em; color: var(--pri-deep) }
+.overview .grow { min-width: min(100%, 20rem) }
+
+/* A job's applicants at a glance */
+.insight { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2.4rem }
+.insight .card-title { font-size: 1.05rem }
+.meters { margin: 0 }
+.meters li { padding: .3rem 0 }
+
+/* Forms with a live preview */
+.pf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.4rem; align-items: start }
+.preview { position: sticky; top: 92px }
+.preview-note { display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem; color: var(--mute); font-size: .9rem; font-weight: 600 }
+.preview-card { padding: 1.3rem; border-radius: var(--r-lg); background: var(--surf); border: 1px solid var(--line); box-shadow: var(--shadow-lg); border-top: 5px solid var(--pri-deep) }
+.preview-top { display: flex; gap: .8rem; align-items: center; margin-bottom: .8rem }
+.preview-top .job-logo { flex: none }
+.preview-top div { display: grid; min-width: 0 }
+.preview-title { font: 750 1.12rem/1.25 var(--head); overflow-wrap: anywhere }
+.preview-top span { color: var(--mute); font-size: .9rem }
+.preview .job-facts { font-size: .88rem }
+.preview-skills { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0 0 }
+.preview-skills .tag.must { background: var(--pri-deep); color: #fff }
+.preview-text { margin: .8rem 0 0; color: var(--mute); font-size: .92rem; white-space: pre-line; overflow-wrap: anywhere }
+.preview-link { display: flex; align-items: center; gap: .4rem; margin: .7rem 0 0; color: var(--pri); font-size: .9rem; font-weight: 600 }
+.preview > .small { margin: .7rem .2rem 0 }
+
+@media (max-width: 1000px) {
+  .pf-layout { grid-template-columns: 1fr }
+  .preview { position: static }
+  .insight { grid-template-columns: 1fr }
+}
+
+/* ---- Manage jobs ---- */
+.job-tabs .tab-count { margin-left: .2rem; padding: .05rem .45rem; border-radius: 999px; background: var(--surf2); color: var(--mute); font-size: .8rem; font-variant-numeric: tabular-nums }
+.job-tabs button[aria-current=page] .tab-count { background: var(--pri); color: #fff }
+.job-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem }
+.job-cards .card.post { margin: 0; padding: 1.5rem 1.6rem 1.2rem; position: relative; overflow: hidden }
+/* A thin strip on the left says the state of the job at a glance; the tag says it in words. */
+.job-cards .card.post::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ok-fill) }
+.job-cards .card.post.paused::before { background: var(--warn-fill) }
+.job-cards .card.post.closed::before { background: var(--rule) }
+.job-cards .card.post.closed { background: color-mix(in srgb, var(--surf) 70%, var(--bg)) }
+.post-head { display: flex; gap: 1rem; align-items: flex-start }
+.post-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--pri-soft); color: var(--pri) }
+.closed .post-icon { background: var(--surf2); color: var(--mute) }
+.post-head .post-top h2 { font-size: 1.3rem }
+.post-head .job-facts { margin-top: .35rem }
+.time-left { flex: none; display: grid; gap: .35rem; width: 170px; text-align: right; justify-items: end }
+.time-left b { font: 750 1rem var(--head); color: var(--ink) }
+.time-left.soon b { color: var(--warn) }
+.time-left small { color: var(--mute); font-size: .84rem }
+.time-bar { display: block; width: 100%; height: 6px; border-radius: 999px; background: var(--pri-soft) }
+.time-bar i { display: block; height: 100%; border-radius: inherit; background: var(--pri) }
+.time-left.soon .time-bar { background: var(--warnbg) } .time-left.soon .time-bar i { background: var(--warn-fill) }
+
+/* The applicants of a job, stage by stage, left to right */
+.post-stages { list-style: none; margin: 1.2rem 0 1.1rem; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: .6rem }
+.post-stages li { display: grid; gap: .1rem; padding: .7rem .9rem .75rem; border-radius: 12px; background: var(--surf2); border-top: 4px solid var(--rule) }
+.post-stages b { font: 800 1.5rem/1.15 var(--head); font-variant-numeric: tabular-nums; color: var(--ink) }
+.post-stages span { font-size: .86rem; color: var(--mute); font-weight: 550 }
+.post-stages .applied { border-top-color: #9db6f2 } .post-stages .shortlisted { border-top-color: #3f68cf }
+.post-stages .interview { border-top-color: var(--pri-deep) } .post-stages .selected { border-top-color: var(--marigold) }
+.post-stages li.none b { color: var(--rule) }
+.post-stages .all { background: var(--pri-deep); border-top-color: var(--pri-deep) }
+.post-stages .all b { color: #fff } .post-stages .all span { color: var(--desk-mute) }
+.post-empty { display: flex; align-items: center; gap: .5rem; margin: 1.2rem 0 1.1rem; padding: .8rem 1rem; border-radius: 12px; background: var(--surf2); color: var(--mute) }
+.post-actions { padding-top: 1rem; border-top: 1px solid var(--line) }
+
+@media (max-width: 700px) {
+  .post-head { flex-wrap: wrap }
+  .post-icon { width: 40px; height: 40px }
+  .time-left { width: 100%; text-align: left; justify-items: start; order: 3 }
+  .post-stages { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .post-stages .all { grid-column: 1 / -1 }
+}
+
+/* ---- Post a job: numbered steps, tiles and a checklist ---- */
+.pf-step { scroll-margin-top: 90px }
+.step-num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pri-soft); color: var(--pri); font: 800 .95rem var(--head) }
+.pf-step.done .step-num { background: var(--ok-fill); color: #fff }
+.pf-step .card-title { gap: .7rem }
+.tiles { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0 }
+.tiles legend { padding: 0; margin-bottom: .45rem; font-weight: 650; font-size: .92rem }
+.tile-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem }
+.tile { position: relative; display: grid; gap: .15rem; padding: .9rem 1rem; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surf); cursor: pointer; font-weight: 400; transition: border-color .15s, background .15s }
+.tile:hover { border-color: var(--rule) }
+.tile input { position: absolute; opacity: 0; pointer-events: none }
+.tile .icon { color: var(--mute); margin-bottom: .3rem }
+.tile b { font-size: 1rem }
+.tile small { color: var(--mute); font-size: .84rem; line-height: 1.35 }
+.tile:has(input:checked) { border-color: var(--pri); background: var(--pri-soft); box-shadow: inset 0 0 0 1px var(--pri) }
+.tile:has(input:checked) .icon { color: var(--pri) }
+.tile:has(input:focus-visible) { outline: 2px solid var(--pri); outline-offset: 2px }
+.desc-meter { display: flex; align-items: center; gap: .7rem; margin: .5rem 0 0; font-size: .86rem; color: var(--mute) }
+.desc-bar { flex: none; width: 90px; height: 6px; border-radius: 999px; background: var(--surf2) }
+.desc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--warn-fill); transition: width .2s }
+.desc-meter.ok { color: var(--ok) } .desc-meter.ok .desc-bar i { background: var(--ok-fill) }
+.find-btn { margin-top: .3rem }
+
+.pf-side { position: sticky; top: 92px; display: grid; gap: 1.2rem }
+.pf-side .preview { position: static }
+.ready { padding: 1.2rem 1.3rem; border-radius: var(--r-lg); background: var(--pri-deep); color: var(--desk-ink) }
+.ready h2 { color: #fff; font-size: 1.15rem; margin: 0 0 .6rem }
+.ready-bar { display: block; height: 8px; border-radius: 999px; background: rgb(255 255 255 / 12%); margin-bottom: .9rem }
+.ready-bar i { display: block; height: 100%; border-radius: inherit; background: var(--marigold); transition: width .3s }
+.ready ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; font-size: .92rem }
+.ready li { display: flex; align-items: center; gap: .55rem; color: var(--desk-mute) }
+.ready li.ok { color: #fff } .ready li.ok .icon { color: var(--marigold) }
+.ready .link { color: var(--desk-ink); text-decoration: underline; text-underline-offset: 3px; font: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+.ready :focus-visible { outline-color: #fff }
+@media (max-width: 1000px) { .pf-side { position: static } }
+@media (prefers-reduced-motion: reduce) { .ready-bar i, .desc-bar i { transition: none } }
+.step-num .icon, .card-title .step-num .icon { width: 16px; height: 16px; padding: 0; background: none; color: inherit; border-radius: 0 }
+.pf-fields .tiles { margin: .7rem 0 0 }

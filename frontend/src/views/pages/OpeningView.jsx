@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useOpeningController } from '../../controllers/useOpeningsController';
+import { useResumeEditorController } from '../../controllers/useResumeEditorController';
 import { hiringModel } from '../../models/hiringModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import { safetyModel } from '../../models/safetyModel';
@@ -87,15 +88,61 @@ export default function OpeningView({ id, user, go }) {
         </div>
       </div>
 
-      {!application && (match ? <ApplyForm c={c} /> : (
+      {!application && (c.checking ? <SkillCheck key={c.checking.id} resume={c.checking} onUse={c.useResume} onCancel={c.cancelUpload} /> : match ? <ApplyForm c={c} /> : (
         <div id="apply" className="card">
           <Empty icon="resume" title="Add a resume to apply">
-            <p className="mute">Upload your resume and confirm its skills. Then you see your match and can apply.</p>
-            <button className="btn" onClick={() => go('resumes')}>Go to Resumes</button>
+            <p className="mute">Upload your resume and check its skills. Then you see your match and can apply.</p>
+            <UploadButton c={c} primary />
+            <Err m={c.err} />
+            <Progress on={c.busy} />
           </Empty>
         </div>
       ))}
     </>
+  );
+}
+
+/** Picks a PDF or Word file. The AI reads it, which takes a few seconds. */
+function UploadButton({ c, primary }) {
+  const off = c.busy || !c.aiConsent;
+  return (
+    <div className="upload-here">
+      <label className={`btn file-btn ${primary ? '' : 'ghost'}`} aria-disabled={off}>
+        <Icon name="upload" size={18} />{c.busy && c.aiConsent ? 'Reading your resume…' : 'Upload my resume'}
+        <input className="sr-only" type="file" accept=".pdf,.docx" disabled={off} aria-label="Resume file to upload" onChange={e => { if (e.target.files[0]) c.uploadResume(e.target.files[0]); e.target.value = ''; }} />
+      </label>
+      <label className="inline small">
+        <input type="checkbox" checked={c.aiConsent} onChange={e => c.setAiConsent(e.target.checked)} />
+        I agree that an AI service reads my resume. Names and contact details are removed first.
+      </label>
+    </div>
+  );
+}
+
+/* The skills the AI found in a resume just uploaded. Confirming them saves the resume and shows the match. */
+function SkillCheck({ resume, onUse, onCancel }) {
+  const e = useResumeEditorController({ resume, onDone: onCancel, go: () => onUse(resume.id) });
+  return (
+    <section id="apply" className="card">
+      <h2 className="card-title"><Icon name="spark" />Check the skills in {resume.filename}</h2>
+      <p className="mute">Fix or remove anything that is wrong, and add what is missing. Your match score uses these skills.</p>
+      <ul className="skill-check">
+        {e.skills.map((s, i) => (
+          <li key={i}>
+            <input aria-label="Skill name" value={s.name} onChange={ev => e.updateSkill(i, { name: ev.target.value })} />
+            <span className="mute small">{s.evidence ? 'Shown in your resume' : 'Only listed'}</span>
+            <button type="button" className="icon-btn" aria-label={`Remove ${s.name || 'this skill'}`} title="Remove" onClick={() => e.removeSkill(i)}><Icon name="trash" size={18} /></button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn ghost" onClick={e.addSkill}><Icon name="plus" size={18} />Add skill</button>
+      <Err m={e.err} />
+      <Progress on={e.busy} />
+      <div className="row action-bar">
+        <button className="btn" disabled={e.busy} onClick={() => e.save(true)}><Icon name="check" size={18} />Confirm skills and see my match</button>
+        <button className="btn ghost" disabled={e.busy} onClick={onCancel}>Cancel</button>
+      </div>
+    </section>
   );
 }
 
@@ -108,7 +155,11 @@ function ApplyForm({ c }) {
       <h2 className="card-title"><Icon name="send" />Apply for this job</h2>
       <div className="pf-fields">
         <div className="pf-full">
-          <SelectField label="Resume" options={c.resumes.length ? c.resumes.map(r => [r.id, r.filename]) : [[job.match.resume_id, 'Your newest resume']]} value={job.match.resume_id} disabled={c.busy} onChange={e => c.chooseResume(Number(e.target.value))} />
+          <div className="pick-resume">
+            <SelectField label="Resume" options={c.resumes.length ? c.resumes.map(r => [r.id, r.filename]) : [[job.match.resume_id, 'Your newest resume']]} value={job.match.resume_id} disabled={c.busy} onChange={e => c.chooseResume(Number(e.target.value))} />
+            <UploadButton c={c} />
+          </div>
+          <p className="mute small">{job.company.name} can download the resume file you choose.</p>
         </div>
         <div><Field label="Full name" autoComplete="name" required maxLength={100} value={form.name} onChange={set('name')} /></div>
         <div><Field label="Phone (optional)" type="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={set('phone')} /></div>
@@ -128,11 +179,11 @@ function ApplyForm({ c }) {
       <div className="share">
         <div>
           <h3><Icon name="users" size={18} />{job.company.name} sees now</h3>
-          <p>Your name, match score, skills, education, experience, projects, Verified badges, message and answers{job.has_test && ', and the result of this job’s skill test'}. Emails, phone numbers and links in them are hidden.</p>
+          <p>Your resume file, and your name, match score, skills, education, experience, projects, Verified badges, message and answers{job.has_test && ', and the result of this job’s skill test'}. Your email and phone number are on the resume file if you put them there.</p>
         </div>
         <div>
           <h3><Icon name="mail" size={18} />Only if they shortlist you</h3>
-          <p>Your email, phone number and resume file. You get a message when this happens.</p>
+          <p>The email of your account and the phone number above, and a chat. You get a message when this happens.</p>
         </div>
         <div>
           <h3><Icon name="lock" size={18} />Never</h3>

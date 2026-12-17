@@ -5,8 +5,9 @@ import { MAX_COMPARE } from '../../models/recruiterModel';
 import { Answer, JobFacts, ReplyTag, StageChip, TestTag } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { VerifiedTag } from '../components/SkillBadges';
-import { Empty, Err, Progress, tone } from '../components/ui';
+import { Empty, Err, Progress, ScoreRing, tone } from '../components/ui';
 import Candidates from './Candidates';
+import { bandsOf, ScoreSplit, SkillMeters } from './Charts';
 import { PostStatus } from './PostingsView';
 
 /* One job and the people who applied to it */
@@ -14,7 +15,7 @@ export default function PostingView({ id, go }) {
   const c = useApplicantsController(id);
   const [tab, setTab] = useState('applicants');
   const { post, filters, setFilter } = c;
-  const back = <button className="link back-link" onClick={() => go('postings')}>← My jobs</button>;
+  const back = <button className="link back-link" onClick={() => go('postings')}>← Manage jobs</button>;
   if (!post) return <>{back}<h1>Job</h1><Err m={c.err} /><Progress on={c.busy} /></>;
 
   return (
@@ -43,6 +44,16 @@ export default function PostingView({ id, go }) {
         </div>
       ) : c.comparing ? <Compare c={c} go={go} /> : (
         <>
+          <section className="card insight" aria-label="Applicants at a glance">
+            <div>
+              <h2 className="card-title"><Icon name="chart" />Match scores</h2>
+              <ScoreSplit bands={bandsOf(post.applicants)} />
+            </div>
+            <div>
+              <h2 className="card-title"><Icon name="target" />Who has each skill</h2>
+              <SkillMeters skills={post.skills} people={post.applicants} />
+            </div>
+          </section>
           <div className="job-filters" role="group" aria-label="Filter applicants">
             <select aria-label="Stage" value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
               <option value="">All stages</option>
@@ -96,7 +107,7 @@ function Applicant({ a, c, go }) {
   return (
     <li className="opening applicant">
       <input type="checkbox" aria-label={`Compare ${a.name}`} checked={picked} disabled={!picked && c.full} onChange={() => c.toggle(a)} />
-      <span className={`score-big ${tone(a.score)}`}>{a.score}%<span className="sr-only"> match</span></span>
+      <ScoreRing score={a.score} />
       <div className="grow">
         <h2><button className="opening-link" onClick={() => go('applicants', a.id)}>{a.name}</button> <StageChip stage={a.stage} /></h2>
         {has && <p><span className="mute">Has</span> {has}</p>}

@@ -30,7 +30,6 @@ import {
   applicantDetails,
   applicantToJson,
   companyToJson,
-  contactShared,
   findCompany,
   findOwnApplicant,
   findOwnPost,
@@ -352,7 +351,6 @@ export function recruiterRouter() {
 
   router.get('/applicants/:applicantId/resume', requireRecruiter, async (req, res) => {
     const application = await findOwnApplicant(req.user.id, req.params.applicantId)
-    if (!contactShared(application)) throw new HttpError(403, 'Shortlist this applicant to open their resume.')
     const { fileName, filePath } = application.resume ?? {}
     // `filePath` is a random name that this app made, never text from the user.
     if (!filePath || !existsSync(join(config.uploadDir, filePath))) {

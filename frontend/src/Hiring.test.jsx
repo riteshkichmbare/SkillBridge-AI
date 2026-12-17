@@ -31,7 +31,8 @@ const rohan = person(8, 'Rohan Mehta', 50, fit(1, 0));
 const karan = person(9, 'Karan Patel', 25, fit(0.5, 0), { stage: 'rejected' });
 const counts = { applied: 2, shortlisted: 0, interview: 0, selected: 0, rejected: 1, total: 3 };
 const dashboard = { jobs: 1, open_jobs: 1, stages: counts, new_applicants: [{ id: 7, name: 'Asha Verma', score: 100, job: post.title, applied: '2026-12-11', interview_at: null }], interviews: [],
-  charts: { reached: [['applied', 3], ['shortlisted', 1], ['interview', 0], ['selected', 0]].map(([stage, count]) => ({ stage, count })), jobs: [{ id: 4, title: post.title, applicants: 3 }], gaps: [{ skill: 'SQL', missing: 2, asked: 3 }] } };
+  charts: { reached: [['applied', 3], ['shortlisted', 1], ['interview', 0], ['selected', 0]].map(([stage, count]) => ({ stage, count })), jobs: [{ id: 4, title: post.title, applicants: 3 }], gaps: [{ skill: 'SQL', missing: 2, asked: 3 }],
+    days: Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, '0')}`, count: i === 10 ? 3 : 0 })), scores: [{ band: 'good', count: 1 }, { band: 'warn', count: 1 }, { band: 'bad', count: 1 }] } };
 
 const notes = ok({ items: [], unread: 0, byEmail: false });
 const hiring = {
@@ -73,6 +74,8 @@ function open(path, replies) {
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
 const heading = name => screen.findByRole('heading', { level: 1, name });
+// The recruiter dashboard greets by the time of day.
+const desk = () => heading(/^Good (morning|afternoon|evening), /);
 
 test('a recruiter signs up and fills in the company before anything else', async () => {
   const replies = { ...hiring, 'GET /api/auth/me': ok({ user: null }), 'POST /api/auth/signup': ok({ user: recruiter }), 'GET /api/company': ok({ company: null }), 'PUT /api/company': ok({ company }) };
@@ -86,7 +89,7 @@ test('a recruiter signs up and fills in the company before anything else', async
   expect(server.sent('POST /api/auth/signup')).toEqual({ email: recruiter.email, password: 'secret123', account_type: 'recruiter' });
 
   // Every page about hiring asks for the company first.
-  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'My jobs' }));
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Manage jobs' }));
   screen.getByRole('heading', { level: 1, name: 'Tell us about your company' });
   type('Your name', 'Ravi Shah');
   type('Your job title', 'HR manager');
@@ -95,7 +98,8 @@ test('a recruiter signs up and fills in the company before anything else', async
   type('City', 'Ahmedabad');
   type('About the company', about);
   click('Save and continue');
-  await screen.findByText('Ravi Shah, Acme Software');
+  await heading(/^Good (morning|afternoon|evening), Ravi$/);
+  screen.getByText('Acme Software', { selector: '.desk-co' });
   expect(server.sent('PUT /api/company')).toMatchObject({ contact_email: recruiter.email, name: 'Acme Software', size: '1-10', logo: null });
   // Nothing of the job seeker's side was asked for.
   expect(server.urls().some(url => /dashboard$/.test(url) && !/recruiter/.test(url))).toBe(false);
@@ -113,10 +117,10 @@ test('someone new from Google chooses a side once', async () => {
 
 test('each side has its own pages, whatever the address says', async () => {
   open('/resumes', hiring);
-  await heading('Dashboard');
+  await desk();
   expect(window.location.pathname).toBe('/dashboard');
   const menu = within(screen.getByRole('navigation', { name: 'Main' }));
-  expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Dashboard', 'My jobs', 'Post a job']);
+  expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Dashboard', 'Manage jobs', 'Post a job']);
   cleanup();
   open('/postings/4', looking);
   await heading('Dashboard');
@@ -136,9 +140,12 @@ test('posts a job with the skills the AI found', async () => {
   click('Add');
   click('Find skills in the description');
   await screen.findByText(/The AI added 1 skill\./);
-  type('Type', 'internship');
+  fireEvent.click(screen.getByRole('radio', { name: /^Internship/ }));
   type('Lowest stipend in ₹ (optional)', '8000');
+  // Only the city is missing now.
+  screen.getByRole('heading', { name: '3 of 4 done' });
   type('City', 'Ahmedabad');
+  screen.getByRole('heading', { name: 'Ready to post' });
   click('Post this job');
   await screen.findByRole('heading', { name: 'No applicants yet' });
   expect(window.location.pathname).toBe('/postings/4');
@@ -153,7 +160,9 @@ test('pauses and closes a job, and says why a job cannot be opened again', async
   const replies = { ...hiring, 'PATCH /api/postings/4/status': ok({ ...post, status: 'paused', accepting: false }) };
   const server = open('/postings', replies);
   fireEvent.click(await screen.findByRole('button', { name: /^Pause/ }));
-  await screen.findByText('Paused');
+  await screen.findByText('Paused', { selector: '.tag' });
+  // A tab now shows the paused jobs.
+  screen.getByRole('button', { name: 'Paused 1' });
   expect(server.sent('PATCH /api/postings/4/status')).toEqual({ status: 'paused' });
   // It has applicants, so it can only be closed.
   expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
@@ -195,16 +204,17 @@ test('filters applicants, and compares two side by side', async () => {
 
 test('the contact details show only after shortlisting, then an interview is set', async () => {
   const single = { ...asha, job: post.title, required_education: 'BCA' };
-  const contact = { email: 'asha@example.com', phone: '+91 98765 43210', resume_file: 'asha.pdf' };
-  const replies = { ...hiring, 'GET /api/applicants/7': ok(single), 'PATCH /api/applicants/7/stage': ok({ ...single, stage: 'shortlisted', contact }), 'PUT /api/applicants/7/note': ok({ note: 'Call on Monday' }) };
+  const contact = { email: 'asha@example.com', phone: '+91 98765 43210' };
+  const replies = { ...hiring, 'GET /api/applicants/7': ok({ ...single, resume_file: 'asha.pdf' }), 'PATCH /api/applicants/7/stage': ok({ ...single, stage: 'shortlisted', contact }), 'PUT /api/applicants/7/note': ok({ note: 'Call on Monday' }) };
   const server = open('/applicants/7', replies);
   await heading('Asha Verma');
   screen.getByText(/^Shortlist Asha Verma to see/);
-  expect(screen.queryByRole('link', { name: /asha@|Download/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /asha@/ })).toBeNull();
+  // The file comes with the application, before shortlisting.
+  expect(screen.getByRole('link', { name: 'Download asha.pdf' }).getAttribute('href')).toBe('/api/applicants/7/resume');
 
   click('Shortlist');
   expect((await screen.findByRole('link', { name: contact.email })).getAttribute('href')).toBe('mailto:asha@example.com');
-  expect(screen.getByRole('link', { name: 'Download asha.pdf' }).getAttribute('href')).toBe('/api/applicants/7/resume');
   expect(server.sent('PATCH /api/applicants/7/stage')).toEqual({ stage: 'shortlisted' });
 
   const at = '2099-01-05T05:30:00.000Z';
@@ -355,6 +365,35 @@ test('without a resume, a job asks for one first', async () => {
   expect(screen.queryByLabelText('Full name')).toBeNull();
 });
 
+test('uploads a resume on the job page, checks its skills and applies with it', async () => {
+  const uploaded = { id: 9, filename: 'new-cv.pdf', confirmed: false, parsed: { education: ['BCA'], experience: [], projects: ['Shop app'], skills: [{ name: 'React', category: 'frameworks', evidence: 'Shop app' }, { name: 'Pyton', category: 'languages', evidence: null }] } };
+  const replies = {
+    ...looking, 'GET /api/resumes': ok([]), 'GET /api/openings/4': ok({ ...opening, match: null }),
+    'POST /api/resumes': ok(uploaded), 'PUT /api/resumes/9': ok({ ...uploaded, confirmed: true }),
+    'GET /api/openings/4?resume_id=9': ok({ ...opening, match: { ...match, resume_id: 9, score: 80 } }), 'POST /api/openings/4/apply': ok(application),
+  };
+  const server = open('/openings/4', replies);
+  await screen.findByRole('heading', { name: 'Add a resume to apply' });
+  const file = screen.getByLabelText('Resume file to upload');
+  expect(file.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox', { name: /AI service reads my resume/ }));
+  fireEvent.change(file, { target: { files: [new File(['%PDF'], 'new-cv.pdf', { type: 'application/pdf' })] } });
+
+  await screen.findByRole('heading', { name: 'Check the skills in new-cv.pdf' });
+  fireEvent.change(screen.getAllByLabelText('Skill name')[1], { target: { value: 'Python' } });
+  replies['GET /api/resumes'] = ok([{ ...uploaded, confirmed: true }]);
+  click('Confirm skills and see my match');
+  await screen.findByRole('button', { name: 'Apply with a 80% match' });
+  expect(server.sent('PUT /api/resumes/9')).toMatchObject({ confirmed: true, parsed: { skills: [{ name: 'React' }, { name: 'Python' }] } });
+  screen.getByText(/can download the resume file you choose/);
+
+  type('Full name', 'Asha Verma');
+  fireEvent.click(screen.getByLabelText(/I agree to share/));
+  click('Apply with a 80% match');
+  await screen.findByRole('heading', { name: /^You applied on/ });
+  expect(server.sent('POST /api/openings/4/apply')).toMatchObject({ resume_id: 9 });
+});
+
 test('follows applications, and withdraws one', async () => {
   vi.stubGlobal('confirm', () => true);
   const at = '2099-01-05T05:30:00.000Z';
@@ -375,7 +414,7 @@ test('follows applications, and withdraws one', async () => {
 test('a notification about an applicant opens that job', async () => {
   const item = { id: 1, kind: 'applicant', title: 'New applicant', body: 'Asha applied.', link: 'postings/4', read: true, date: '2026-12-14T00:00:00Z' };
   open('/dashboard', { ...hiring, 'GET /api/notifications': ok({ items: [item], unread: 0, byEmail: false }) });
-  await heading('Dashboard');
+  await desk();
   click('Notifications');
   fireEvent.click(await screen.findByRole('button', { name: /New applicant/ }));
   await screen.findByText('3 of 3 applicants');
@@ -457,7 +496,7 @@ test('the Excel file has contact details only after shortlisting, and no formula
 
 test('recruiters have their own footer, with the rules for hiring', async () => {
   open('/dashboard', hiring);
-  await heading('Dashboard');
+  await desk();
   const foot = within(screen.getByRole('contentinfo'));
   expect(foot.queryByText('Find jobs by skill')).toBeNull();
   foot.getByText('How hiring works');
@@ -472,8 +511,14 @@ test('recruiters have their own footer, with the rules for hiring', async () => 
 
 test('the dashboard shows the charts as text too', async () => {
   open('/dashboard', hiring);
-  const charts = within(await screen.findByRole('region', { name: 'Hiring in numbers' }));
-  expect(charts.getAllByRole('listitem').map(li => li.textContent)).toEqual(['3Applied', '1Shortlisted', '0Interview', '0Selected', 'Junior web developer3 applicants', 'SQL 2 of 3']);
+  const pipeline = within(await screen.findByRole('region', { name: 'Where applicants got to' }));
+  expect(pipeline.getAllByRole('listitem').map(li => li.textContent)).toEqual(['3Applied', '1Shortlisted', '0Interview', '0Selected']);
+  const charts = within(screen.getByRole('region', { name: 'Hiring in numbers' }));
+  charts.getByRole('listitem', { name: '11 Dec: 3 applications' });
+  charts.getByRole('img', { name: 'Match scores: Strong fit 1, Getting close 1, Room to grow 1' });
+  charts.getByText('Junior web developer');
+  charts.getByText('2 of 3');
+  screen.getByText(/^2 people are waiting for your reply\./);
 });
 
 test("answers the company's questions when applying", async () => {

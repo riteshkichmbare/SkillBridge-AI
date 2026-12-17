@@ -12,6 +12,11 @@ export const Chip = ({ s }) => <span className={`chip ${s}`}>{s}</span>;
 
 /** good, warn or bad for a score out of 100. The text label always goes with the color. */
 export const tone = score => (score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad');
+/** A match score as a ring that fills up. The number is always written inside it. */
+export function ScoreRing({ score, size = '' }) {
+  return <span className={`ring ${tone(score)} ${size}`} style={{ '--p': score }}><b>{score}%</b><span className="sr-only"> match</span></span>;
+}
+
 export const VERDICTS = { good: 'Strong fit', warn: 'Getting close', bad: 'Room to grow' };
 
 /** The title of a page, with a short line under it and optional buttons on the right. */
