@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { ACCENTS, builderModel, hasText, points } from '../../models/builderModel';
+import { ACCENTS, builderModel, hasText, points, TEMPLATES } from '../../models/builderModel';
+import Icon from './Icon';
 
 // A4 at 96 dots an inch.
 const PAGE = { width: 794, height: 1123 };
@@ -106,15 +107,22 @@ const Section = ({ title, children }) => (
   <section className="rbp-section"><h3>{title}</h3><div>{children}</div></section>
 );
 
+/** Up to two letters of the name, for the circle in some designed templates. */
+const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
 /** The resume as it is printed. `plain` leaves out the links, for small pictures of it. */
 export default function ResumePaper({ draft, plain = false }) {
   const { template, accent, content: c } = draft;
   const { color } = ACCENTS.find(a => a.id === accent) || ACCENTS[0];
+  // The designed templates show an icon in front of each contact detail, and skills as tags.
+  const design = TEMPLATES.find(t => t.id === template)?.design;
   const contact = [
-    hasText(c.email) && <PaperLink to={c.email} href={`mailto:${c.email.trim()}`} plain={plain} />,
-    hasText(c.phone) && c.phone,
-    hasText(c.city) && c.city,
-    ...['linkedin', 'github', 'portfolio'].map(key => hasText(c[key]) && <PaperLink to={c[key]} plain={plain} />),
+    hasText(c.email) && ['mail', <PaperLink to={c.email} href={`mailto:${c.email.trim()}`} plain={plain} />],
+    hasText(c.phone) && ['phone', c.phone],
+    hasText(c.city) && ['pin', c.city],
+    hasText(c.linkedin) && ['link', <PaperLink to={c.linkedin} plain={plain} />],
+    hasText(c.github) && ['code', <PaperLink to={c.github} plain={plain} />],
+    hasText(c.portfolio) && ['link', <PaperLink to={c.portfolio} plain={plain} />],
   ].filter(Boolean);
   const filled = key => c[key].filter(item => !builderModel.isEmptyItem(item));
   const [education, experience, projects, certificates] = ['education', 'experience', 'projects', 'certificates'].map(filled);
@@ -125,7 +133,14 @@ export default function ResumePaper({ draft, plain = false }) {
       {hasText(c.headline) && <p className="rbp-headline">{c.headline}</p>}
     </>
   );
-  const contacts = !!contact.length && <ul className="rbp-contact">{contact.map((item, i) => <li key={i}>{item}</li>)}</ul>;
+  const contacts = !!contact.length && (
+    <ul className="rbp-contact">
+      {contact.map(([icon, item], i) => <li key={i}>{design && <Icon name={icon} size={12} className="rbp-icon" />}{item}</li>)}
+    </ul>
+  );
+  const photo = design && hasText(c.photo) && <img className="rbp-photo" src={c.photo} alt="" />;
+  // The photo, or else the initials in a circle.
+  const monogram = photo || (hasText(c.name) && <div className="rbp-monogram" aria-hidden="true">{initials(c.name)}</div>);
 
   const parts = {
     summary: hasText(c.summary) && <Section title="Summary"><p>{c.summary}</p></Section>,
@@ -155,7 +170,9 @@ export default function ResumePaper({ draft, plain = false }) {
     ),
     skills: !!c.skills.length && (
       <Section title="Skills">
-        {template === 'sidebar' ? <ul className="rbp-list">{c.skills.map(s => <li key={s}>{s}</li>)}</ul> : <p>{c.skills.join(', ')}</p>}
+        {design ? <ul className="rbp-tags">{c.skills.map(s => <li key={s}>{s}</li>)}</ul>
+          : template === 'sidebar' ? <ul className="rbp-list">{c.skills.map(s => <li key={s}>{s}</li>)}</ul>
+            : <p>{c.skills.join(', ')}</p>}
       </Section>
     ),
     certificates: !!certificates.length && (
@@ -167,9 +184,69 @@ export default function ResumePaper({ draft, plain = false }) {
     languages: hasText(c.languages) && <Section title="Languages"><p>{c.languages}</p></Section>,
   };
 
+  // The name comes first in every layout, so a program that reads the PDF starts with it.
+  const all = <>{parts.summary}{parts.education}{parts.experience}{parts.projects}{parts.skills}{parts.certificates}{parts.achievements}{parts.languages}</>;
+  // A panel on the left with the photo or initials, the contact details and the skills.
+  const panel = (
+    <>
+      <div className="rbp-main">
+        <header className="rbp-head">{name}</header>
+        {parts.summary}{parts.experience}{parts.projects}{parts.education}{parts.achievements}
+      </div>
+      <div className="rbp-aside">
+        {monogram}
+        {contacts && <Section title="Contact">{contacts}</Section>}
+        {parts.skills}{parts.certificates}{parts.languages}
+      </div>
+    </>
+  );
+  const layouts = {
+    // A tinted panel.
+    studio: panel,
+    // A dark panel with light text.
+    dark: panel,
+    // The photo in an arch, above a soft panel.
+    arch: panel,
+    // A centred serif heading between two thin lines, then a slim column on the left.
+    serif: (
+      <>
+        <header className="rbp-head">{photo}{name}{contacts}</header>
+        <div className="rbp-main">{parts.summary}{parts.experience}{parts.projects}{parts.education}{parts.achievements}</div>
+        <div className="rbp-aside">{parts.skills}{parts.certificates}{parts.languages}</div>
+      </>
+    ),
+    // A colour header with a slanted bottom edge.
+    angled: <><header className="rbp-head"><div>{name}{contacts}</div>{photo}</header>{all}</>,
+    // The contact details on a tinted strip, and the titles on colour ribbons.
+    ribbon: (
+      <>
+        <header className="rbp-head"><div>{name}</div>{photo}</header>
+        {contacts && <div className="rbp-strip">{contacts}</div>}
+        {all}
+      </>
+    ),
+    // A colour block with the name across the top, and a slim column on the right.
+    bold: (
+      <>
+        <header className="rbp-head"><div>{name}</div>{photo}</header>
+        <div className="rbp-main">{parts.summary}{parts.experience}{parts.projects}{parts.education}{parts.achievements}</div>
+        <div className="rbp-aside">
+          {contacts && <Section title="Contact">{contacts}</Section>}
+          {parts.skills}{parts.certificates}{parts.languages}
+        </div>
+      </>
+    ),
+    // Every part on its own white card.
+    cards: <><header className="rbp-head"><div>{name}{contacts}</div>{monogram}</header>{all}</>,
+    // A warm pastel page with a soft heading block and serif titles.
+    pastel: <><header className="rbp-head"><div>{name}{contacts}</div>{monogram}</header>{all}</>,
+    // A colour shape in the top corner.
+    corner: <><div className="rbp-shape" aria-hidden="true" /><header className="rbp-head">{name}{contacts}</header>{photo}{all}</>,
+  };
+
   return (
-    <article className={`rb-paper t-${template}`} style={{ '--accent': color }}>
-      {template === 'sidebar' ? (
+    <article className={`rb-paper t-${template}${design ? ' designed' : ''}`} style={{ '--accent': color }}>
+      {layouts[template] || (template === 'sidebar' ? (
         <>
           {/* First in the file, so a program that reads the PDF starts with the name. */}
           <div className="rbp-main">
@@ -184,9 +261,9 @@ export default function ResumePaper({ draft, plain = false }) {
       ) : (
         <>
           <header className="rbp-head">{name}{contacts}</header>
-          {parts.summary}{parts.education}{parts.experience}{parts.projects}{parts.skills}{parts.certificates}{parts.achievements}{parts.languages}
+          {all}
         </>
-      )}
+      ))}
     </article>
   );
 }

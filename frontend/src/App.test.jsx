@@ -1320,7 +1320,7 @@ test.each(['/improve', '/builder'])('%s has a way back to the resumes', async pa
 });
 
 // ---- Resume builder ----
-const emptyResume = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
+const emptyResume = { name: '', photo: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
 const draftOf = (content, rest) => ({ id: 5, name: 'My resume', template: 'modern', accent: 'blue', content: { ...emptyResume, ...content }, updated_at: '2026-12-14T10:00:00Z', ...rest });
 const step = name => fireEvent.click(within(screen.getByRole('navigation', { name: 'Steps' })).getByRole('button', { name: new RegExp(`^${name}`) }));
 const openBuilder = (content, replies) => {
@@ -1366,6 +1366,36 @@ test('the resume shows what is typed, and saves by itself', async () => {
   screen.getByText('Saving…');
   await screen.findByText('All changes saved', {}, { timeout: 3000 });
   expect(sent('PUT /api/resume-drafts/5')).toMatchObject({ template: 'classic', content: { name: 'Asha Verma', skills: ['SQL', 'React'], projects: [{ name: 'Quiz app' }] } });
+});
+
+test('a photo is cut square, saved, and shown only by the designed templates', async () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 800, height: 600, close() {} }));
+  const draw = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw });
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(photo);
+  const sent = openBuilder({ name: 'Asha Verma' });
+  const choose = file => fireEvent.change(screen.getByLabelText(/photo/), { target: { files: [file] } });
+
+  await screen.findByLabelText('Full name');
+  choose(new File(['x'], 'me.gif', { type: 'image/gif' }));
+  await screen.findByText('Choose a PNG, JPEG or WebP photo.');
+  choose(new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+  await screen.findByRole('img', { name: 'Your photo' });
+  // The middle 600 x 600 of the 800 x 600 picture.
+  expect(draw).toHaveBeenCalledWith(expect.anything(), 100, 0, 600, 600, 0, 0, 360, 360);
+  screen.getByText(/This template leaves the photo out/);
+  const preview = screen.getByRole('region', { name: 'Preview' });
+  expect(preview.querySelector('.rbp-photo')).toBeNull();
+
+  click('Template: Modern');
+  click('Cards');
+  expect(preview.querySelector('.rb-paper .rbp-photo').getAttribute('src')).toBe(photo);
+  await screen.findByText('All changes saved', {}, { timeout: 3000 });
+  expect(sent('PUT /api/resume-drafts/5')).toMatchObject({ template: 'cards', content: { photo } });
+  click('Remove');
+  expect(screen.queryByRole('img', { name: 'Your photo' })).toBeNull();
+  vi.restoreAllMocks();
 });
 
 test('a change that could not be saved is not lost', async () => {

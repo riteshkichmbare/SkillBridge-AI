@@ -78,7 +78,8 @@ export function createApp() {
   }))
   // Before express.json, because Better Auth reads the request body itself.
   app.use(betterAuthRoutes())
-  app.use(express.json())
+  // A resume from the builder can carry a small photo, so a little more than the usual 100 KB.
+  app.use(express.json({ limit: '200kb' }))
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))

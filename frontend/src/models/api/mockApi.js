@@ -19,7 +19,7 @@ const mockLogOut = async ends => {
   activity.history = [{ id: ++db.id, kind: 'device_out', ...LAPTOP, date: minutesAgo(0) }, ...activity.history];
   return { ...activity };
 };
-const EMPTY_RESUME = { name: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
+const EMPTY_RESUME = { name: '', photo: '', headline: '', email: '', phone: '', city: '', linkedin: '', github: '', portfolio: '', summary: '', education: [], experience: [], projects: [], skills: [], certificates: [], languages: '', achievements: '' };
 const SAMPLE_RESUME = { ...EMPTY_RESUME, name: 'Asha Verma', headline: 'Junior data analyst', email: 'asha@example.com', phone: '+91 98765 43210', city: 'Nadiad, Gujarat', linkedin: 'https://linkedin.com/in/asha-verma', github: 'https://github.com/asha-verma',
   summary: 'Final-year BCA student who turns messy spreadsheets into clear reports. Looking for a first role in data analysis.',
   education: [{ degree: 'Bachelor of Computer Applications (BCA)', school: 'Example University', start: '2024', end: '2027', note: 'CGPA 8.4' }],

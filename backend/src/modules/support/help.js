@@ -53,7 +53,7 @@ FAKE JOB DETECTOR (the "Fake job check" tab on the Jobs page, for job seekers)
 FOR RECRUITERS
 - After signing up with "I'm hiring", fill in the company details once. To change them, open the profile menu (the round picture at the top right) and choose "Company details".
 - "Post a job": write the description, choose "Find skills in the description", or add skills from the list, mark each one as must have or nice to have, then add place, pay, openings and the last date. Up to five questions and a skill test for applicants are optional.
-- "My jobs" lists the jobs. A job can be edited, copied, paused, closed or opened again. It can be deleted only if nobody applied.
+- "Manage jobs" lists the jobs. A job can be edited, copied, paused, closed or opened again. It can be deleted only if nobody applied.
 - Open a job to see its applicants, best match first. Filter by stage, skill, score or Verified skill. Tick 2 or 3 people to compare them. "Download for Excel" saves the list, with contact details only for shortlisted people.
 - The score compares skills only: must-haves count double, and a skill that is only listed counts half. Nobody is rejected automatically.
 - "Shortlist" opens the applicant's email, phone number and resume file. Then set an interview, and select or reject. A rejection needs a reason, which the applicant sees. Each step has a ready message that can be changed and kept for next time. "Chat" writes to a shortlisted applicant.

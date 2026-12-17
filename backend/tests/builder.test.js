@@ -100,6 +100,13 @@ test('checks what is sent', async () => {
   expect((await save({ template: 'x' })).status).toBe(422)
   expect((await save({ content: { summary: 'a'.repeat(1001) } })).body.detail).toBe('Use at most 1000 characters for the summary.')
   expect((await create({ from: 'else' })).status).toBe(422)
+  // A photo is a small picture inside the resume, never a link to somewhere else or a huge file.
+  const photo = `data:image/jpeg;base64,${'A'.repeat(4000)}`
+  expect((await save({ content: { photo } })).body.content.photo).toBe(photo)
+  expect((await save({ content: { photo: '' } })).body.content.photo).toBe('')
+  expect((await save({ content: { photo: 'https://example.com/me.jpg' } })).body.detail).toBe('Choose a PNG, JPEG or WebP photo.')
+  expect((await save({ content: { photo: 'data:image/svg+xml;base64,AAAA' } })).body.detail).toBe('Choose a PNG, JPEG or WebP photo.')
+  expect((await save({ content: { photo: `data:image/png;base64,${'A'.repeat(50_000)}` } })).body.detail).toBe('That photo is too big. Choose a smaller one.')
   await db.resumeDraft.createMany({ data: Array.from({ length: 19 }, () => ({ userId: browser.userId, name: 'x', content: {} })) })
   expect((await create()).status).toBe(409)
 })

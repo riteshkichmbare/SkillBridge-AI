@@ -22,7 +22,7 @@ const NAV = [
 ];
 const RECRUITER_NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
-  ['postings', 'My jobs', 'briefcase'],
+  ['postings', 'Manage jobs', 'briefcase'],
   ['postjob', 'Post a job', 'plus'],
 ];
 // Pages without their own place in the menu light up the section they belong to.

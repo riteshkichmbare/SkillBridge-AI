@@ -49,7 +49,7 @@ export default function RecruiterDashboardView({ user, company, go }) {
                   ))}
                 </ul>
               ) : <p className="mute">Nobody is waiting. New applicants show up here.</p>}
-              <button className="btn ghost" onClick={() => go('postings')}>See my jobs</button>
+              <button className="btn ghost" onClick={() => go('postings')}>Manage jobs</button>
             </section>
             <section className="card">
               <h2 className="card-title"><Icon name="calendar" />Next interviews</h2>

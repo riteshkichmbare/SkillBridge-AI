@@ -173,20 +173,32 @@ function Design({ c, gallery, setGallery }) {
   );
 }
 
-/** The user's own resume in every template. */
+const GROUPS = [
+  { design: true, title: 'Designed', sub: 'Colour panels, shapes and icons. Best for email and printing.' },
+  { design: false, title: 'Simple', sub: 'Best for job sites that scan resumes.' },
+];
+
+/** The user's own resume in every template, designed ones first. */
 function Gallery({ c, onPick }) {
   const { draft } = c;
   return (
-    <ul className="rb-gallery" aria-label="Templates">
-      {TEMPLATES.map(t => (
-        <li key={t.id}>
-          <button aria-pressed={draft.template === t.id} onClick={() => onPick(t.id)}>
-            <span className="rb-shot" aria-hidden="true"><Sheet><ResumePaper draft={{ ...draft, template: t.id }} plain /></Sheet></span>
-            <span className="rb-shot-name">{t.name}{draft.template === t.id && <Icon name="check" size={15} />}</span>
-          </button>
-        </li>
+    <div className="rb-gallery" role="group" aria-label="Templates">
+      {GROUPS.map(g => (
+        <section key={g.title} aria-labelledby={`rb-group-${g.title}`}>
+          <h3 id={`rb-group-${g.title}`} className="rb-group">{g.title} <span className="mute small">{g.sub}</span></h3>
+          <ul>
+            {TEMPLATES.filter(t => !!t.design === g.design).map(t => (
+              <li key={t.id}>
+                <button aria-pressed={draft.template === t.id} onClick={() => onPick(t.id)}>
+                  <span className="rb-shot" aria-hidden="true"><Sheet><ResumePaper draft={{ ...draft, template: t.id }} plain /></Sheet></span>
+                  <span className="rb-shot-name">{t.name}{draft.template === t.id && <Icon name="check" size={15} />}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
 }
 

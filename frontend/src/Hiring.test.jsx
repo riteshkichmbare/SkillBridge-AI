@@ -86,7 +86,7 @@ test('a recruiter signs up and fills in the company before anything else', async
   expect(server.sent('POST /api/auth/signup')).toEqual({ email: recruiter.email, password: 'secret123', account_type: 'recruiter' });
 
   // Every page about hiring asks for the company first.
-  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'My jobs' }));
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Manage jobs' }));
   screen.getByRole('heading', { level: 1, name: 'Tell us about your company' });
   type('Your name', 'Ravi Shah');
   type('Your job title', 'HR manager');
@@ -116,7 +116,7 @@ test('each side has its own pages, whatever the address says', async () => {
   await heading('Dashboard');
   expect(window.location.pathname).toBe('/dashboard');
   const menu = within(screen.getByRole('navigation', { name: 'Main' }));
-  expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Dashboard', 'My jobs', 'Post a job']);
+  expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Dashboard', 'Manage jobs', 'Post a job']);
   cleanup();
   open('/postings/4', looking);
   await heading('Dashboard');

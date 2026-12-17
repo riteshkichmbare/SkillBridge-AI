@@ -14,7 +14,7 @@ export default function PostingView({ id, go }) {
   const c = useApplicantsController(id);
   const [tab, setTab] = useState('applicants');
   const { post, filters, setFilter } = c;
-  const back = <button className="link back-link" onClick={() => go('postings')}>← My jobs</button>;
+  const back = <button className="link back-link" onClick={() => go('postings')}>← Manage jobs</button>;
   if (!post) return <>{back}<h1>Job</h1><Err m={c.err} /><Progress on={c.busy} /></>;
 
   return (

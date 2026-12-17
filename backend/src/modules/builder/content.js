@@ -3,16 +3,25 @@ import { z } from 'zod'
 import { claims } from '../improver/writer.js'
 import { findStandard, skillKey } from '../skills/standard.js'
 
-export const TEMPLATES = ['modern', 'classic', 'margin', 'banner', 'sidebar', 'timeline', 'elegant', 'shaded', 'minimal']
+export const TEMPLATES = ['modern', 'classic', 'margin', 'banner', 'sidebar', 'timeline', 'elegant', 'shaded', 'minimal', 'studio', 'bold', 'cards', 'corner', 'dark', 'pastel', 'arch', 'serif', 'angled', 'ribbon']
 export const ACCENTS = ['blue', 'navy', 'ink', 'teal', 'green', 'rust', 'maroon', 'plum']
 
 // It is saved while the user types, so only sizes are checked: a half-typed email must not stop the save.
 const text = (max, what) => z.string().trim().max(max, `Use at most ${max} characters for ${what}.`).default('')
 const list = (item, max, what) => z.array(item).max(max, `Add at most ${max} ${what}.`).default([])
+// The app shrinks a photo to a small square before it is sent, so a real one is far below this.
+export const MAX_PHOTO = 50_000
+const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
+const photo = z.union([
+  z.literal(''),
+  z.string('Choose a PNG, JPEG or WebP photo.').max(MAX_PHOTO, 'That photo is too big. Choose a smaller one.').regex(PHOTO, 'Choose a PNG, JPEG or WebP photo.'),
+], 'Choose a PNG, JPEG or WebP photo.').default('')
 
 export const Content = z.object(
   {
     name: text(100, 'your name'),
+    // Shown only by the designed templates. An empty text when there is none.
+    photo,
     headline: text(120, 'the headline'),
     email: text(320, 'your email'),
     phone: text(30, 'your phone number'),

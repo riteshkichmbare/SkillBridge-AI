@@ -1,17 +1,34 @@
 import { api } from './api';
 import { lineProblems } from './improverModel';
 
-// One column is the safest for automatic job filters (ATS). The one with two says so.
+// A square photo of this many dots is sharp on the printed page. The server saves at most MAX_PHOTO characters.
+const PHOTO_SIZE = 360;
+const MAX_PHOTO = 50_000;
+
+const TWO_COLUMNS = 'Two columns. Good for email, but use another one on job sites that scan resumes.';
+
+// One column is the safest for automatic job filters (ATS). The ones with two say so.
+// "design" templates have colour panels, shapes and icons, like the CV templates of design apps.
 export const TEMPLATES = [
   { id: 'modern', name: 'Modern' },
   { id: 'classic', name: 'Classic' },
   { id: 'margin', name: 'Side titles' },
   { id: 'banner', name: 'Banner' },
-  { id: 'sidebar', name: 'Sidebar', note: 'Two columns. Good for email, but use another one on job sites that scan resumes.' },
+  { id: 'sidebar', name: 'Sidebar', note: TWO_COLUMNS },
   { id: 'timeline', name: 'Timeline' },
   { id: 'elegant', name: 'Elegant' },
   { id: 'shaded', name: 'Shaded' },
   { id: 'minimal', name: 'Minimal' },
+  { id: 'studio', name: 'Soft sidebar', design: true, note: TWO_COLUMNS },
+  { id: 'bold', name: 'Bold header', design: true, note: TWO_COLUMNS },
+  { id: 'cards', name: 'Cards', design: true },
+  { id: 'corner', name: 'Corner', design: true },
+  { id: 'dark', name: 'Dark sidebar', design: true, note: TWO_COLUMNS },
+  { id: 'pastel', name: 'Pastel', design: true },
+  { id: 'arch', name: 'Arch photo', design: true, note: TWO_COLUMNS },
+  { id: 'serif', name: 'Elegant columns', design: true, note: TWO_COLUMNS },
+  { id: 'angled', name: 'Angled header', design: true },
+  { id: 'ribbon', name: 'Ribbon titles', design: true },
 ];
 
 export const ACCENTS = [
@@ -60,8 +77,26 @@ export const builderModel = {
   // Adds the resume to the Resumes page, for Job match.
   useForMatch: id => api.useDraft(id),
 
-  suggestSummary: content => api.draftSummary(content).then(r => r.summary),
+  // The photo stays out: the AI does not need it.
+  suggestSummary: ({ photo, ...content }) => api.draftSummary(content).then(r => r.summary),
   suggestPoints: (title, details) => api.draftPoints({ title, details }).then(r => r.points.join('\n')),
+
+  /** Cuts the middle square out of a photo and shrinks it, so it fits in the saved resume. */
+  async photoFromFile(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPEG or WebP photo.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('That photo is over 10 MB. Choose a smaller one.');
+    const picture = await createImageBitmap(file);
+    const side = Math.min(picture.width, picture.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = PHOTO_SIZE;
+    canvas.getContext('2d').drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+    picture.close?.();
+    for (const quality of [0.85, 0.7, 0.5]) {
+      const jpeg = canvas.toDataURL('image/jpeg', quality);
+      if (jpeg.length <= MAX_PHOTO) return jpeg;
+    }
+    throw new Error('Could not make that photo small enough. Try another one.');
+  },
 
   newItem: section => ({ ...NEW_ITEMS[section] }),
   isEmptyItem: item => !Object.values(item).some(hasText),

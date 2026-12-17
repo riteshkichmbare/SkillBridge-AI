@@ -80,6 +80,7 @@ const drafts = (rows) =>
     rows: [
       ['Last changed', date(updatedAt)],
       ['Name', c.name],
+      ['Photo', picture(c.photo)],
       ['Headline', c.headline],
       ['Contact', [c.email, c.phone, c.city, c.linkedin, c.github, c.portfolio].filter(Boolean)],
       ['Summary', c.summary],

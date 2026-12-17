@@ -32,7 +32,7 @@ export default function ProfileMenu({ user, page, onGo, onLogout }) {
     [percent(s?.roadmap), 'roadmap done', 'roadmap'],
   ];
   const links = recruiter ? [
-    ['postings', 'My jobs', 'briefcase', s && count(s.jobs, 'job', 'jobs')],
+    ['postings', 'Manage jobs', 'briefcase', s && count(s.jobs, 'job', 'jobs')],
     ['postjob', 'Post a job', 'plus'],
     ['company', 'Company details', 'building'],
   ] : [

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { builderModel } from '../../models/builderModel';
+import { builderModel, TEMPLATES } from '../../models/builderModel';
 import Icon from './Icon';
 import { Err, Field, Progress } from './ui';
 
@@ -39,6 +39,42 @@ function Suggest({ c, id, label, disabled, onAsk, onUse }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The photo for the designed templates: add, change or remove it. */
+function PhotoPicker({ c }) {
+  const [err, setErr] = useState('');
+  const { photo } = c.content;
+  const shown = TEMPLATES.find(t => t.id === c.draft.template)?.design;
+  const choose = async file => {
+    if (!file) return;
+    setErr('');
+    try {
+      c.set({ photo: await builderModel.photoFromFile(file) });
+    } catch (error) {
+      setErr(error.message);
+    }
+  };
+  return (
+    <div className="rb-photo">
+      {photo ? <img src={photo} alt="Your photo" /> : <span className="rb-photo-empty"><Icon name="user" size={26} /></span>}
+      <div>
+        <div className="row">
+          <label className="btn ghost small-btn file-btn">
+            {photo ? 'Change photo' : 'Add a photo (optional)'}
+            <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { choose(e.target.files[0]); e.target.value = ''; }} />
+          </label>
+          {photo && <button type="button" className="link" onClick={() => c.set({ photo: '' })}>Remove</button>}
+        </div>
+        <p className="mute small">
+          {shown || !photo
+            ? 'Shown on the Designed templates. Job sites that scan resumes skip photos.'
+            : 'This template leaves the photo out. Choose a Designed template to show it.'}
+        </p>
+        <Err m={err} />
+      </div>
     </div>
   );
 }
@@ -129,6 +165,7 @@ export default function BuilderForm({ c }) {
       <p className="mute rb-sub">{sub}</p>
       {step === 'contact' && (
         <>
+          <PhotoPicker c={c} />
           <Field label="Full name" autoComplete="name" maxLength={100} placeholder="Asha Verma" {...bind('name')} />
           <Field label="Job title you want" maxLength={120} placeholder="Junior web developer" {...bind('headline')} />
           <div className="grid-2">

@@ -1406,7 +1406,10 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .rb-design label { position: relative; margin: 0; cursor: pointer }
 .rb-design input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .btn.rb-template-btn { padding: .5rem .85rem; font-size: .9rem }
-.rb-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; max-height: calc(100vh - 160px); margin: 0; padding: 4px 4px 1rem; overflow-y: auto; scrollbar-width: thin; list-style: none }
+.rb-gallery { max-height: calc(100vh - 160px); padding: 4px 4px 1rem; overflow-y: auto; scrollbar-width: thin }
+.rb-gallery > section > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin: 0 0 1.3rem; padding: 0; list-style: none }
+.rb-group { margin: .2rem 0 .7rem; font-size: 1rem }
+.rb-group .mute { margin-left: .3rem; font: 400 .85rem var(--sans) }
 .rb-gallery button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surf); color: var(--ink); font: 650 .9rem var(--sans); overflow: hidden; cursor: pointer; transition: border-color .15s, box-shadow .15s }
 .rb-gallery button:hover { border-color: var(--pri); box-shadow: var(--shadow-lg) }
 .rb-gallery button[aria-pressed=true] { border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri) }
@@ -1510,6 +1513,133 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 .t-minimal .rbp-headline { color: var(--accent); font-size: 1.05em; font-weight: 500 }
 .rb-paper.t-minimal h3 { margin-bottom: calc(2pt * var(--gap, 1)); font: 650 .95em var(--sans) }
 
+/* ---- Designed templates: colour panels, shapes, an initials circle, icons and skill tags ---- */
+.rb-paper.designed .rbp-contact { gap: 2pt 11pt; margin-left: 0 }
+.designed .rbp-contact li { display: inline-flex; align-items: center; padding: 0; border: 0 }
+.designed .rbp-icon { flex: none; width: 1.05em; height: 1.05em; margin-right: 4pt; color: var(--accent) }
+.rbp-tags { display: flex; flex-wrap: wrap; gap: 3pt; padding: 0; list-style: none }
+.rbp-tags li { padding: 1pt 6pt; border-radius: 99pt; background: color-mix(in srgb, var(--accent) 13%, #fff); color: color-mix(in srgb, var(--accent) 75%, #000); font-size: .9em; font-weight: 600 }
+.rbp-monogram { display: grid; place-items: center; width: 24mm; height: 24mm; border-radius: 50%; background: var(--accent); color: #fff; font: 700 2.1em/1 var(--head); letter-spacing: .02em }
+.designed h3 { break-after: avoid }
+
+.rb-paper.t-studio { display: grid; grid-template-columns: 64mm minmax(0, 1fr); padding: 14mm 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, #fff) 64mm, #fff 64mm) }
+.t-studio .rbp-main { grid-area: 1 / 2; min-width: 0; padding: 0 15mm 0 10mm }
+.t-studio .rbp-aside { grid-area: 1 / 1; min-width: 0; padding: 0 8mm 0 10mm }
+.t-studio .rbp-monogram { margin-bottom: calc(4pt * var(--gap, 1)) }
+.rb-paper.t-studio h2 { color: #1c2333; font-size: 2.5em; font-weight: 800 }
+.t-studio .rbp-headline { color: var(--accent) }
+.rb-paper.t-studio h3 { margin-bottom: calc(4pt * var(--gap, 1)); font-size: 1.1em }
+.t-studio h3::after { content: ''; display: block; width: 18pt; height: 2pt; margin-top: 2pt; border-radius: 2pt; background: var(--accent) }
+.rb-paper.t-studio .rbp-aside .rbp-contact { display: block; margin: 0 }
+.t-studio .rbp-aside .rbp-contact li { display: flex; padding: calc(1.5pt * var(--gap, 1)) 0 }
+.t-studio .rbp-aside .rbp-line, .t-bold .rbp-aside .rbp-line { display: block }
+.t-studio .rbp-aside .rbp-side, .t-bold .rbp-aside .rbp-side { display: block; max-width: none }
+
+.rb-paper.t-bold { display: grid; grid-template-columns: minmax(0, 1fr) 56mm; grid-template-rows: auto 1fr; column-gap: 8mm }
+.t-bold .rbp-head { grid-column: 1 / -1; margin: -14mm -16mm calc(10pt * var(--gap, 1)); padding: 13mm 16mm 9mm; background: var(--accent); border-bottom: 4pt solid color-mix(in srgb, var(--accent) 40%, #fff); color: #fff }
+.rb-paper.t-bold h2 { color: #fff; font-size: 2.8em; font-weight: 800 }
+.t-bold .rbp-headline { color: rgb(255 255 255 / 85%); font-weight: 500 }
+.t-bold .rbp-main { grid-area: 2 / 1; min-width: 0 }
+.t-bold .rbp-aside { grid-area: 2 / 2; min-width: 0; padding-left: 7mm; border-left: .75pt solid color-mix(in srgb, var(--accent) 25%, #fff) }
+.t-bold .rbp-aside .rbp-section:first-child, .t-bold .rbp-main .rbp-section:first-child { margin-top: 0 }
+.rb-paper.t-bold h3 { display: flex; align-items: center; gap: 5pt; margin-bottom: calc(4pt * var(--gap, 1)); font-size: 1.1em }
+.t-bold h3::before { content: ''; flex: none; width: 6pt; height: 6pt; border-radius: 1.5pt; background: var(--accent) }
+.rb-paper.t-bold .rbp-aside .rbp-contact { display: block; margin: 0 }
+.t-bold .rbp-aside .rbp-contact li { display: flex; padding: calc(1.5pt * var(--gap, 1)) 0 }
+
+.rb-paper.t-cards { padding: 12mm; background: color-mix(in srgb, var(--accent) 7%, #fff) }
+.t-cards .rbp-head { display: flex; align-items: center; gap: 7mm; padding: 7mm 8mm; border-top: 4pt solid var(--accent); border-radius: 6pt; background: #fff }
+.t-cards .rbp-monogram { order: -1; flex: none; width: 21mm; height: 21mm }
+.rb-paper.t-cards h2 { color: #1c2333; font-weight: 800 }
+.t-cards .rbp-headline { color: var(--accent) }
+.t-cards .rbp-section { margin-top: calc(5pt * var(--gap, 1)); padding: 5mm 8mm; border-radius: 6pt; background: #fff }
+.rb-paper.t-cards h3 { margin-bottom: calc(3pt * var(--gap, 1)); font-size: 1.1em }
+
+.rb-paper.t-corner { position: relative; overflow: hidden }
+.t-corner .rbp-shape { position: absolute; top: -40mm; right: -30mm; width: 80mm; height: 80mm; border-radius: 50%; background: var(--accent) }
+.t-corner .rbp-shape::after { content: ''; position: absolute; left: -12mm; bottom: -2mm; width: 20mm; height: 20mm; border-radius: 50%; background: color-mix(in srgb, var(--accent) 28%, #fff) }
+.t-corner .rbp-head { position: relative; max-width: 118mm; padding-top: 4mm }
+.rb-paper.t-corner h2 { color: #1c2333; font-size: 2.7em; font-weight: 800 }
+.t-corner .rbp-headline { color: var(--accent) }
+.rb-paper.t-corner h3 { display: flex; align-items: center; gap: 6pt; margin-bottom: calc(4pt * var(--gap, 1)); color: #1c2333; font-size: 1.15em }
+.t-corner h3::before { content: ''; flex: none; width: 4pt; height: 1.1em; border-radius: 2pt; background: var(--accent) }
+.rbp-photo { display: block; width: 24mm; height: 24mm; border-radius: 50%; object-fit: cover }
+.t-studio .rbp-photo { width: 30mm; height: 30mm; margin-bottom: calc(4pt * var(--gap, 1)); border: 2pt solid #fff; box-shadow: 0 0 0 1pt color-mix(in srgb, var(--accent) 30%, #fff) }
+.t-bold .rbp-head:has(.rbp-photo) { display: flex; align-items: center; justify-content: space-between; gap: 8mm }
+.t-bold .rbp-photo { flex: none; width: 27mm; height: 27mm; border: 2.5pt solid #fff }
+.t-cards .rbp-photo { order: -1; flex: none; width: 24mm; height: 24mm }
+.t-corner .rbp-photo { position: absolute; top: 9mm; right: 14mm; width: 34mm; height: 34mm; border: 3pt solid #fff }
+
+/* Shared by the panel templates: a column on the left for the photo, contact details and skills. */
+.rb-paper.t-dark, .rb-paper.t-arch { display: grid; grid-template-columns: 64mm minmax(0, 1fr); padding: 14mm 0 }
+.t-dark .rbp-main, .t-arch .rbp-main { grid-area: 1 / 2; min-width: 0; padding: 0 15mm 0 10mm }
+.t-dark .rbp-aside, .t-arch .rbp-aside { grid-area: 1 / 1; min-width: 0; padding: 0 8mm 0 10mm }
+.rb-paper.t-dark .rbp-aside .rbp-contact, .rb-paper.t-arch .rbp-aside .rbp-contact { display: block; margin: 0 }
+.t-dark .rbp-aside .rbp-contact li, .t-arch .rbp-aside .rbp-contact li { display: flex; padding: calc(1.5pt * var(--gap, 1)) 0 }
+.t-dark .rbp-aside .rbp-line, .t-arch .rbp-aside .rbp-line, .t-serif .rbp-aside .rbp-line { display: block }
+.t-dark .rbp-aside .rbp-side, .t-arch .rbp-aside .rbp-side, .t-serif .rbp-aside .rbp-side { display: block; max-width: none }
+
+.rb-paper.t-dark { --panel: color-mix(in srgb, var(--accent) 45%, #0e1424); background: linear-gradient(90deg, var(--panel) 64mm, #fff 64mm) }
+.t-dark .rbp-aside { color: #e9edf5 }
+.rb-paper.t-dark .rbp-aside h3 { margin-bottom: calc(5pt * var(--gap, 1)); color: #fff; font-size: .95em; letter-spacing: .08em; text-transform: uppercase }
+.rb-paper.t-dark .rbp-aside .rbp-contact, .t-dark .rbp-aside .rbp-side { color: rgb(255 255 255 / 80%) }
+.t-dark .rbp-aside .rbp-icon { color: color-mix(in srgb, var(--accent) 35%, #fff) }
+.t-dark .rbp-aside .rbp-tags li { background: rgb(255 255 255 / 13%); color: #fff }
+.t-dark .rbp-photo, .t-dark .rbp-monogram { width: 34mm; height: 34mm; margin: 0 auto calc(8pt * var(--gap, 1)); border: 2pt solid rgb(255 255 255 / 85%) }
+.t-dark .rbp-monogram { background: rgb(255 255 255 / 12%) }
+.rb-paper.t-dark h2 { color: #1c2333; font-size: 2.6em; font-weight: 800 }
+.t-dark .rbp-headline { color: var(--accent); letter-spacing: .03em }
+.rb-paper.t-dark .rbp-main h3 { display: flex; align-items: center; gap: 8pt; margin-bottom: calc(4pt * var(--gap, 1)); color: #1c2333; font-size: 1.1em }
+.t-dark .rbp-main h3::after { content: ''; flex: 1; height: .75pt; background: color-mix(in srgb, var(--accent) 40%, #fff) }
+
+.rb-paper.t-arch { background: linear-gradient(90deg, #f6f1ea 64mm, #fff 64mm) }
+.t-arch .rbp-photo, .t-arch .rbp-monogram { width: 44mm; height: 54mm; margin: 0 auto calc(8pt * var(--gap, 1)); border-radius: 22mm 22mm 3pt 3pt }
+.rb-paper.t-arch h2, .rb-paper.t-arch h3, .t-arch .rbp-headline { font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: #2b2420 }
+.rb-paper.t-arch h2 { font-size: 2.7em }
+.t-arch .rbp-headline { color: var(--accent); font-style: italic }
+.rb-paper.t-arch h3 { margin-bottom: calc(4pt * var(--gap, 1)); padding-bottom: 2pt; border-bottom: .75pt solid #d9cfc3; font-size: 1.25em }
+.t-arch .rbp-tags li { border: .75pt solid #d9cfc3; background: #fff; color: #2b2420 }
+
+.rb-paper.t-serif { display: grid; grid-template-columns: 52mm minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 9mm }
+.t-serif .rbp-head { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; margin-bottom: calc(10pt * var(--gap, 1)); padding-bottom: calc(9pt * var(--gap, 1)); border-bottom: 3pt double color-mix(in srgb, var(--accent) 60%, #fff); text-align: center }
+.t-serif .rbp-photo { width: 28mm; height: 28mm; margin-bottom: 5pt }
+.rb-paper.t-serif h2, .rb-paper.t-serif h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400 }
+.rb-paper.t-serif h2 { color: #1c2333; font-size: 2.7em; letter-spacing: .04em }
+.t-serif .rbp-headline { color: var(--accent); font-size: .9em; letter-spacing: .18em; text-transform: uppercase }
+.rb-paper.t-serif .rbp-head .rbp-contact { justify-content: center }
+.t-serif .rbp-main { grid-area: 2 / 2; min-width: 0 }
+.t-serif .rbp-aside { grid-area: 2 / 1; min-width: 0; padding-right: 7mm; border-right: .75pt solid color-mix(in srgb, var(--accent) 25%, #fff) }
+.t-serif .rbp-main .rbp-section:first-child, .t-serif .rbp-aside .rbp-section:first-child { margin-top: 0 }
+.rb-paper.t-serif h3 { margin-bottom: calc(4pt * var(--gap, 1)); color: var(--accent); font-size: 1.2em; letter-spacing: .03em }
+.t-serif .rbp-tags li { border: .75pt solid color-mix(in srgb, var(--accent) 40%, #fff); background: none }
+
+/* The slanted edge is a background, not a layer on top, so the name stays first in the PDF's text. */
+.t-angled .rbp-head { display: flex; align-items: center; justify-content: space-between; gap: 8mm; margin: -14mm -16mm calc(6pt * var(--gap, 1)); padding: 12mm 16mm 17mm; color: #fff; background: linear-gradient(var(--accent), var(--accent)) top / 100% calc(100% - 12mm) no-repeat, linear-gradient(to bottom right, var(--accent) 50%, transparent calc(50% + .5px)) bottom / 100% 12mm no-repeat }
+.rb-paper.t-angled h2 { color: #fff; font-size: 2.6em; font-weight: 800 }
+.t-angled .rbp-headline { color: rgb(255 255 255 / 85%) }
+.rb-paper.t-angled .rbp-head .rbp-contact { color: #fff }
+.t-angled .rbp-head .rbp-icon { color: rgb(255 255 255 / 80%) }
+.t-angled .rbp-photo { flex: none; width: 30mm; height: 30mm; border: 2.5pt solid #fff; border-radius: 8pt }
+.rb-paper.t-angled h3 { margin-bottom: calc(4pt * var(--gap, 1)); padding-bottom: 2pt; border-bottom: 1.5pt solid color-mix(in srgb, var(--accent) 20%, #fff); font-size: 1.15em }
+
+.t-ribbon .rbp-head { display: flex; align-items: center; justify-content: space-between; gap: 8mm }
+.rb-paper.t-ribbon h2 { color: #1c2333; font-size: 2.7em; font-weight: 800 }
+.t-ribbon .rbp-headline { color: var(--accent) }
+.t-ribbon .rbp-photo { flex: none; width: 28mm; height: 28mm; padding: 2pt; border: 2pt solid var(--accent); background: #fff }
+.rbp-strip { margin: calc(8pt * var(--gap, 1)) -16mm 0; padding: 4pt 16mm; background: color-mix(in srgb, var(--accent) 10%, #fff) }
+.rb-paper.t-ribbon .rbp-strip .rbp-contact { margin: 0 }
+.rb-paper.t-ribbon h3 { display: inline-block; margin: 0 0 calc(5pt * var(--gap, 1)) -16mm; padding: 1.5pt 10pt 1.5pt 16mm; border-radius: 0 99pt 99pt 0; background: var(--accent); color: #fff; font-size: 1.05em }
+
+.rb-paper.t-pastel { background: #fbf6f0 }
+.t-pastel .rbp-head { display: flex; align-items: center; gap: 7mm; margin: -14mm -16mm calc(8pt * var(--gap, 1)); padding: 12mm 16mm 9mm; border-radius: 0 0 0 18mm; background: color-mix(in srgb, var(--accent) 16%, #fbf6f0) }
+.t-pastel .rbp-monogram, .t-pastel .rbp-photo { order: -1; flex: none; width: 26mm; height: 26mm; border: 2.5pt solid #fff }
+.rb-paper.t-pastel h2, .rb-paper.t-pastel h3, .t-pastel .rbp-headline { font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: #3a2f2a }
+.rb-paper.t-pastel h2 { font-size: 2.6em }
+.t-pastel .rbp-headline { color: color-mix(in srgb, var(--accent) 75%, #000); font-style: italic }
+.rb-paper.t-pastel h3 { margin-bottom: calc(4pt * var(--gap, 1)); font-size: 1.25em }
+.t-pastel h3::after { content: ''; display: block; width: 24pt; height: 1.5pt; margin-top: 2pt; background: var(--accent); opacity: .6 }
+.t-pastel .rbp-tags li { border: .75pt solid color-mix(in srgb, var(--accent) 30%, #fff); background: #fff; color: #3a2f2a }
+
 @media (max-width: 900px) {
   .rb-cols { grid-template-columns: minmax(0, 1fr) }
   .rb-preview { position: static }
@@ -1547,6 +1677,15 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
   .rb-editor .rb-paper.t-sidebar { background: none }
   .rb-paper.t-sidebar::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 62mm; background: var(--accent) }
   .t-sidebar .rbp-main, .t-sidebar .rbp-aside { position: relative }
+  .rb-editor .rb-paper.t-studio, .rb-editor .rb-paper.t-cards { background: none }
+  .rb-paper.t-studio::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 64mm; background: color-mix(in srgb, var(--accent) 9%, #fff) }
+  .rb-paper.t-cards::before { content: ''; position: fixed; inset: 0; background: color-mix(in srgb, var(--accent) 7%, #fff) }
+  .t-studio .rbp-main, .t-studio .rbp-aside, .t-cards > * { position: relative }
+  .rb-editor .rb-paper.t-dark, .rb-editor .rb-paper.t-arch, .rb-editor .rb-paper.t-pastel { background: none }
+  .rb-paper.t-dark::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 64mm; background: var(--panel) }
+  .rb-paper.t-arch::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 64mm; background: #f6f1ea }
+  .rb-paper.t-pastel::before { content: ''; position: fixed; inset: 0; background: #fbf6f0 }
+  .t-dark .rbp-main, .t-dark .rbp-aside, .t-arch .rbp-main, .t-arch .rbp-aside, .t-pastel > * { position: relative }
 }
 
 /* ==== Support chat: the round button opens a window above the page ==== */
@@ -1681,6 +1820,10 @@ button.res-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2
 /* Recruiter side */
 .logo-row { display: flex; align-items: center; gap: .9rem; margin: .6rem 0 .4rem }
 .logo-row .job-logo { width: 64px; height: 64px; font-size: 1.6rem }
+.rb-photo { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem }
+.rb-photo > img, .rb-photo-empty { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover }
+.rb-photo-empty { display: grid; place-items: center; background: var(--surf2); color: var(--mute) }
+.rb-photo p { margin: .3rem 0 0 }
 .file-btn { position: relative; margin: 0 }
 .file-btn:has(input:focus-visible) { outline: 2px solid var(--pri); outline-offset: 2px }
 .pay-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.2rem; align-items: end }

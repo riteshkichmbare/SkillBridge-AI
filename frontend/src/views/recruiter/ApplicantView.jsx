@@ -14,7 +14,7 @@ export default function ApplicantView({ id, company, onTemplates, go }) {
   if (!a) {
     return (
       <>
-        <button className="link back-link" onClick={() => go('postings')}>← My jobs</button>
+        <button className="link back-link" onClick={() => go('postings')}>← Manage jobs</button>
         <h1>Applicant</h1>
         <Err m={c.err} />
         <Progress on={c.busy} />

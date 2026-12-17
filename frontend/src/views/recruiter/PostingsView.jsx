@@ -12,13 +12,13 @@ export function PostStatus({ post: { status, accepting } }) {
 
 const COUNTS = [['applied', 'new'], ['shortlisted', 'shortlisted'], ['interview', 'interview'], ['selected', 'selected'], ['rejected', 'rejected']];
 
-/* My jobs */
+/* Manage jobs */
 export default function PostingsView({ go }) {
   const { posts, busy, err, setStatus, remove } = usePostingsController();
 
   return (
     <>
-      <PageHeader icon="briefcase" title="My jobs" sub="Open a job to see the people who applied.">
+      <PageHeader icon="briefcase" title="Manage jobs" sub="Open a job to see the people who applied.">
         <button className="btn" onClick={() => go('postjob')}><Icon name="plus" size={18} />Post a job</button>
       </PageHeader>
       <Err m={err} />
