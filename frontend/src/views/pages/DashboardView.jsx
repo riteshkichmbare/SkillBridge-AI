@@ -2,7 +2,6 @@ import { useDashboardController } from '../../controllers/useDashboardController
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icon';
 import ScoreChart from '../components/ScoreChart';
-import SkillRadar from '../components/SkillRadar';
 import { displayName } from '../../models/authModel';
 import { dashboardModel } from '../../models/dashboardModel';
 import { progressModel } from '../../models/progressModel';
@@ -79,8 +78,8 @@ export default function DashboardView({ go, user }) {
       <Improvement data={data} go={go} />
       <NextStep data={data} go={go} />
       <div className="grid-2">
-        {data.skills && <SkillSummary skills={data.skills} />}
         <MatchHistory history={data.history} go={go} />
+        {data.skills && <SkillSummary skills={data.skills} />}
         <RoadmapProgress progress={data.progress} go={go} />
         <InterviewScores interviews={data.interviews} go={go} />
       </div>
@@ -197,24 +196,13 @@ function MatchHistory({ history, go }) {
   );
 }
 
-// The radar chart, then one whole (the job's skills) split into three parts, with the count printed on each part.
-function SkillSummary({ skills: { title, strong, weak, missing, radar = [] } }) {
+// One whole (the job's skills) split into three parts, with the count printed on each part.
+function SkillSummary({ skills: { title, strong, weak, missing } }) {
   const total = strong + weak + missing;
-  const drawn = radar.length >= 3;
   const parts = [['strong', strong], ['weak', weak], ['missing', missing]].filter(([, n]) => n);
   return (
-    <div className="card span-2">
-      <h2 className="card-title"><Icon name="spark" />{drawn ? 'Your skills and' : 'Skills for'} {title}</h2>
-      {drawn && (
-        <>
-          <p className="mute">
-            The closer the blue shape is to the outer line, the better you fit this job. Skills with no proof on your resume stop halfway.
-            {total > radar.length && ` These are the ${radar.length} most important of ${total} skills.`}
-          </p>
-          <SkillRadar skills={radar} />
-        </>
-      )}
-      {!drawn && <p className="mute">Match a job that asks for 3 or more skills to see your skill chart here.</p>}
+    <div className="card">
+      <h2 className="card-title"><Icon name="spark" />Skills for {title}</h2>
       <div className="segbar" role="img" aria-label={`${strong} strong, ${weak} weak, ${missing} missing`}>
         {parts.map(([s, n]) => <span key={s} className={`seg ${s}`} style={{ flex: n }} title={`${n} ${s}`}>{n / total > 0.12 ? n : ''}</span>)}
       </div>

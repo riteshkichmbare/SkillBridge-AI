@@ -6,7 +6,7 @@ import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { fromNodeHeaders } from 'better-auth/node'
 import { createAuthMiddleware } from 'better-auth/api'
-import { twoFactor } from 'better-auth/plugins'
+import { emailOTP, twoFactor } from 'better-auth/plugins'
 import { currentVisitor, record } from '../modules/activity/service.js'
 import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
 import { config } from './config.js'
@@ -15,6 +15,8 @@ import { sendEmailLater } from './email.js'
 import { HttpError } from './errors.js'
 
 const SESSION_DAYS = 7
+// Longer than sendEmailLater keeps trying, so a late email still has a working code.
+const CODE_MINUTES = 15
 const appUrl = new URL(config.appUrl)
 
 /** The Google button only appears once its keys are in .env. */
@@ -42,7 +44,7 @@ function trustedOrigins(request) {
  */
 const ACTIVITY = {
   '/callback/:id': 'login_google',
-  '/verify-email': 'login_link',
+  '/email-otp/verify-email': 'login_link',
   '/two-factor/verify-backup-code': 'login_backup',
   '/two-factor/disable': '2fa_off',
 }
@@ -86,7 +88,7 @@ export const auth = betterAuth({
     session: { create: { before: async (session) => ({ data: { ...session, ipAddress: currentVisitor().ip } }) } },
   },
   hooks: { after: recordActivity },
-  // Reset and confirmation links are saved only as hashes, so a copy of the database cannot use them.
+  // Reset links are saved only as hashes, so a copy of the database cannot use them.
   verification: { storeIdentifier: 'hashed' },
   emailAndPassword: {
     enabled: true,
@@ -94,6 +96,16 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
+    // Signing up looks the same for every email, so a stranger cannot find out who has an account. Its owner is told.
+    onExistingUserSignUp: async ({ user }) => {
+      sendEmailLater({
+        to: user.email,
+        subject: 'You already have a SkillSetu account',
+        text:
+          `Someone tried to sign up with this email, but it already has an account. Log in here:\n${config.appUrl}/login\n\n` +
+          'Forgot your password? Choose "Forgot password" there. If it was not you, ignore this email.',
+      })
+    },
     onPasswordReset: ({ user }) => record(user.id, 'password_changed'),
     resetPasswordTokenExpiresIn: 30 * 60,
     // The same scrypt format as before Better Auth, so old passwords still work.
@@ -112,13 +124,6 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      sendEmailLater({
-        to: user.email,
-        subject: 'Confirm your SkillSetu email',
-        text: `Open this link to confirm your email and log in:\n${url}\n\nIt works for 1 hour.`,
-      })
-    },
   },
   socialProviders,
   account: {
@@ -128,6 +133,23 @@ export const auth = betterAuth({
     accountLinking: { enabled: true },
   },
   plugins: [
+    // Confirms a new account's email with a 6-digit code (POST /api/auth/confirm-email).
+    emailOTP({
+      overrideDefaultEmailVerification: true,
+      otpLength: 6,
+      expiresIn: CODE_MINUTES * 60,
+      allowedAttempts: 5,
+      storeOTP: 'hashed',
+      sendVerificationOTP: async ({ email, otp }) => {
+        sendEmailLater({
+          to: email,
+          subject: 'Your SkillSetu confirmation code',
+          text:
+            `Your code is ${otp}\n\nEnter it on the SkillSetu page to confirm your email. It works for ${CODE_MINUTES} minutes.\n\n` +
+            'Never share this code. If you did not sign up, ignore this email.',
+        })
+      },
+    }),
     twoFactor({
       issuer: 'SkillSetu',
       // People who only log in with Google have no password to type.

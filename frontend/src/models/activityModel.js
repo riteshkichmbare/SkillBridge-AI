@@ -6,7 +6,7 @@ const KINDS = {
   login_code: { text: 'Logged in with a code from your app', icon: 'check' },
   login_backup: { text: 'Logged in with a backup code', icon: 'check' },
   login_google: { text: 'Logged in with Google', icon: 'check' },
-  login_link: { text: 'Logged in with the confirmation link', icon: 'check' },
+  login_link: { text: 'Confirmed your email and logged in', icon: 'check' },
   code_needed: { text: 'Right password, asked for the code', icon: 'lock' },
   wrong_password: { text: 'Wrong password', icon: 'x', warn: true },
   '2fa_on': { text: 'Two-step verification turned on', icon: 'shield' },

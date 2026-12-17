@@ -50,10 +50,26 @@ export async function sendEmail({ to, subject, text }) {
   await smtp.sendMail({ from: { name: 'SkillSetu', address: config.emailFrom }, to, subject, text })
 }
 
+// A short break in the internet connection must not lose someone's confirmation code, which works for 15 minutes.
+const RETRY_AFTER_MS = [5_000, 30_000, 120_000, 300_000]
+
+/** Only these are tried again. After connecting, the email may have arrived, and nobody should get it twice. */
+const neverConnected = ({ code, command }) => code === 'EDNS' || command === 'CONN'
+
 /**
  * Sends without making the request wait. Waiting would make "forgot password" slower for
  * emails that have an account, which tells a stranger who has one.
  */
-export function sendEmailLater(email) {
-  sendEmail(email).catch((error) => console.error(`Could not send the email "${email.subject}": ${error.message}`))
+export async function sendEmailLater(email) {
+  for (const wait of [...RETRY_AFTER_MS, null]) {
+    try {
+      return await sendEmail(email)
+    } catch (error) {
+      const retry = wait !== null && neverConnected(error)
+      const next = retry ? ` Trying again in ${wait / 1000} seconds.` : ''
+      console.error(`Could not send the email "${email.subject}": ${error.message}.${next}`)
+      if (!retry) return
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
 }

@@ -9,7 +9,7 @@ Usual order: upload a resume, match a job, build a roadmap, take practice tests.
 
 ACCOUNT AND LOGIN
 - Sign up with an email and a password of at least 8 characters. Google login also works where its button is shown.
-- After signing up, open the link in the confirmation email. It works for 1 hour. No email? Check the spam folder, or try to log in: that sends a new link.
+- After signing up, enter the 6-digit code from the email. It works for 15 minutes. No email? Check the spam folder, or choose "Send a new code". Closed the page? Log in with the same email and password: that sends a new code.
 - Forgot or want to change the password: on the login page choose "Forgot password". The emailed link works once, for 30 minutes. To get there when logged in, log out first.
 - After 10 wrong passwords, wait 15 minutes.
 - Two-step verification with an authenticator app is turned on in Settings. Each backup code works once.

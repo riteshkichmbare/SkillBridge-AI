@@ -20,7 +20,7 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
 - **Feedback:** a star rating and a message from any logged-in user, saved and emailed to the team.
-- **Dashboard and notifications:** a skill radar chart against the newest matched job, progress over time, and reminders in the bell or by email.
+- **Dashboard and notifications:** progress over time, and reminders in the bell or by email.
 - **Accounts:** email confirmation, two-step verification, Google login, and account deletion.
 - **Login activity:** the devices that are logged in now, and a history with device, IP address and time.
 - **Your data:** everything saved about a user on one page, which they can save as a PDF.
@@ -107,6 +107,7 @@ The first run takes longer because it downloads MySQL.
 - "Download your data" (Settings) shows what `backend/src/modules/export/service.js` collects. **When a new table holds
   user data, add it there:** a test fails until you do. The browser makes the PDF, like the other reports.
 - Behind another proxy, set `TRUST_PROXY` to its address, or every login shows the proxy's IP address.
+- New accounts confirm their email with a 6-digit code. It works for 15 minutes and 5 tries, and is saved only as a hash.
 - Confirmation and password reset emails are sent through SMTP (for example Gmail with an app password).
   Fill in the `SMTP_` lines in `.env`; `.env.example` explains how. Without them the links are printed in the
   backend terminal, and in production sign-up is turned off until they are set.

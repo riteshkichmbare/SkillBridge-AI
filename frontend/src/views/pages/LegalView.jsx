@@ -101,7 +101,7 @@ const PRIVACY = [
       <li><b>Job search:</b> the role you type, or the role in your goal when you open the Jobs page, is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
       <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
       <li><b>Google:</b> only if you choose to log in with it.</li>
-      <li><b>Email:</b> to send confirmation and password reset links, and notifications if you turn them on.</li>
+      <li><b>Email:</b> to send the code that confirms your email, password reset links, and notifications if you turn them on.</li>
     </ul>
     <p>We do not sell your data, show ads, or share it for marketing. Companies get your details only when you apply to them.</p>
   </>],

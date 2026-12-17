@@ -122,17 +122,44 @@ test('creates an account', async () => {
   await screen.findByRole('heading', DASH);
 });
 
-test('after signing up, asks to confirm the email', async () => {
-  const detail = 'We sent a link to your email. Open it to confirm your email and log in.';
-  renderApp({ ...loggedOut, 'POST /api/auth/signup': ok({ user: null, detail }) });
+test('after signing up, asks for the code from the email and logs in', async () => {
+  const replies = { ...loggedOut, 'POST /api/auth/signup': ok({ user: null, detail: 'Sent.' }), 'POST /api/auth/confirm-email': fail(400, 'That code is not right.') };
+  const sent = renderApp(replies);
   await openLogin();
   click('Create an account');
   type('Email', user.email);
   type('Password', 'secret123');
   click('Sign up');
-  await screen.findByText(detail);
+  await screen.findByRole('heading', { name: 'Confirm your email' });
+  screen.getByText(user.email);
   screen.getByText('Can’t find the email? Check your Spam folder.');
-  screen.getByRole('heading', { name: 'Log in' });
+
+  type('Code from the email', '12');
+  click('Confirm and log in');
+  expect((await screen.findByRole('alert')).textContent).toBe('Enter the 6-digit code from the email.');
+  type('Code from the email', '123 456');
+  click('Confirm and log in');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That code is not right.'));
+
+  click('Send a new code');
+  await screen.findByText(/We sent a new code/);
+  expect(screen.getByLabelText('Code from the email').value).toBe('');
+  replies['POST /api/auth/confirm-email'] = ok({ user });
+  type('Code from the email', '654321');
+  click('Confirm and log in');
+  await screen.findByRole('heading', DASH);
+  expect(sent('POST /api/auth/confirm-email')).toEqual({ email: user.email, password: 'secret123', code: '123456' });
+});
+
+test('logging in before the email is confirmed asks for the code too', async () => {
+  renderApp({ ...loggedOut, 'POST /api/auth/login': ok({ user: null, confirmEmail: true }) });
+  await openLogin();
+  type('Email', user.email);
+  type('Password', 'secret123');
+  click('Log in');
+  await screen.findByRole('heading', { name: 'Confirm your email' });
+  click('Back to log in');
+  await screen.findByRole('heading', { name: 'Log in' });
 });
 
 test('with 2FA on, asks for the authenticator code or a backup code after the password', async () => {
@@ -168,13 +195,6 @@ test('shows the Google button only when the server has it, and never GitHub', as
   await openLogin();
   await screen.findByRole('button', { name: 'Continue with Google' });
   expect(screen.queryByRole('button', { name: 'Continue with GitHub' })).toBeNull();
-});
-
-test('explains a broken confirmation link', async () => {
-  window.history.replaceState(null, '', '/?error=INVALID_TOKEN');
-  renderApp(loggedOut);
-  expect((await screen.findByRole('alert')).textContent).toMatch('not valid or has expired');
-  expect(window.location.search).toBe('');
 });
 
 test('explains a Google login that took too long or was opened twice', async () => {
@@ -827,29 +847,6 @@ test('Download your data opens a page with everything, to save as a PDF', async 
   vi.stubGlobal('print', print);
   click('Save as PDF');
   expect(print).toHaveBeenCalledOnce();
-});
-
-test('the dashboard draws a radar chart of the skills once there are three', async () => {
-  const radar = [
-    { skill: 'React', level: 1, required: true }, { skill: 'Object-oriented programming', level: 0.5, required: true }, { skill: 'Docker', level: 0, required: false },
-  ];
-  const replies = skills => ({ ...loggedIn, 'GET /api/dashboard': ok({ ...emptyDashboard, resumes: 1, history: [{ id: 9, title: 'Web Intern', score: 60, date: '2026-12-09' }], skills: { title: 'Web Intern', strong: 1, weak: 1, missing: 8, radar: skills } }) });
-  renderApp(replies(radar));
-  const chart = await screen.findByRole('img', { name: /Your skills compared/ });
-  // Proven: on the outer line, at the top. Missing: in the middle.
-  const dots = [...chart.querySelectorAll('circle')].map(c => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]);
-  expect(dots[0]).toEqual([200, 45]);
-  expect(dots[2]).toEqual([200, 150]);
-  within(chart).getByText('Object-oriente…');
-  const row = screen.getByText('Object-oriented programming').closest('li');
-  expect(row.textContent).toMatch(/Must have.*weak/i);
-  screen.getByText(/the 3 most important of 10 skills/);
-  cleanup();
-
-  renderApp(replies(radar.slice(0, 2)));
-  await screen.findByRole('heading', { name: 'Skills for Web Intern' });
-  screen.getByText(/Match a job that asks for 3 or more skills/);
-  expect(screen.queryByRole('img', { name: /Your skills compared/ })).toBeNull();
 });
 
 test('Settings shows the login activity and logs out another device', async () => {
