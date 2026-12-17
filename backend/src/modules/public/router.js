@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerVisitor } from '../../core/requests.js'
@@ -59,8 +60,6 @@ const settingsToJson = (profile, suggested) => ({
   slug: profile?.publicSlug ?? suggested,
   show: Array.isArray(profile?.publicShow) ? profile.publicShow.filter((part) => PARTS.includes(part)) : DEFAULT_PARTS,
 })
-
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 /** Roadmaps with every task ticked: the job, its topics, hours and when the last task was done. */
 async function finishedRoadmaps(userId) {

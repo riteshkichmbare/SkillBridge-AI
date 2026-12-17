@@ -17,12 +17,12 @@ export const REJECT_REASONS = {
   place: 'The place or the starting date did not fit.',
   other: '',
 }
-export const TEMPLATE_KINDS = ['interview', 'selected', 'rejected']
-export const TYPES = ['job', 'internship']
-export const WORKPLACES = ['office', 'remote', 'hybrid']
-export const EXPERIENCE = ['fresher', 'up-to-1', '1-to-3', '3-plus']
-export const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+']
-export const POST_STATUSES = ['open', 'paused', 'closed']
+const TEMPLATE_KINDS = ['interview', 'selected', 'rejected']
+const TYPES = ['job', 'internship']
+const WORKPLACES = ['office', 'remote', 'hybrid']
+const EXPERIENCE = ['fresher', 'up-to-1', '1-to-3', '3-plus']
+const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+']
+const POST_STATUSES = ['open', 'paused', 'closed']
 
 const DAY = 24 * 60 * 60 * 1000
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/

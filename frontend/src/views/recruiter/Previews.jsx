@@ -1,9 +1,9 @@
 /* Live previews beside the forms: what job seekers will see, updated while the recruiter types. */
 import { hiringModel } from '../../models/hiringModel';
+import { number } from '../../models/recruiterModel';
 import { CompanyLogo } from '../components/Hiring';
 import Icon from '../components/Icon';
 
-const number = value => (value === '' || value === null || value === undefined ? null : Number(value));
 const excerpt = (text, size) => (text.length > size ? `${text.slice(0, size).trimEnd()}…` : text);
 
 /** A job as it shows up in the job list of a job seeker. */

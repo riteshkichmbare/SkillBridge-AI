@@ -6,7 +6,7 @@ import { Err, Field, Progress } from './ui';
 const levelClass = percent => (percent >= 100 ? 'lv-gold' : percent >= 90 ? 'lv-green' : 'lv-blue');
 
 /** The round seal of a verified skill. Decorative: the text next to it says the same. */
-export const Seal = ({ percent, size = 'md', ghost = false }) => (
+const Seal = ({ percent, size = 'md', ghost = false }) => (
   <span className={`seal seal-${size} ${ghost ? 'is-ghost' : levelClass(percent)}`} aria-hidden="true">
     <Icon name="badge" size={size === 'lg' ? 44 : size === 'sm' ? 16 : 28} />
   </span>

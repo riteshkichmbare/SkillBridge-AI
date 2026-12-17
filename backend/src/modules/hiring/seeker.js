@@ -1,6 +1,7 @@
 /** Jobs posted on SkillSetu, as job seekers see them: searching, applying and following an application. Owner: Shreya. */
 import { Router } from 'express'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -20,7 +21,6 @@ import {
 import { testColumns, testResult } from './tests.js'
 
 const SHOWN = 100
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 /** How far the applicant is with the job's skill test, or null when there is nothing to take or show. */
 function testToJson({ post, user, stage }) {

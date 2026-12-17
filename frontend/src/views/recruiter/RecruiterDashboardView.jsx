@@ -1,13 +1,11 @@
 import { useLoad } from '../../controllers/useLoad';
 import { hiringModel } from '../../models/hiringModel';
 import { recruiterModel } from '../../models/recruiterModel';
-import { CompanyLogo, ReplyTag } from '../components/Hiring';
+import { CompanyLogo, Face, ReplyTag } from '../components/Hiring';
 import Icon from '../components/Icon';
 import HiringCharts, { Pipeline } from './HiringCharts';
-import { Err, Progress, ScoreRing } from '../components/ui';
+import { Err, greeting, Progress, ScoreRing } from '../components/ui';
 
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
-const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const people = n => (n === 1 ? '1 person is' : `${n} people are`);
 
 /* Dashboard of the Recruiter portal: the day at a glance in a dark band, then who is waiting and what is next. */
@@ -49,7 +47,7 @@ export default function RecruiterDashboardView({ user, company, go }) {
                   {data.new_applicants.map(a => (
                     <li key={a.id}>
                       <button onClick={() => go('applicants', a.id)}>
-                        <span className="face" aria-hidden="true">{initials(a.name)}</span>
+                        <Face name={a.name} />
                         <span className="grow"><b>{a.name}</b><small>{a.job}, applied {hiringModel.date(a.applied)}</small></span>
                         <ScoreRing score={a.score} size="sm" />
                       </button>

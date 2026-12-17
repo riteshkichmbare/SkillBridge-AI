@@ -1,11 +1,10 @@
 import { hiringModel } from '../../models/hiringModel';
 import Icon from '../components/Icon';
-import { DayColumns, Gauge, ScoreSplit } from './Charts';
+import { DayColumns, Gauge, ScoreSplit, share } from './Charts';
 
 // With fewer applicants, percentages say little.
 const FEW = 5;
 const width = (n, of) => `${of ? Math.max(n ? 2 : 0, (n / of) * 100) : 0}%`;
-const share = (n, of) => (of ? Math.round((n / of) * 100) : 0);
 
 /** How many applicants reached each stage, also if they were rejected later. Each ring fills by its share of all applicants. */
 export function Pipeline({ reached }) {

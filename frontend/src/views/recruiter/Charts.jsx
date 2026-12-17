@@ -1,7 +1,8 @@
 /* Small charts for the Recruiter portal. Every number is also written as text, so nothing is shown by colour alone. */
 import { VERDICTS } from '../components/ui';
 
-const share = (n, of) => Math.round((n / of) * 100);
+/** n as a whole percent of `of`; 0 when there is nothing to share. */
+export const share = (n, of) => (of ? Math.round((n / of) * 100) : 0);
 const dayName = day => new Date(`${day}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 const R = 42;

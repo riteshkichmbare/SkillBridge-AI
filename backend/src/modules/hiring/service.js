@@ -1,4 +1,5 @@
 /** What the recruiter's and the job seeker's side of hiring share. */
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { toId } from '../../core/requests.js'
@@ -8,8 +9,6 @@ import { listSkills, withSkills } from '../matching/service.js'
 import { removeContactDetails } from '../resumes/text.js'
 import { CONTACT_STAGES, REJECT_REASONS, today } from './schemas.js'
 import { testColumns, testResult } from './tests.js'
-
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 /** Loads a job post with its skills and its company. */
 export const withCompany = { ...withSkills, company: true }

@@ -3,9 +3,9 @@ import { useProfilePanelController } from '../../controllers/useProfilePanelCont
 import { displayName } from '../../models/authModel';
 import Avatar from './Avatar';
 import Icon from './Icon';
+import { count } from './ui';
 
 const percent = value => (value == null ? '–' : `${value}%`);
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The round profile picture at the top right. It opens a panel from the right side with the

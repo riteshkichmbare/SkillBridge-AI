@@ -8,7 +8,7 @@ import { limitPerUser, toId } from '../../core/requests.js'
 import { OPTION_COUNT, QUESTION_COUNT, writeQuestions } from '../interviews/questions.js'
 import { listSkills, withSkills } from '../matching/service.js'
 
-export const TEST_MINUTES = 15
+const TEST_MINUTES = 15
 // For the last answer of a slow connection.
 const GRACE_MS = 30_000
 const OPEN_STAGES = ['applied', 'shortlisted', 'interview']

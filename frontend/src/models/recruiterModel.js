@@ -80,7 +80,8 @@ const cell = value => {
   return `"${(isFormula(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
 };
 
-const number = text => (String(text).trim() === '' ? null : Number(text));
+/** A number typed in a form, or null when the field is empty. */
+export const number = value => (value == null || String(value).trim() === '' ? null : Number(value));
 
 export const recruiterModel = {
   /** The company, or null until the recruiter has filled it in. */

@@ -7,6 +7,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { requireRecruiter, requireSeeker } from '../../core/auth.js'
 import { config } from '../../core/config.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -123,7 +124,7 @@ export function candidatesRouter() {
       invitations.map(({ id, message, createdAt, post }) => ({
         id,
         message,
-        date: createdAt.toISOString().slice(0, 10),
+        date: day(createdAt),
         job: { ...postToJson(post), company: companyToJson(post.company) },
       })),
     )

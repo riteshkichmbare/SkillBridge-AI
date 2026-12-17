@@ -1,4 +1,5 @@
 /** Skill badges: a skill test passed with 80% or more makes the skill "Verified". Owner: Shreya. */
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { notify } from '../notifications/service.js'
 import { skillKey } from '../skills/standard.js'
@@ -9,7 +10,7 @@ export const badgeToJson = ({ skill, percent, interviewId, earnedAt }) => ({
   skill,
   percent,
   interview_id: interviewId,
-  date: earnedAt.toISOString().slice(0, 10),
+  date: day(earnedAt),
 })
 
 /** The user's badges, by skill name. */

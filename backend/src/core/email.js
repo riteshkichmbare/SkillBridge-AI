@@ -41,7 +41,7 @@ export async function checkSmtpLogin() {
   }
 }
 
-export async function sendEmail({ to, subject, text }) {
+async function sendEmail({ to, subject, text }) {
   checkEmailIsSetUp()
   if (!smtp) {
     console.log(`\n--- Email to ${to} ---\n${subject}\n\n${text}\n---\n`)

@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -65,8 +66,6 @@ const itemToJson = (item, findLink) => ({
   resource: findLink(item.topic),
   done: item.completed,
 })
-
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 // `created` and `hours` let the app say which week the user is in, and remind them.
 const toJson = (roadmap, findLink) => ({

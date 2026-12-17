@@ -2,6 +2,7 @@
  * Reminders that nobody asks for: the backend runs these checks a few times a day (server.js).
  * Each one sends at most one message per user per day or week, however often it runs.
  */
+import { day, indiaDay, indiaHour, indiaTime } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { verifiedSkills } from '../badges/service.js'
 import { findResume, resumeSkills } from '../hiring/seeker.js'
@@ -15,13 +16,6 @@ const KEEP_DAYS = 90
 // So is the login history. The privacy policy says so too.
 const ACTIVITY_DAYS = 90
 
-const day = (moment) => moment.toISOString().slice(0, 10)
-
-// Interviews and emails go by India time.
-const IST = 'Asia/Kolkata'
-const indiaDay = (moment) => moment.toLocaleDateString('en-CA', { timeZone: IST })
-const indiaHour = (moment) => Number(moment.toLocaleString('en-GB', { timeZone: IST, hour: 'numeric', hourCycle: 'h23' }))
-const indiaTime = (moment) => moment.toLocaleString('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' })
 // No emails at night: reminders and alerts wait until morning.
 const daytime = (now, from) => indiaHour(now) >= from && indiaHour(now) < 21
 

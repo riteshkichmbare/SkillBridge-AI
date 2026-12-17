@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -47,8 +48,6 @@ const toJson = ({ id, job, skill, status, answers }) => ({
     chosen: chosenOption,
   })),
 })
-
-const date = (moment) => moment.toISOString().slice(0, 10)
 
 /** The interview in the address, if it belongs to this user. */
 async function findOwnInterview(req) {
@@ -133,7 +132,7 @@ export function interviewsRouter() {
         id,
         title: testTitle({ job, skill }),
         skill,
-        date: date(createdAt),
+        date: day(createdAt),
         ...scoreTest(answers),
       })),
     )
@@ -186,7 +185,7 @@ export function interviewsRouter() {
       id,
       title,
       skill,
-      date: date(createdAt),
+      date: day(createdAt),
       ...report,
       ...(skill && {
         pass_mark: PASS_MARK,

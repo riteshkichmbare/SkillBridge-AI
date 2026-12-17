@@ -1,7 +1,7 @@
 import { useApplicantController } from '../../controllers/useApplicantsController';
 import { hiringModel } from '../../models/hiringModel';
 import ChatDrawer, { ChatButton } from '../components/ChatDrawer';
-import { Answer, ReplyTag, Told, SkillFit, StageTracker } from '../components/Hiring';
+import { Answer, Face, ReplyTag, Told, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { VerifiedTag } from '../components/SkillBadges';
 import { Err, Meter, Progress, ScoreRing, TextField, tone, VERDICTS } from '../components/ui';
@@ -28,7 +28,7 @@ export default function ApplicantView({ id, company, onTemplates, go }) {
     <>
       <button className="link back-link" onClick={() => go('postings', a.post_id)}>← {a.job}</button>
       <header className="page-head person-head">
-        <span className="face" aria-hidden="true">{a.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')}</span>
+        <Face name={a.name} />
         <div className="grow">
           <h1>{a.name}</h1>
           <p className="mute">Applied for {a.job} on {hiringModel.date(a.applied)}{a.invited && ', after your invitation'}</p>

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { isAPIError } from 'better-auth/api'
 import { ACCOUNT_TYPES, auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
 import { config } from '../../core/config.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
 import { checkPassword, hashPassword } from './passwords.js'
@@ -316,7 +317,7 @@ export function accountsRouter() {
       user: userToJson(user),
       details: detailsToJson(user.profile),
       account: {
-        memberSince: user.createdAt.toISOString().slice(0, 10),
+        memberSince: day(user.createdAt),
         emailConfirmed: user.emailVerified,
         // "credential" is the email and password login.
         logins: [...new Set(user.accounts.map(({ providerId }) => (providerId === 'credential' ? 'email' : providerId)))].sort(),

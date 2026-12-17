@@ -8,6 +8,15 @@ export const Progress = ({ on }) => (on ? <div className="bar busy" role="progre
 
 export const ProgressBar = ({ percent, tone = '' }) => <div className={`bar ${tone}`}><i style={{ width: `${percent}%` }} /></div>;
 
+/** "1 job" or "3 jobs". */
+export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** "Good morning", "Good afternoon" or "Good evening", by the user's clock. */
+export const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+};
+
 export const Chip = ({ s }) => <span className={`chip ${s}`}>{s}</span>;
 
 /** good, warn or bad for a score out of 100. The text label always goes with the color. */
