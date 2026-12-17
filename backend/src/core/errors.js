@@ -1,4 +1,6 @@
+import { z } from 'zod'
 import { config } from './config.js'
+import { limitPerVisitor } from './requests.js'
 
 /** Throw this to send the user a readable message. The frontend shows `detail`. */
 export class HttpError extends Error {
@@ -25,6 +27,9 @@ function isDatabaseDown(error) {
   )
 }
 
+/** The lines of the stack that say where in the code it went wrong, without the message line. */
+const whereIn = (error) => String(error.stack ?? '').split('\n').slice(1, 6).join('\n')
+
 // Express recognises error handlers by their four arguments.
 export function handleError(error, req, res, next) {
   if (res.headersSent) return next(error)
@@ -35,12 +40,35 @@ export function handleError(error, req, res, next) {
   if (error.expose && error.status < 500) {
     return res.status(error.status).json({ detail: 'The request could not be read.' })
   }
-  // Log the type and code only: the full message can contain personal data.
-  console.error(`${req.method} ${req.path} failed:`, error.name, error.code ?? '')
-  if (!config.production) console.error(error.stack)
+  // Log the type, code and where in the code. The message stays out: it can contain personal data.
+  console.error(`[server error] ${req.method} ${req.path}:`, error.name, error.code ?? '')
+  console.error(config.production ? whereIn(error) : error.stack)
   if (isDatabaseDown(error)) {
     console.error('Cannot connect to MySQL. Is it running, and is DATABASE_URL in .env correct?')
     return res.status(503).json({ detail: 'The database is not available. Please try again later.' })
   }
   res.status(500).json({ detail: 'Something went wrong. Please try again.' })
+}
+
+const BrowserError = z.object({
+  message: z.string().max(300),
+  where: z.enum(['crash', 'page', 'promise']),
+  page: z.string().max(200).default(''),
+  stack: z.string().max(2000).default(''),
+})
+
+/** Errors from visitors' browsers, sent by the frontend's errorReport. They go into the server's log. */
+export function browserErrors() {
+  const limit = limitPerVisitor(20, 'Too many error reports.')
+  return [limit, (req, res) => {
+    const report = BrowserError.safeParse(req.body)
+    if (report.success) {
+      const { message, where, page, stack } = report.data
+      // One line each, so a report cannot fake other lines in the log.
+      const line = (text) => text.replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
+      console.error(`[browser error] ${where} on ${line(page) || '/'}: ${line(message)}`)
+      for (const at of stack.split('\n').slice(1, 6)) console.error(`    ${line(at)}`)
+    }
+    res.status(204).end()
+  }]
 }

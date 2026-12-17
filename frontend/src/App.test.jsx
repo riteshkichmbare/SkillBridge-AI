@@ -217,6 +217,7 @@ test('turns on 2FA with a QR code, backup codes and a code from the app', async 
   await screen.findByRole('heading', DASH);
   click('Account');
   click('Settings & privacy');
+  await screen.findByRole('button', { name: 'Turn on' });
   click('Turn on');
   type(/Your password/, 'secret123');
   click('Continue');
@@ -246,6 +247,7 @@ test('asks for a reset link', async () => {
 test('sets a new password from the link in the email', async () => {
   window.history.replaceState(null, '', '/reset-password?token=abc');
   const sent = renderApp({ ...loggedOut, 'POST /api/auth/reset-password': ok({ detail: 'Changed.' }) });
+  await screen.findByLabelText('New password');
   type('New password', 'secret456');
   click('Change password');
   await screen.findByText(/Your password has been changed/);

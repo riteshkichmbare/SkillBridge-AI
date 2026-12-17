@@ -346,7 +346,7 @@ test('applies from the list, and matches with the skills the recruiter chose', a
   click('Apply: Junior web developer');
   await screen.findByRole('heading', { name: 'Apply for this job' });
   expect(window.location.pathname).toBe('/openings/4');
-  expect(scrolled.mock.contexts.at(-1).id).toBe('apply');
+  await waitFor(() => expect(scrolled.mock.contexts.at(-1)?.id).toBe('apply'));
   delete Element.prototype.scrollIntoView;
 
   click('← All jobs');

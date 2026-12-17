@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { createApp } from '../src/app.js'
 import { GapsResponse, SAMPLE_GAPS } from '../src/modules/gaps/schemas.js'
 
@@ -8,6 +8,25 @@ const app = createApp()
 test('health', async () => {
   const response = await request(app).get('/api/health')
   expect(response.body).toEqual({ status: 'ok' })
+})
+
+test('an error in a browser is written to the log, one line each, and nothing else comes back', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const report = { message: 'x is undefined\n[server error] fake', where: 'crash', page: '/', stack: 'Error: x is undefined\n    at Page (page.js:4:2)' }
+    const response = await request(app).post('/api/errors').send(report)
+    expect(response.status).toBe(204)
+    expect(log.mock.calls.map((call) => call.join(' '))).toEqual([
+      '[browser error] crash on /: x is undefined [server error] fake',
+      '    at Page (page.js:4:2)',
+    ])
+    log.mockClear()
+    // A report that is not one is ignored.
+    expect((await request(app).post('/api/errors').send({ message: 'x', where: 'nowhere' })).status).toBe(204)
+    expect(log).not.toHaveBeenCalled()
+  } finally {
+    log.mockRestore()
+  }
 })
 
 test('every answer carries the standard security headers', async () => {

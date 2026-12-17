@@ -5,7 +5,7 @@ import helmet from 'helmet'
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from './core/auth.js'
 import { config } from './core/config.js'
-import { handleError, HttpError } from './core/errors.js'
+import { browserErrors, handleError, HttpError } from './core/errors.js'
 import { accountsRouter } from './modules/accounts/router.js'
 import { activityRouter } from './modules/activity/router.js'
 import { rememberVisitor } from './modules/activity/service.js'
@@ -82,6 +82,7 @@ export function createApp() {
   app.use(cookieParser())
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
+  app.post('/api/errors', browserErrors())
   app.use('/api', accountsRouter(), activityRouter(), exportRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter())
   app.use('/api', gaps, dashboard)
 
