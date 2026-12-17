@@ -16,7 +16,7 @@ const resume = {
 
 const ok = body => () => Response.json(body);
 const fail = (status, detail) => () => Response.json({ detail }, { status });
-const noNotes = { items: [], unread: 0, byEmail: false };
+const noNotes = { items: [], unread: 0, byEmail: false, jobAlerts: true };
 const noActivity = { devices: [], history: [] };
 const loggedIn = { 'GET /api/activity': ok(noActivity), 'GET /api/auth/me': ok({ user }), 'GET /api/dashboard': ok(emptyDashboard), 'GET /api/notifications': ok(noNotes) };
 const loggedOut = { ...loggedIn, 'GET /api/auth/me': ok({ user: null }) };
@@ -831,6 +831,18 @@ test('notification emails are turned on in Settings', async () => {
   fireEvent.click(box);
   await waitFor(() => expect(box.checked).toBe(true));
   expect(sent('PUT /api/notifications/settings')).toEqual({ byEmail: true });
+});
+
+test('weekly job alerts are on until they are turned off in Settings', async () => {
+  window.history.replaceState(null, '', '/settings');
+  const sent = renderApp({ ...loggedIn, 'PUT /api/notifications/settings': ok({ byEmail: false, jobAlerts: false }) });
+  const box = await screen.findByRole('checkbox', { name: 'Weekly job alerts by email' });
+  await waitFor(() => expect(box.checked).toBe(true));
+  screen.getByText(/Interview reminders always come by email/);
+  fireEvent.click(box);
+  await waitFor(() => expect(box.checked).toBe(false));
+  expect(sent('PUT /api/notifications/settings')).toEqual({ jobAlerts: false });
+  await screen.findByText('Weekly job alerts are off.');
 });
 
 test('Download your data opens a page with everything, to save as a PDF', async () => {

@@ -41,6 +41,7 @@ const account = (user) => {
         ['Logs in with', [...new Set(user.accounts.map(({ providerId }) => (providerId === 'credential' ? 'Email and password' : 'Google')))]],
         ['Two-step verification', user.twoFactorEnabled ? 'On' : 'Off'],
         ['Notifications by email', user.notifyByEmail ? 'On' : 'Off'],
+        ['Weekly job alerts by email', user.jobAlerts ? 'On' : 'Off'],
         ['Target role', user.targetRole],
         ['Hours a week for learning', user.weeklyHours],
         ['Member since', date(user.createdAt)],

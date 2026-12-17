@@ -654,3 +654,87 @@ test('chat opens after shortlisting and closes after a rejection', async () => {
   expect((await seeker.get('/api/applications')).body[0].chat).toBe(true)
   expect((await seeker.post(mine).send({ text: 'Why?' })).status).toBe(409)
 })
+
+// India time: `days` from today, at "hh:mm".
+const india = (days, time) => {
+  const day = new Date(Date.now() + days * DAY).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  return new Date(`${day}T${time}:00+05:30`)
+}
+
+/** Runs `check`, and returns what it printed as emails (tests have no email server). */
+async function emailsOf(check) {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  try {
+    await check()
+    return log.mock.calls.flat().join('\n')
+  } finally {
+    log.mockRestore()
+  }
+}
+
+test('job seekers get one email a week about new jobs that match their skills, unless they turn it off', async () => {
+  const { alertNewJobs } = await import('../src/modules/notifications/checks.js')
+  await addCompany()
+  await addPost()
+  await addPost({ title: 'Docker engineer', skills: [{ name: 'Docker', importance: 'required' }] })
+  await addResume()
+  // Not at night.
+  expect(await alertNewJobs(india(0, '23:00'))).toBe(0)
+
+  const now = india(0, '11:00')
+  const emails = await emailsOf(() => alertNewJobs(now))
+  expect(emails).toContain('Email to asha@example.com')
+  expect(emails).toContain('1 new job matches your skills this week')
+  expect(emails).toContain('Junior web developer at Acme Software (60% match)')
+  expect(emails).not.toContain('Docker engineer')
+  expect(emails).toContain('job alerts are on')
+  const [note] = await db.notification.findMany({ where: { userId: seeker.userId } })
+  expect(note).toMatchObject({ kind: 'alert', link: 'openings' })
+  // Once a week.
+  expect(await alertNewJobs(now)).toBe(0)
+
+  await db.notification.deleteMany()
+  expect((await seeker.put('/api/notifications/settings').send({ jobAlerts: false })).body).toEqual({ byEmail: false, jobAlerts: false })
+  expect((await seeker.get('/api/notifications')).body.jobAlerts).toBe(false)
+  expect(await alertNewJobs(now)).toBe(0)
+})
+
+test('reminds the job seeker and the recruiter of an interview the day before and on the morning', async () => {
+  const { remindInterviews } = await import('../src/modules/notifications/checks.js')
+  const { id } = await applied()
+  const at = india(2, '10:00')
+  await setStage(id, 'interview', { interview_at: at.toISOString(), interview_info: 'Google Meet, link by email' })
+  // Invited long ago, so the reminders are due.
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY) } })
+  await db.notification.deleteMany()
+
+  // Not before 9 am the day before.
+  expect(await remindInterviews(india(1, '08:00'))).toBe(0)
+  // Invited an hour ago: only the recruiter is reminded, the job seeker just got the invitation.
+  await db.application.update({ where: { id }, data: { stageAt: india(1, '08:30') } })
+  expect(await remindInterviews(india(1, '09:30'))).toBe(1)
+  expect(await db.notification.findMany({ where: { userId: seeker.userId } })).toEqual([])
+  await db.notification.deleteMany()
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY) } })
+  const dayBefore = await emailsOf(() => remindInterviews(india(1, '09:30')))
+  expect(dayBefore).toContain('Email to asha@example.com')
+  expect(dayBefore).toMatch(/Your interview is tomorrow\n\nJunior web developer at Acme Software, tomorrow at 10:00 am \(India time\)\. Good luck! Details: Google Meet, link by email/)
+  expect(dayBefore).toContain('Email to hr@acme.example')
+  expect(dayBefore).toContain('You have an interview tomorrow\n\n10:00 am: Asha Verma, Junior web developer (India time).')
+  expect(dayBefore).toContain('because you have an interview on SkillSetu')
+  // Once.
+  expect(await remindInterviews(india(1, '15:00'))).toBe(0)
+
+  const morning = await emailsOf(() => remindInterviews(india(2, '07:10')))
+  expect(morning).toContain('Your interview is today')
+  expect(morning).toContain('You have an interview today')
+
+  // A new time brings new reminders. After asking for another time, only the recruiter gets one.
+  const later = india(2, '16:00')
+  await setStage(id, 'interview', { interview_at: later.toISOString(), interview_info: 'Office, floor 2' })
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY), interviewReply: 'change' } })
+  await db.notification.deleteMany({ where: { kind: 'interviews' } })
+  const changed = await emailsOf(() => remindInterviews(india(2, '09:00')))
+  expect(changed).not.toContain('Email to asha@example.com')
+  expect(changed).toContain('4:00 pm: Asha Verma, Junior web developer (asked for another time)')
+})

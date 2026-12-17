@@ -22,6 +22,16 @@ export default function SettingsView({ user, setUser, go, onOut }) {
           Also send them by email to {user?.email}
         </label>
         <p className="mute small">{recruiter ? 'One email for each new applicant, reply and chat.' : 'At most one email about new jobs a day and one study reminder a week.'} Turn it off here at any time.</p>
+        {!recruiter && (
+          <>
+            <label className="inline">
+              <input type="checkbox" checked={Boolean(s.jobAlerts)} disabled={s.jobAlerts === null || s.saving} onChange={e => s.changeJobAlerts(e.target.checked)} />
+              Weekly job alerts by email
+            </label>
+            <p className="mute small">Once a week, the new jobs on SkillSetu that match the skills on your resume.</p>
+          </>
+        )}
+        <p className="mute small"><Icon name="calendar" size={14} /> Interview reminders always come by email: the day before, and on the morning of the interview.</p>
         <Err m={s.emailErr} />
       </div>
       {!recruiter && <FindMeSwitch />}

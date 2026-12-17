@@ -2,7 +2,7 @@
 import { createMockHiring } from './mockHiring';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], drafts: [], iv: 0, id: 100, byEmail: false,
+const db = { users: {}, resumes: [], matches: [], roadmaps: [], interviews: [], badges: [], drafts: [], iv: 0, id: 100, byEmail: false, jobAlerts: true,
   // A sample, so the bell has something to show in mock mode.
   notes: [{ id: 1, kind: 'jobs', title: 'New jobs for you', body: '3 new Data analyst jobs were posted since yesterday. Match one with your resume.', link: 'match', read: false, date: new Date().toISOString() }] };
 const minutesAgo = n => new Date(Date.now() - n * 60000).toISOString();
@@ -201,9 +201,9 @@ export const mockApi = {
       const b = badgeOf(iv.skill); return { ...r, pass_mark: PASS, passed: r.percent >= PASS, badge: b ? { ...b, earned_now: false, improved_now: false, ...change } : null }; }
     if (!db.notes.some(n => n.key === `result:${id}`)) db.notes.unshift({ id: ++db.id, key: `result:${id}`, kind: 'result', title: 'Your test result is ready', body: `You scored ${r.percent}% on the ${iv.title} test. See which skills to practise next.`, link: 'results', read: false, date: new Date().toISOString() });
     return r; },
-  notifications: async () => ({ items: db.notes.map(({ key, ...n }) => ({ ...n })), unread: unread(), byEmail: db.byEmail }),
+  notifications: async () => ({ items: db.notes.map(({ key, ...n }) => ({ ...n })), unread: unread(), byEmail: db.byEmail, jobAlerts: db.jobAlerts }),
   readNotifications: async ids => { db.notes.forEach(n => { if (!ids || ids.includes(n.id)) n.read = true; }); return { unread: unread() }; },
-  notificationSettings: async on => { await wait(150); db.byEmail = on; return { byEmail: on }; },
+  notificationSettings: async changes => { await wait(150); Object.assign(db, changes); return { byEmail: db.byEmail, jobAlerts: db.jobAlerts }; },
   listResults: async () => db.interviews.filter(i => i.status === 'completed').map(i => { const { id, title, skill, date, correct, total, percent } = mockReport(i); return { id, title, skill, date, correct, total, percent }; }),
   addTopics: async ({ roadmap_id, topics }) => { const rm = db.roadmaps[0]; if (!rm) return; topics.filter(t => !rm.items.some(i => i.topic === t)).forEach(t => rm.items.push({ id: ++db.id, week: rm.items.length ? rm.items[rm.items.length - 1].week : 1, topic: t, hours: 2, task: `Practise ${t} interview questions`, resource: RES[t] || null, done: false })); },
   dashboard: async () => { const m = db.matches[0]; const items = db.roadmaps.flatMap(r => r.items);

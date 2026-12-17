@@ -7,17 +7,22 @@ import { db } from '../../core/db.js'
 import { sendEmailLater } from '../../core/email.js'
 
 /** The pages a notification can open. They have the same address in the frontend (models/routes.js). */
-const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications', 'postings', 'applicants']
+const LINKS = ['dashboard', 'resumes', 'match', 'roadmap', 'interview', 'results', 'settings', 'profile', 'applications', 'openings', 'postings', 'applicants']
 
 /** A page, or one saved item on it, like "postings/4". */
 const isLink = (link) => LINKS.includes(String(link).replace(/\/\d+$/, ''))
 
+const BY_EMAIL_IS_ON =
+  'You get these emails because "Also send them by email" is on. Turn it off in Settings'
+
 /**
  * Saves a notification and emails it if the user turned that on.
  * `key` stops the same message being sent twice: a second call with the same kind and key does nothing.
+ * `email` sends it by email whatever that setting is, and says why at the end: for interview reminders
+ * and the job alerts, which have their own setting.
  * Returns the notification, or null when it was already sent.
  */
-export async function notify(userId, { kind, key, title, body, link = null }) {
+export async function notify(userId, { kind, key, title, body, link = null, email = null }) {
   let notification
   try {
     notification = await db.notification.create({
@@ -32,13 +37,13 @@ export async function notify(userId, { kind, key, title, body, link = null }) {
     where: { id: userId },
     select: { email: true, emailVerified: true, notifyByEmail: true },
   })
-  if (user?.notifyByEmail && user.emailVerified) {
+  if ((email || user?.notifyByEmail) && user?.emailVerified) {
     sendEmailLater({
       to: user.email,
       subject: title,
       text:
         `${body}\n\nOpen SkillSetu: ${config.appUrl}/${notification.link ?? 'dashboard'}\n\n` +
-        `You get these emails because "Also send them by email" is on. Turn it off in Settings: ${config.appUrl}/settings`,
+        `${email ?? BY_EMAIL_IS_ON}: ${config.appUrl}/settings`,
     })
   }
   return notification

@@ -82,6 +82,8 @@ PUBLIC PROFILE
 
 NOTIFICATIONS
 - The bell at the top shows application updates, new jobs for the target role, study reminders and test results. Recruiters see new applicants, replies and chat messages there. Emails for them are turned on or off in Settings.
+- Job alerts: once a week, an email lists the new jobs on SkillSetu that match the skills on the job seeker's newest confirmed resume (score 50% or more). It is on from the start, and turned off in Settings under "Weekly job alerts by email".
+- Interview reminders always come by email and in the bell, to the job seeker and the recruiter: the day before (from 9 am) and on the morning of the interview (from 7 am), India time.
 
 PRIVACY
 - Email addresses, phone numbers, links and the name on the first line are removed from a resume before the AI reads it. This is a best effort. The Privacy Policy is in the footer.

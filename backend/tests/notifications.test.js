@@ -108,7 +108,7 @@ test('emails a notification only when the user turned that on', async () => {
     await notify(browser.userId, { kind: 'result', key: '1', title: 'Your test result is ready', body: 'You scored 60%.', link: 'results' })
     expect(emails()).not.toContain('Your test result is ready')
 
-    expect((await browser.put('/api/notifications/settings').send({ byEmail: true })).body).toEqual({ byEmail: true })
+    expect((await browser.put('/api/notifications/settings').send({ byEmail: true })).body).toEqual({ byEmail: true, jobAlerts: true })
     expect((await browser.get('/api/notifications')).body.byEmail).toBe(true)
     await notify(browser.userId, { kind: 'result', key: '2', title: 'Your test result is ready', body: 'You scored 80%.', link: 'results' })
     expect(emails()).toContain('Email to asha@example.com')

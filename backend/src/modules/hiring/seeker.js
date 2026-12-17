@@ -72,14 +72,14 @@ const applicationDetails = {
 }
 
 /** The job seeker's newest confirmed resume, or the confirmed one they chose. */
-const findResume = (userId, id) =>
+export const findResume = (userId, id) =>
   db.resume.findFirst({
     where: { userId, confirmed: true, ...(id && { id }) },
     include: { skills: { include: { skill: true } } },
     orderBy: { id: 'desc' },
   })
 
-const resumeSkills = (resume) => resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence }))
+export const resumeSkills = (resume) => resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence }))
 
 /** The post in the address, or null. */
 async function findPost(postId) {

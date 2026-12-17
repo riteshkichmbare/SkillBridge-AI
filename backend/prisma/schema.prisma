@@ -26,6 +26,8 @@ model User {
   weeklyHours      Int?     @map("weekly_hours")
   /// Also send notifications by email. Off until the user turns it on in Settings.
   notifyByEmail    Boolean  @default(false) @map("notify_by_email")
+  /// A weekly email about new jobs on SkillSetu that match the job seeker's skills. On until they turn it off.
+  jobAlerts        Boolean  @default(true) @map("job_alerts")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
 
