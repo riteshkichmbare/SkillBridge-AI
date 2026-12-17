@@ -18,5 +18,7 @@ export default defineConfig({
     proxy: { '/api': { target: process.env.API_URL || 'http://127.0.0.1:8000', xfwd: true } },
   },
   preview: { headers },
+  // React in a file of its own: it changes rarely, so browsers keep it after an update of the app.
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } } } },
   test: { environment: 'jsdom' },
 })

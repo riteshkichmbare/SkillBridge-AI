@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { Router } from 'express'
 import { requireRecruiter } from '../../core/auth.js'
 import { config } from '../../core/config.js'
+import { day, indiaDayTime } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser } from '../../core/requests.js'
@@ -30,7 +31,6 @@ import {
   applicantDetails,
   applicantToJson,
   companyToJson,
-  contactShared,
   findCompany,
   findOwnApplicant,
   findOwnPost,
@@ -115,16 +115,10 @@ const skillList = (skills) =>
     .sort()
     .join()
 
-/** The interview time as people in India read it, like "Mon, 21 Dec, 11:00 am". */
-const indianTime = (moment) =>
-  moment.toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-  })
-
 /** The notification [title, body] the job seeker gets for each new stage. */
 const STAGE_MESSAGES = {
   shortlisted: (job) => ['You are shortlisted', `${job}. The company can now see your email, phone number and resume, and may contact you.`],
-  interview: (job, { interviewAt }) => ['You have an interview', `${job}, on ${indianTime(interviewAt)} (India time). Open it to see the details.`],
+  interview: (job, { interviewAt }) => ['You have an interview', `${job}, on ${indiaDayTime(interviewAt)} (India time). Open it to see the details.`],
   selected: (job) => ['You are selected', `${job}. Congratulations! The company will contact you about the next steps.`],
   rejected: (job, { rejectReason }) => [
     'An update on your application',
@@ -215,7 +209,7 @@ export function recruiterRouter() {
       name,
       score,
       job: post.title,
-      applied: createdAt.toISOString().slice(0, 10),
+      applied: day(createdAt),
       interview_at: interviewAt?.toISOString() ?? null,
       interview_reply: interviewReply,
     })
@@ -352,7 +346,6 @@ export function recruiterRouter() {
 
   router.get('/applicants/:applicantId/resume', requireRecruiter, async (req, res) => {
     const application = await findOwnApplicant(req.user.id, req.params.applicantId)
-    if (!contactShared(application)) throw new HttpError(403, 'Shortlist this applicant to open their resume.')
     const { fileName, filePath } = application.resume ?? {}
     // `filePath` is a random name that this app made, never text from the user.
     if (!filePath || !existsSync(join(config.uploadDir, filePath))) {

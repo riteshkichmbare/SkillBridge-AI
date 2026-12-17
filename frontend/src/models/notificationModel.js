@@ -3,14 +3,16 @@ import { api } from './api';
 const MINUTE = 60 * 1000;
 
 export const notificationModel = {
-  /** { items: [{ id, kind, title, body, link, read, date }], unread, byEmail } */
+  /** { items: [{ id, kind, title, body, link, read, date }], unread, byEmail, jobAlerts } */
   load: () => api.notifications(),
   /** Marks these ids read, or every notification when ids is left out. Returns { unread }. */
   markRead: ids => api.readNotifications(ids),
-  setByEmail: on => api.notificationSettings(on),
+  /** Each returns both settings: { byEmail, jobAlerts }. */
+  setByEmail: on => api.notificationSettings({ byEmail: on }),
+  setJobAlerts: on => api.notificationSettings({ jobAlerts: on }),
 
   /** The icon for each kind of notification. */
-  icon: kind => ({ jobs: 'target', study: 'book', result: 'trophy', badge: 'badge', application: 'briefcase', applicant: 'users', invite: 'send', message: 'chat' })[kind] || 'bell',
+  icon: kind => ({ jobs: 'target', study: 'book', result: 'trophy', badge: 'badge', alert: 'spark', interview: 'calendar', interviews: 'calendar', application: 'briefcase', applicant: 'users', invite: 'send', message: 'chat' })[kind] || 'bell',
 
   /** "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago", or the date. */
   timeAgo(iso, now = Date.now()) {

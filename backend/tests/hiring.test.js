@@ -174,6 +174,25 @@ test('posts, edits, pauses and deletes a job', async () => {
     { last_date: date(-2) }, { last_date: date(500) }, { last_date: 'soon' }, { city: '' }, { pay_min: null }, { pay_min: 40000 }, { pay_min: -1 },
     { skills: [] }, { skills: [{ name: 'React', importance: 'preferred' }] }, { openings: 0 }, { description: 'Short' }, { type: 'x' },
   ]
+  // Each problem is named, so the recruiter knows what to change.
+  const named = [
+    [{ title: '##' }, 'Enter a real job title, like Junior web developer.'],
+    [{ description: `${POST.description} Call 98765 43210 to apply.` }, /^Remove the phone number or email/],
+    [{ description: `${POST.description} Mail hr@acme.example today.` }, /^Remove the phone number or email/],
+    [{ description: `${POST.description} A registration fee of 500 is needed.` }, /^Remove the request for money/],
+    [{ skills: [...POST.skills, { name: 'react', importance: 'preferred' }] }, 'A skill is in the list twice. Remove one of them.'],
+    [{ questions: [{ text: 'When can you start?', type: 'text' }, { text: 'When can you start?', type: 'text' }] }, 'A question is asked twice. Remove one of them.'],
+    [{ pay_min: 15, pay_max: null }, 'That pay looks too low. Enter it in rupees, like 15000 a month.'],
+    [{ pay_min: 2_000_000, pay_max: null }, 'That is more than ₹10 lakh a month. Did you mean a year?'],
+  ]
+  for (const [change, message] of named) {
+    const { status, body } = await recruiter.post('/api/postings').send({ ...POST, ...change })
+    expect([status, body.detail]).toEqual([422, expect.stringMatching(message)])
+  }
+  // Unpaid work and a yearly salary are fine.
+  for (const fine of [{ pay_min: 0, pay_max: null }, { pay_min: 300000, pay_max: 500000, pay_period: 'year' }]) {
+    expect([fine, (await recruiter.put(`/api/postings/${post.id}`).send({ ...POST, ...fine })).status]).toEqual([fine, 200])
+  }
   for (const change of bad) {
     expect([change, (await recruiter.post('/api/postings').send({ ...POST, ...change })).status]).toEqual([change, 422])
   }
@@ -260,7 +279,7 @@ test('applies once, and the recruiter is told', async () => {
   expect(items).toEqual([expect.objectContaining({ kind: 'applicant', body: 'Asha Verma applied for Junior web developer, with a match of 60%.', link: `postings/${post.id}` })])
 })
 
-test('the recruiter sees email, phone and resume only after shortlisting', async () => {
+test('the recruiter gets the resume file on applying, and email and phone only after shortlisting', async () => {
   const { post, id } = await applied()
   const secrets = /asha@example|43210|github\.com/i
   const hidden = [await recruiter.get(`/api/postings/${post.id}`), await recruiter.get(`/api/applicants/${id}`)]
@@ -268,11 +287,12 @@ test('the recruiter sees email, phone and resume only after shortlisting', async
     expect(text).not.toMatch(secrets)
     expect(body.applicants?.[0] ?? body).toMatchObject({ name: 'Asha Verma', score: 60, contact: null, projects: [expect.stringContaining('Quiz app in React')] })
   }
-  const refused = await recruiter.get(`/api/applicants/${id}/resume`)
-  expect([refused.status, refused.body.detail]).toEqual([403, 'Shortlist this applicant to open their resume.'])
+  const early = await recruiter.get(`/api/applicants/${id}/resume`)
+  expect(early.status).toBe(200)
+  expect(early.headers['content-disposition']).toContain('attachment; filename="Asha Verma.pdf"')
 
   const { body } = await setStage(id, 'shortlisted')
-  expect(body.contact).toEqual({ email: 'asha@example.com', phone: '+91 98765 43210', resume_file: 'Asha Verma.pdf' })
+  expect(body.contact).toEqual({ email: 'asha@example.com', phone: '+91 98765 43210' })
   expect(body.message).toContain('9876543210')
   const file = await recruiter.get(`/api/applicants/${id}/resume`)
   expect(file.status).toBe(200)
@@ -283,7 +303,8 @@ test('the recruiter sees email, phone and resume only after shortlisting', async
   // After a "no", it is hidden again.
   const rejected = await setStage(id, 'rejected')
   expect(rejected.text).not.toMatch(secrets)
-  expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(403)
+  // The file came with the application, so it stays.
+  expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(200)
 })
 
 test('nobody sees the applicants or jobs of another recruiter', async () => {
@@ -360,7 +381,7 @@ test('withdrawing, or deleting the resume or account, takes the data away from t
   const { post, resumeId, id } = await applied()
   await setStage(id, 'shortlisted')
   await seeker.delete(`/api/resumes/${resumeId}`)
-  expect((await recruiter.get(`/api/applicants/${id}`)).body.contact.resume_file).toBeNull()
+  expect((await recruiter.get(`/api/applicants/${id}`)).body.resume_file).toBeNull()
   expect((await recruiter.get(`/api/applicants/${id}/resume`)).status).toBe(404)
   expect((await seeker.delete(`/api/applications/${id}`)).status).toBe(200)
   expect((await recruiter.get(`/api/applicants/${id}`)).status).toBe(404)
@@ -484,7 +505,13 @@ test('the charts count how far applicants got and what they lack', async () => {
     reached: [{ stage: 'applied', count: 1 }, { stage: 'shortlisted', count: 1 }, { stage: 'interview', count: 1 }, { stage: 'selected', count: 0 }],
     jobs: [{ id: post.id, title: 'Junior web developer', applicants: 1 }],
     gaps: [{ skill: 'Docker', missing: 1, asked: 1 }],
+    days: expect.any(Array),
+    scores: [{ band: 'good', count: 0 }, { band: 'warn', count: 1 }, { band: 'bad', count: 0 }],
   })
+  // Today's application is in the last of the 14 days.
+  expect(charts.days).toHaveLength(14)
+  expect(charts.days.at(-1)).toEqual({ day: new Date().toISOString().slice(0, 10), count: 1 })
+  expect(charts.days.slice(0, -1).every(({ count }) => count === 0)).toBe(true)
 })
 
 // The correct option always has the text "Right".
@@ -626,4 +653,88 @@ test('chat opens after shortlisting and closes after a rejection', async () => {
   expect((await seeker.get(mine)).body).toMatchObject({ open: false, messages: expect.any(Array) })
   expect((await seeker.get('/api/applications')).body[0].chat).toBe(true)
   expect((await seeker.post(mine).send({ text: 'Why?' })).status).toBe(409)
+})
+
+// India time: `days` from today, at "hh:mm".
+const india = (days, time) => {
+  const day = new Date(Date.now() + days * DAY).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  return new Date(`${day}T${time}:00+05:30`)
+}
+
+/** Runs `check`, and returns what it printed as emails (tests have no email server). */
+async function emailsOf(check) {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  try {
+    await check()
+    return log.mock.calls.flat().join('\n')
+  } finally {
+    log.mockRestore()
+  }
+}
+
+test('job seekers get one email a week about new jobs that match their skills, unless they turn it off', async () => {
+  const { alertNewJobs } = await import('../src/modules/notifications/checks.js')
+  await addCompany()
+  await addPost()
+  await addPost({ title: 'Docker engineer', skills: [{ name: 'Docker', importance: 'required' }] })
+  await addResume()
+  // Not at night.
+  expect(await alertNewJobs(india(0, '23:00'))).toBe(0)
+
+  const now = india(0, '11:00')
+  const emails = await emailsOf(() => alertNewJobs(now))
+  expect(emails).toContain('Email to asha@example.com')
+  expect(emails).toContain('1 new job matches your skills this week')
+  expect(emails).toContain('Junior web developer at Acme Software (60% match)')
+  expect(emails).not.toContain('Docker engineer')
+  expect(emails).toContain('job alerts are on')
+  const [note] = await db.notification.findMany({ where: { userId: seeker.userId } })
+  expect(note).toMatchObject({ kind: 'alert', link: 'openings' })
+  // Once a week.
+  expect(await alertNewJobs(now)).toBe(0)
+
+  await db.notification.deleteMany()
+  expect((await seeker.put('/api/notifications/settings').send({ jobAlerts: false })).body).toEqual({ byEmail: false, jobAlerts: false })
+  expect((await seeker.get('/api/notifications')).body.jobAlerts).toBe(false)
+  expect(await alertNewJobs(now)).toBe(0)
+})
+
+test('reminds the job seeker and the recruiter of an interview the day before and on the morning', async () => {
+  const { remindInterviews } = await import('../src/modules/notifications/checks.js')
+  const { id } = await applied()
+  const at = india(2, '10:00')
+  await setStage(id, 'interview', { interview_at: at.toISOString(), interview_info: 'Google Meet, link by email' })
+  // Invited long ago, so the reminders are due.
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY) } })
+  await db.notification.deleteMany()
+
+  // Not before 9 am the day before.
+  expect(await remindInterviews(india(1, '08:00'))).toBe(0)
+  // Invited an hour ago: only the recruiter is reminded, the job seeker just got the invitation.
+  await db.application.update({ where: { id }, data: { stageAt: india(1, '08:30') } })
+  expect(await remindInterviews(india(1, '09:30'))).toBe(1)
+  expect(await db.notification.findMany({ where: { userId: seeker.userId } })).toEqual([])
+  await db.notification.deleteMany()
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY) } })
+  const dayBefore = await emailsOf(() => remindInterviews(india(1, '09:30')))
+  expect(dayBefore).toContain('Email to asha@example.com')
+  expect(dayBefore).toMatch(/Your interview is tomorrow\n\nJunior web developer at Acme Software, tomorrow at 10:00 am \(India time\)\. Good luck! Details: Google Meet, link by email/)
+  expect(dayBefore).toContain('Email to hr@acme.example')
+  expect(dayBefore).toContain('You have an interview tomorrow\n\n10:00 am: Asha Verma, Junior web developer (India time).')
+  expect(dayBefore).toContain('because you have an interview on SkillSetu')
+  // Once.
+  expect(await remindInterviews(india(1, '15:00'))).toBe(0)
+
+  const morning = await emailsOf(() => remindInterviews(india(2, '07:10')))
+  expect(morning).toContain('Your interview is today')
+  expect(morning).toContain('You have an interview today')
+
+  // A new time brings new reminders. After asking for another time, only the recruiter gets one.
+  const later = india(2, '16:00')
+  await setStage(id, 'interview', { interview_at: later.toISOString(), interview_info: 'Office, floor 2' })
+  await db.application.update({ where: { id }, data: { stageAt: new Date(Date.now() - 2 * DAY), interviewReply: 'change' } })
+  await db.notification.deleteMany({ where: { kind: 'interviews' } })
+  const changed = await emailsOf(() => remindInterviews(india(2, '09:00')))
+  expect(changed).not.toContain('Email to asha@example.com')
+  expect(changed).toContain('4:00 pm: Asha Verma, Junior web developer (asked for another time)')
 })

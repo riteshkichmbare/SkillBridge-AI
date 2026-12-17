@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { recruiterModel } from '../models/recruiterModel';
+import { postProblems, recruiterModel } from '../models/recruiterModel';
 import { toast } from './toast';
 import { useLoad } from './useLoad';
 
@@ -37,6 +37,8 @@ export function usePostFormController({ id, go }) {
   const [typed, setTyped] = useState('');
   // What the AI did, or what it could not find.
   const [found, setFound] = useState('');
+  // Problems show only after the first try to post, then they update while the recruiter fixes them.
+  const [tried, setTried] = useState(false);
 
   const setField = (name, value) => setForm(f => ({ ...f, [name]: value }));
   const setSkills = change => setForm(f => ({ ...f, skills: change(f.skills) }));
@@ -52,15 +54,25 @@ export function usePostFormController({ id, go }) {
 
   const addSkill = name => { setSkills(list => recruiterModel.withSkill(list, name, options)); setTyped(''); };
 
-  const save = () => run(async () => {
-    // A skill that was typed but not added yet counts too.
-    const post = await recruiterModel.savePost(id, { ...form, skills: recruiterModel.withSkill(form.skills, typed, options) });
-    toast(id ? 'Job saved.' : `“${post.title}” is open for applications.`);
-    go('postings', post.id);
-  });
+  // A skill that was typed but not added yet counts too.
+  const skills = form ? recruiterModel.withSkill(form.skills, typed, options) : [];
+  const problems = form ? postProblems(form, skills) : {};
+
+  /** Posts the job, or returns the first field with a problem. */
+  const save = () => {
+    setTried(true);
+    const first = Object.keys(problems)[0];
+    if (first) return first;
+    run(async () => {
+      const post = await recruiterModel.savePost(id, { ...form, skills });
+      toast(id ? 'Job saved.' : `“${post.title}” is open for applications.`);
+      go('postings', post.id);
+    });
+    return null;
+  };
 
   return {
-    form, setField, found, findSkills, save, busy, err, copied: Boolean(copyId),
+    form, setField, found, findSkills, save, busy, err, copied: Boolean(copyId), problems: tried ? problems : {},
     typed, setTyped, addSkill, suggestions: form ? recruiterModel.suggest(options, typed, form.skills) : [],
     changeSkill: (at, change) => setSkills(list => list.map((s, i) => (i === at ? { ...s, ...change } : s))),
     removeSkill: at => setSkills(list => list.filter((_, i) => i !== at)),

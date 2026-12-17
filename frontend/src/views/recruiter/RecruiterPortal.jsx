@@ -1,16 +1,19 @@
 import { useCompanyController } from '../../controllers/useCompanyController';
 import Layout from '../components/Layout';
 import { Err, Progress } from '../components/ui';
-import FeedbackView from '../pages/FeedbackView';
-import LegalView from '../pages/LegalView';
-import MyDataView from '../pages/MyDataView';
-import SettingsView from '../pages/SettingsView';
-import ApplicantView from './ApplicantView';
-import CompanyView from './CompanyView';
-import PostFormView from './PostFormView';
-import PostingsView from './PostingsView';
-import PostingView from './PostingView';
-import RecruiterDashboardView from './RecruiterDashboardView';
+import { lazyPage } from '../components/lazyPage';
+
+// Each page's code is downloaded when it is first opened.
+const FeedbackView = lazyPage(() => import('../pages/FeedbackView'));
+const LegalView = lazyPage(() => import('../pages/LegalView'));
+const MyDataView = lazyPage(() => import('../pages/MyDataView'));
+const SettingsView = lazyPage(() => import('../pages/SettingsView'));
+const ApplicantView = lazyPage(() => import('./ApplicantView'));
+const CompanyView = lazyPage(() => import('./CompanyView'));
+const PostFormView = lazyPage(() => import('./PostFormView'));
+const PostingsView = lazyPage(() => import('./PostingsView'));
+const PostingView = lazyPage(() => import('./PostingView'));
+const RecruiterDashboardView = lazyPage(() => import('./RecruiterDashboardView'));
 
 /** The pages for recruiters. Until the company details are saved, every page about hiring asks for them first. */
 export default function RecruiterPortal({ user, setUser, page, openId, go, onLogout, onOut }) {
@@ -28,7 +31,7 @@ export default function RecruiterPortal({ user, setUser, page, openId, go, onLog
     if (!data) return <><h1>Recruiter portal</h1><Err m={err} /><Progress on={busy} /></>;
     if (!company || page === 'company') return <CompanyView key={company ? 'edit' : 'first'} company={company} user={user} onSaved={onSaved} />;
     if (page === 'postings') return openId ? <PostingView key={openId} id={openId} go={go} /> : <PostingsView go={go} />;
-    if (page === 'postjob') return <PostFormView key={openId || 'new'} id={openId} go={go} />;
+    if (page === 'postjob') return <PostFormView key={openId || 'new'} id={openId} company={company} go={go} />;
     if (page === 'applicants') return <ApplicantView key={openId} id={openId} company={company} onTemplates={templates => setData({ company: { ...company, templates } })} go={go} />;
     return <RecruiterDashboardView user={user} company={company} go={go} />;
   };

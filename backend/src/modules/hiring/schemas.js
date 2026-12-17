@@ -17,12 +17,12 @@ export const REJECT_REASONS = {
   place: 'The place or the starting date did not fit.',
   other: '',
 }
-export const TEMPLATE_KINDS = ['interview', 'selected', 'rejected']
-export const TYPES = ['job', 'internship']
-export const WORKPLACES = ['office', 'remote', 'hybrid']
-export const EXPERIENCE = ['fresher', 'up-to-1', '1-to-3', '3-plus']
-export const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+']
-export const POST_STATUSES = ['open', 'paused', 'closed']
+const TEMPLATE_KINDS = ['interview', 'selected', 'rejected']
+const TYPES = ['job', 'internship']
+const WORKPLACES = ['office', 'remote', 'hybrid']
+const EXPERIENCE = ['fresher', 'up-to-1', '1-to-3', '3-plus']
+const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+']
+const POST_STATUSES = ['open', 'paused', 'closed']
 
 const DAY = 24 * 60 * 60 * 1000
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
@@ -104,6 +104,16 @@ const description = z
 
 export const DescriptionBody = z.object({ text: description }, 'Write the job description first.')
 
+// A job post must not carry the recruiter's phone or email: applicants reach the company through SkillSetu, and the
+// company sees their contact details once it shortlists them. The frontend checks the same before sending.
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/
+// Asking applicants for money is the most common job scam.
+const FEE = /\b(?:registration|security|training|joining|processing|application|interview|placement|kit)\s+(?:fees?|deposit|charges?|amount)\b|\bpay\s+(?:a\s+|the\s+)?(?:fee|deposit)\b|\brefundable\s+(?:fee|deposit|amount)\b/i
+const twice = (list) => new Set(list.map((text) => text.toLowerCase())).size < list.length
+// Below these the number is probably in thousands by mistake; above it a month is probably a year.
+const LOWEST_PAY = { month: 1000, year: 12000 }
+const HIGHEST_MONTHLY = 1_000_000
+
 export const PostBody = z
   .object(
     {
@@ -148,7 +158,23 @@ export const PostBody = z
     },
     'Enter the job details.',
   )
+  .refine(({ title }) => title.length >= 3 && /\p{L}/u.test(title), 'Enter a real job title, like Junior web developer.')
+  .refine(
+    ({ title, description }) => !CONTACT.test(`${title} ${description}`),
+    'Remove the phone number or email from the job. Applicants reach you through SkillSetu, and you see their details when you shortlist them.',
+  )
+  .refine(({ title, description }) => !FEE.test(`${title} ${description}`), 'Remove the request for money. Jobs on SkillSetu never ask applicants to pay a fee or deposit.')
   .refine(({ skills }) => skills.some(({ importance }) => importance === 'required'), 'Mark at least one skill as a must-have.')
+  .refine(({ skills }) => !twice(skills.map(({ name }) => name)), 'A skill is in the list twice. Remove one of them.')
+  .refine(({ questions }) => !twice(questions.map(({ text }) => text)), 'A question is asked twice. Remove one of them.')
+  .refine(
+    ({ pay_min, pay_max, pay_period }) => [pay_min, pay_max].every((pay) => !pay || pay >= LOWEST_PAY[pay_period]),
+    'That pay looks too low. Enter it in rupees, like 15000 a month.',
+  )
+  .refine(
+    ({ pay_min, pay_max, pay_period }) => pay_period === 'year' || [pay_min, pay_max].every((pay) => !pay || pay <= HIGHEST_MONTHLY),
+    'That is more than ₹10 lakh a month. Did you mean a year?',
+  )
   .refine(({ workplace, city }) => workplace === 'remote' || city, 'Enter the city of the office.')
   .refine(({ pay_min, pay_max }) => pay_max === null || pay_min !== null, 'Enter the lowest pay too.')
   .refine(({ pay_min, pay_max }) => pay_max === null || pay_max >= pay_min, 'The highest pay must not be below the lowest.')

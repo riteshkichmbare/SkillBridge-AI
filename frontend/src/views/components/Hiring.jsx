@@ -2,9 +2,12 @@
 import { hiringModel, REPLIES } from '../../models/hiringModel';
 import Icon from './Icon';
 import { VerifiedTag } from './SkillBadges';
-import { tone as toneOf } from './ui';
+import { count, tone as toneOf } from './ui';
 
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** The first letters of an applicant's name in a circle, like "AV" for Asha Verma. */
+export const Face = ({ name }) => (
+  <span className="face" aria-hidden="true">{name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')}</span>
+);
 
 /** The company's logo, or the first letter of its name. */
 export function CompanyLogo({ name, logo }) {

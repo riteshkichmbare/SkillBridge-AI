@@ -5,6 +5,7 @@
  */
 import { Router } from 'express'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { matchToJson } from '../matching/service.js'
 import { testTitle } from '../interviews/scoring.js'
@@ -75,7 +76,7 @@ router.get('/dashboard', requireSeeker, async (req, res) => {
       title: testTitle({ job, skill }),
       skill,
       percent: overallScore,
-      date: createdAt.toISOString().slice(0, 10),
+      date: day(createdAt),
     })),
   })
 })

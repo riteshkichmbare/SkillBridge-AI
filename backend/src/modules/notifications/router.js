@@ -1,4 +1,4 @@
-/** The bell menu: the user's notifications, marking them read, and the email setting. */
+/** The bell menu: the user's notifications, marking them read, and the email settings. */
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireUser } from '../../core/auth.js'
@@ -16,7 +16,14 @@ const ReadBody = z.object(
   'Choose notifications.',
 )
 
-const SettingsBody = z.object({ byEmail: z.boolean('Choose on or off.') }, 'Choose on or off.')
+// Either setting, or both.
+const SettingsBody = z.object(
+  { byEmail: z.boolean('Choose on or off.').optional(), jobAlerts: z.boolean('Choose on or off.').optional() },
+  'Choose on or off.',
+)
+
+const SETTINGS = { notifyByEmail: true, jobAlerts: true }
+const settingsToJson = (user) => ({ byEmail: Boolean(user?.notifyByEmail), jobAlerts: user?.jobAlerts ?? true })
 
 export function notificationsRouter() {
   const router = Router()
@@ -26,9 +33,9 @@ export function notificationsRouter() {
     const [items, unread, user] = await Promise.all([
       db.notification.findMany({ where: { userId }, orderBy: { id: 'desc' }, take: SHOWN }),
       db.notification.count({ where: { userId, readAt: null } }),
-      db.user.findUnique({ where: { id: userId }, select: { notifyByEmail: true } }),
+      db.user.findUnique({ where: { id: userId }, select: SETTINGS }),
     ])
-    res.json({ items: items.map(notificationToJson), unread, byEmail: Boolean(user?.notifyByEmail) })
+    res.json({ items: items.map(notificationToJson), unread, ...settingsToJson(user) })
   })
 
   router.post('/notifications/read', requireUser, async (req, res) => {
@@ -42,9 +49,13 @@ export function notificationsRouter() {
   })
 
   router.put('/notifications/settings', requireUser, async (req, res) => {
-    const { byEmail } = validate(SettingsBody, req.body)
-    await db.user.update({ where: { id: req.user.id }, data: { notifyByEmail: byEmail } })
-    res.json({ byEmail })
+    const { byEmail, jobAlerts } = validate(SettingsBody, req.body)
+    const user = await db.user.update({
+      where: { id: req.user.id },
+      data: { notifyByEmail: byEmail, jobAlerts },
+      select: SETTINGS,
+    })
+    res.json(settingsToJson(user))
   })
 
   return router

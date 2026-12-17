@@ -8,10 +8,24 @@ export const Progress = ({ on }) => (on ? <div className="bar busy" role="progre
 
 export const ProgressBar = ({ percent, tone = '' }) => <div className={`bar ${tone}`}><i style={{ width: `${percent}%` }} /></div>;
 
+/** "1 job" or "3 jobs". */
+export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** "Good morning", "Good afternoon" or "Good evening", by the user's clock. */
+export const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+};
+
 export const Chip = ({ s }) => <span className={`chip ${s}`}>{s}</span>;
 
 /** good, warn or bad for a score out of 100. The text label always goes with the color. */
 export const tone = score => (score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad');
+/** A match score as a ring that fills up. The number is always written inside it. */
+export function ScoreRing({ score, size = '' }) {
+  return <span className={`ring ${tone(score)} ${size}`} style={{ '--p': score }}><b>{score}%</b><span className="sr-only"> match</span></span>;
+}
+
 export const VERDICTS = { good: 'Strong fit', warn: 'Getting close', bad: 'Room to grow' };
 
 /** The title of a page, with a short line under it and optional buttons on the right. */
@@ -97,9 +111,18 @@ export function Empty({ icon, title, children }) {
 // Clicking anywhere in the box opens the browser's calendar, not only clicking the small icon.
 export const DateField = props => <Field type="date" onClick={e => e.currentTarget.showPicker?.()} {...props} />;
 
-export function Field({ label, ...props }) {
+/** Says what is wrong with a field, right under it. */
+export const FieldError = ({ id, m }) => (m ? <p id={id} className="field-err"><Icon name="x" size={14} />{m}</p> : null);
+
+export function Field({ label, error, ...props }) {
   const id = useId();
-  return <><label htmlFor={id}>{label}</label><input id={id} {...props} /></>;
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} {...props} />
+      <FieldError id={`${id}-err`} m={error} />
+    </>
+  );
 }
 
 /** A list to choose from. `options` is a list of [value, text]. */
@@ -113,12 +136,14 @@ export function SelectField({ label, options, ...props }) {
   );
 }
 
-export function TextField({ label, hint, ...props }) {
+export function TextField({ label, hint, error, ...props }) {
   const id = useId();
+  const described = [error && `${id}-err`, hint && `${id}-hint`].filter(Boolean).join(' ');
   return (
     <>
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      <textarea id={id} aria-invalid={error ? true : undefined} aria-describedby={described || undefined} {...props} />
+      <FieldError id={`${id}-err`} m={error} />
       {hint && <p id={`${id}-hint`} className="mute small">{hint}</p>}
     </>
   );

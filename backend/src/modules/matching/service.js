@@ -1,3 +1,4 @@
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { toId } from '../../core/requests.js'
@@ -21,7 +22,7 @@ export const matchToJson = ({ id, resumeId, jobId, job, score, skillDetails, gap
   resume_id: resumeId,
   job_id: jobId,
   title: job.title,
-  date: createdAt.toISOString().slice(0, 10),
+  date: day(createdAt),
   score,
   details: skillDetails,
   gaps,

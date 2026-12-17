@@ -5,15 +5,9 @@ import ScoreChart from '../components/ScoreChart';
 import { displayName } from '../../models/authModel';
 import { dashboardModel } from '../../models/dashboardModel';
 import { progressModel } from '../../models/progressModel';
-import { Chip, Empty, Err, Meter, PageHeader, Progress, StatTile, tone } from '../components/ui';
+import { Chip, Empty, Err, greeting, Meter, PageHeader, Progress, StatTile, tone } from '../components/ui';
 
 /* Dashboard (S16–S20) */
-// "Good morning", "Good afternoon" or "Good evening", by the user's clock.
-const greeting = () => {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-};
-
 export default function DashboardView({ go, user }) {
   const { data, busy, err } = useDashboardController();
   const name = displayName(user);

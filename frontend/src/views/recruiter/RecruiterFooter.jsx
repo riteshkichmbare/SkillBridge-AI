@@ -7,17 +7,23 @@ const HIRING = [['Dashboard', 'dashboard'], ['Manage jobs', 'postings'], ['Post 
 const ACCOUNT = [['Company details', 'company'], ['Settings', 'settings']];
 const STEPS = [
   ['Post a job', 'Describe the work. The AI finds the skills in it.'],
-  ['Compare applicants', 'The best skill match comes first.'],
-  ['Shortlist', 'See the contact details and resume, and chat.'],
+  ['Compare applicants', 'The best skill match comes first. Open each resume.'],
+  ['Shortlist', 'See their email and phone, and chat.'],
   ['Interview and select', 'Set a time. They confirm it or ask for another.'],
 ];
 
 /** The footer under every page of the Recruiter portal. `open(page)` opens a page. */
 export default function RecruiterFooter({ open }) {
-  // The rules are one part of the Terms, so scroll to it once that page is shown.
+  // The rules are one part of the Terms, so scroll to it once that page is shown. Its code may still be
+  // downloading, so look again every tenth of a second, for up to 3 seconds.
   const openRules = () => {
     open('terms');
-    setTimeout(() => document.getElementById('rules-for-recruiters')?.scrollIntoView(), 100);
+    const scroll = (tries = 30) => {
+      const rules = document.getElementById('rules-for-recruiters');
+      if (rules) rules.scrollIntoView();
+      else if (tries > 0) setTimeout(scroll, 100, tries - 1);
+    };
+    setTimeout(scroll, 100);
   };
   const links = list => list.map(([text, page]) => <button key={page} onClick={() => open(page)}>{text}</button>);
 

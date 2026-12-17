@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import CommandBar from './CommandBar';
 import ErrorBoundary, { CrashMessage } from './ErrorBoundary';
 import Icon from './Icon';
@@ -7,6 +7,7 @@ import NotificationBell from './NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import SiteFooter from './SiteFooter';
 import SupportChat from './SupportChat';
+import { Progress } from './ui';
 import RecruiterFooter from '../recruiter/RecruiterFooter';
 import { displayName } from '../../models/authModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
@@ -128,7 +129,8 @@ export default function Layout({ page, openId = null, go, onLogout, user, childr
             </button>
           </CrashMessage>
         )}>
-          {children}
+          {/* A loading bar while a page's code downloads, the first time it is opened. */}
+          <Suspense fallback={<Progress on />}>{children}</Suspense>
         </ErrorBoundary>
       </main>
       {recruiter ? <RecruiterFooter open={goTo} /> : <SiteFooter user open={goTo} onSearch={search} onLegal={goTo} />}

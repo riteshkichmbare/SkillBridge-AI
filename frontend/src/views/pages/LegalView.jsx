@@ -82,7 +82,8 @@ const PRIVACY = [
     <p>A company learns who you are only if you apply to one of its jobs, and each application is for one company.</p>
     <ul>
       <li><b>When you apply:</b> your name, match score, skills, education, experience, projects, Verified badges, message and answers to the company's questions. If the job has a skill test, also its result and how often you left the page. We hide email addresses, phone numbers and links in these texts. This is a best effort and may miss some.</li>
-      <li><b>Only after the company shortlists you:</b> your email, phone number and resume file. You can then also chat. If it rejects you later, these and the chat are hidden from it again, but the company may have saved them.</li>
+      <li><b>When you apply:</b> the resume file you choose. It contains whatever you wrote on it, such as your email and phone number.</li>
+      <li><b>Only after the company shortlists you:</b> your account's email and the phone number you gave. You can then also chat. If it rejects you later, these and the chat are hidden from it again, but the company may have saved them.</li>
       <li><b>Only if you turn on “Let companies find me”:</b> recruiters can see how your skills fit a job you have not applied to, and whether a skill has a Verified badge. They do not see your name, contact details, resume or any other text. They can invite you to apply, and learn only that the invitation was sent or declined. It is off until you turn it on, and you can turn it off at any time.</li>
       <li><b>Never:</b> your practice test scores, other job matches, roadmaps or other applications.</li>
     </ul>
@@ -101,7 +102,7 @@ const PRIVACY = [
       <li><b>Job search:</b> the role you type, or the role in your goal when you open the Jobs page, is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
       <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
       <li><b>Google:</b> only if you choose to log in with it.</li>
-      <li><b>Email:</b> to send the code that confirms your email, password reset links, and notifications if you turn them on.</li>
+      <li><b>Email:</b> to send the code that confirms your email, password reset links, interview reminders, a weekly email about new jobs that match your skills (you can turn it off in Settings), and other notifications if you turn them on.</li>
     </ul>
     <p>We do not sell your data, show ads, or share it for marketing. Companies get your details only when you apply to them.</p>
   </>],

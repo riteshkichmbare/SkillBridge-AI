@@ -42,7 +42,7 @@ export function claims(text, names) {
 }
 
 /** The experience and project lines, numbered from 1, with where each comes from. */
-export function numberedLines(parsed) {
+function numberedLines(parsed) {
   const lines = []
   for (const section of ['experience', 'projects']) {
     ;(parsed?.[section] || []).forEach((text, index) => {

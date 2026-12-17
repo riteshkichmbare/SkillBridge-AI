@@ -1,4 +1,5 @@
 /** What the recruiter's and the job seeker's side of hiring share. */
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { toId } from '../../core/requests.js'
@@ -8,8 +9,6 @@ import { listSkills, withSkills } from '../matching/service.js'
 import { removeContactDetails } from '../resumes/text.js'
 import { CONTACT_STAGES, REJECT_REASONS, today } from './schemas.js'
 import { testColumns, testResult } from './tests.js'
-
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 /** Loads a job post with its skills and its company. */
 export const withCompany = { ...withSkills, company: true }
@@ -101,8 +100,8 @@ export const applicantDetails = {
 }
 
 /**
- * An applicant as the recruiter sees them. The email, the phone number and the resume file are only there
- * after shortlisting. Until then, they are also taken out of the resume text and the message.
+ * An applicant as the recruiter sees them. The resume file is there from the moment they apply. The email and
+ * the phone number are only there after shortlisting: until then, they are also taken out of the resume text and the message.
  */
 export function applicantToJson(application) {
   const { profile, user } = application
@@ -139,7 +138,9 @@ export function applicantToJson(application) {
     projects: clean(profile.projects),
     skills: clean(profile.skills.map(({ name }) => name)),
     badges: user.badges.map(({ skill, percent }) => ({ skill, percent })),
-    contact: shared ? { email: user.email, phone: application.phone, resume_file: resumeFile(application.resume) } : null,
+    // The applicant agreed to send the file when applying. It is gone once they withdraw or delete that resume.
+    resume_file: resumeFile(application.resume),
+    contact: shared ? { email: user.email, phone: application.phone } : null,
   }
 }
 

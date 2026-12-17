@@ -1,6 +1,7 @@
 /** Jobs posted on SkillSetu, as job seekers see them: searching, applying and following an application. Owner: Shreya. */
 import { Router } from 'express'
 import { requireSeeker } from '../../core/auth.js'
+import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
@@ -20,7 +21,6 @@ import {
 import { testColumns, testResult } from './tests.js'
 
 const SHOWN = 100
-const day = (moment) => moment.toISOString().slice(0, 10)
 
 /** How far the applicant is with the job's skill test, or null when there is nothing to take or show. */
 function testToJson({ post, user, stage }) {
@@ -72,14 +72,14 @@ const applicationDetails = {
 }
 
 /** The job seeker's newest confirmed resume, or the confirmed one they chose. */
-const findResume = (userId, id) =>
+export const findResume = (userId, id) =>
   db.resume.findFirst({
     where: { userId, confirmed: true, ...(id && { id }) },
     include: { skills: { include: { skill: true } } },
     orderBy: { id: 'desc' },
   })
 
-const resumeSkills = (resume) => resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence }))
+export const resumeSkills = (resume) => resume.skills.map(({ skill, evidence }) => ({ name: skill.name, evidence }))
 
 /** The post in the address, or null. */
 async function findPost(postId) {

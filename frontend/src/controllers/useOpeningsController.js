@@ -76,6 +76,10 @@ export function useOpeningsController({ prefs, go }) {
 export function useOpeningController({ id, user }) {
   const { data: job, setData: setJob, busy, err, run } = useLoad(() => openingModel.get(id));
   const [resumes, setResumes] = useState([]);
+  // A resume just uploaded on this page, while its skills are checked.
+  const [checking, setChecking] = useState(null);
+  // Like on the Resumes page: the AI reads an uploaded resume only after the user agrees.
+  const [aiConsent, setAiConsent] = useState(false);
   const [form, setForm] = useState({ name: openingModel.startName(user), phone: '', message: '', agree: false, answers: {} });
   const asked = useRef(0);
 
@@ -97,6 +101,18 @@ export function useOpeningController({ id, user }) {
     const { match } = await openingModel.get(id, resumeId);
     if (turn === asked.current) setJob(j => ({ ...j, match }));
   });
+  const uploadResume = file => run(async () => {
+    const problem = resumeModel.validateFile(file);
+    if (problem) throw new Error(problem);
+    setChecking(await resumeModel.upload(file));
+  });
+  // Its skills are confirmed: apply with it.
+  const useResume = async resumeId => {
+    setChecking(null);
+    setResumes(await resumeModel.listConfirmed());
+    await chooseResume(resumeId);
+  };
+
   const apply = () => run(async () => {
     const application = await openingModel.apply(id, { ...form, answers: job.questions.map((_, i) => form.answers[i] || ''), resumeId: job.match.resume_id });
     setJob(j => ({ ...j, application }));
@@ -106,7 +122,7 @@ export function useOpeningController({ id, user }) {
 
   const setAnswer = (i, value) => setForm(f => ({ ...f, answers: { ...f.answers, [i]: value } }));
 
-  return { job, resumes, form, setField, setAnswer, chooseResume, apply, toForm, busy, err };
+  return { job, resumes, checking, aiConsent, setAiConsent, uploadResume, useResume, cancelUpload: () => setChecking(null), form, setField, setAnswer, chooseResume, apply, toForm, busy, err };
 }
 
 // My applications, with the interviews, chats and skill tests that belong to them.

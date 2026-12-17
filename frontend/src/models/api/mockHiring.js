@@ -56,7 +56,7 @@ export function createMockHiring({ db, score, wait }) {
     };
   });
   const unreadFor = (a, recruiter) => a.messages.filter(m => m.recruiter !== recruiter && !m.read).length;
-  const applicant = ({ email, phone, mine, messages, reached, ...a }) => ({ ...structuredClone(a), test: a.test?.questions ? null : structuredClone(a.test), unread: SHARED.includes(a.stage) ? unreadFor({ messages }, true) : 0, contact: SHARED.includes(a.stage) ? { email, phone, resume_file: `${a.name}.pdf` } : null });
+  const applicant = ({ email, phone, mine, messages, reached, ...a }) => ({ ...structuredClone(a), test: a.test?.questions ? null : structuredClone(a.test), unread: SHARED.includes(a.stage) ? unreadFor({ messages }, true) : 0, resume_file: `${a.name}.pdf`, contact: SHARED.includes(a.stage) ? { email, phone } : null });
   const ownPosts = () => posts.filter(p => p.company !== NORTH && p.company.name !== NORTH.name);
   const accepting = p => p.status === 'open' && p.last_date >= day(0);
   const post = ({ company: c, ...p }) => structuredClone({ ...p, accepting: accepting(p) });
@@ -104,7 +104,9 @@ export function createMockHiring({ db, score, wait }) {
       return { jobs: ownPosts().length, open_jobs: ownPosts().filter(accepting).length, stages: Object.fromEntries(STAGES.map(s => [s, all.filter(a => a.stage === s).length])), new_applicants: all.filter(a => a.stage === 'applied').slice(0, 5).map(row), interviews: all.filter(a => a.stage === 'interview').map(row),
         charts: { reached: STAGES.slice(0, 4).map((stage, i) => ({ stage, count: all.filter(a => STAGES.indexOf(a.reached) >= i).length })),
           jobs: ownPosts().map(p => ({ id: p.id, title: p.title, applicants: counts(p.id).total })).filter(j => j.applicants).sort((a, b) => b.applicants - a.applicants).slice(0, 6),
-          gaps: [...new Set(all.flatMap(a => a.details.map(d => d.skill)))].map(skill => { const asked = all.flatMap(a => a.details.filter(d => d.skill === skill)); return { skill, asked: asked.length, missing: asked.filter(d => !d.value).length }; }).filter(g => g.missing).sort((a, b) => b.missing - a.missing).slice(0, 6) } }; },
+          gaps: [...new Set(all.flatMap(a => a.details.map(d => d.skill)))].map(skill => { const asked = all.flatMap(a => a.details.filter(d => d.skill === skill)); return { skill, asked: asked.length, missing: asked.filter(d => !d.value).length }; }).filter(g => g.missing).sort((a, b) => b.missing - a.missing).slice(0, 6),
+          days: Array.from({ length: 14 }, (_, i) => day(i - 13)).map(d => ({ day: d, count: all.filter(a => a.applied === d).length })),
+          scores: [['good', 70, 101], ['warn', 40, 70], ['bad', 0, 40]].map(([band, from, to]) => ({ band, count: all.filter(a => a.score >= from && a.score < to).length })) } }; },
     listPostings: async () => { await wait(150); return ownPosts().map(p => ({ ...post(p), applicants: counts(p.id) })); },
     getPosting: async id => { await wait(150); const p = find(ownPosts(), id, 'Job'); return { ...post(p), applicants: people.filter(a => a.post_id === id).sort((a, b) => b.score - a.score).map(applicant) }; },
     addPosting: async body => { await wait(250); const p = { ...structuredClone(body), id: ++db.id, status: 'open', posted: day(0), company: company || ACME }; posts.unshift(p); return post(p); },

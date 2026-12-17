@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportError } from '../../models/errorReport';
 import Icon from './Icon';
 
 /**
@@ -14,6 +15,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('A page crashed:', error, info.componentStack);
+    reportError(error, 'crash');
   }
 
   reset = () => this.setState({ error: null });

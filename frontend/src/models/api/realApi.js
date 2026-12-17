@@ -66,5 +66,5 @@ export const realApi = {
   checkJob: text => http('POST', '/job-check', { text }),
   sendFeedback: b => http('POST', '/support/feedback', b),
   notifications: () => http('GET', '/notifications'), readNotifications: ids => http('POST', '/notifications/read', ids ? { ids } : {}),
-  notificationSettings: byEmail => http('PUT', '/notifications/settings', { byEmail }),
+  notificationSettings: changes => http('PUT', '/notifications/settings', changes),
 };
