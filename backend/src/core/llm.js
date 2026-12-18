@@ -69,7 +69,8 @@ export const TASKS = {
   roadmap: 'qwen',
   interview: 'gemini',
   improve: 'cloudflare',
-  game: 'openrouter',
+  // The player waits for it: Groq answers in about 2 seconds, the free OpenRouter model took about a minute.
+  game: 'gpt-120b',
   // These two share their model with `resume`: their answers are short, and smaller models answered support questions worse.
   support: 'gpt-120b',
   safety: 'gpt-120b',
