@@ -3,6 +3,7 @@ import { useInterviewController } from '../../controllers/useInterviewController
 import Icon from '../components/Icon';
 import { VerifiedSkills } from '../components/SkillBadges';
 import TestReport from '../components/TestReport';
+import VoiceInterview from '../components/VoiceInterview';
 import { Empty, Err, PageHeader, Progress } from '../components/ui';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -58,6 +59,7 @@ export default function InterviewView({ match, go }) {
         <p className="lede-small">A short test on a single skill. Pass it and the skill gets a badge on your profile.</p>
         <VerifiedSkills compact onStarted={c.begin} headingLevel={3} />
       </section>
+      <VoiceInterview match={match} />
     </>
   );
 }
@@ -85,6 +87,11 @@ function InterviewQuestion({ c }) {
         {c.interview.skill
           ? <span className="tag tag-badge"><Icon name="badge" size={14} />{c.interview.skill} skill test · {c.interview.pass_mark}% to pass</span>
           : <span className="tag">{question.skill}</span>}
+        {c.left !== null && (
+          <span className={`tag iv-clock ${c.left <= 60 ? 'bad' : ''}`} role="timer" aria-label={`${Math.ceil(c.left / 60)} minutes left`}>
+            <Icon name="clock" size={14} />{Math.floor(c.left / 60)}:{String(c.left % 60).padStart(2, '0')} left
+          </span>
+        )}
       </div>
       <div className="dots" aria-hidden="true">
         {Array.from({ length: c.total }, (_, i) => <i key={i} className={i < c.idx ? 'done' : i === c.idx ? 'now' : ''} />)}

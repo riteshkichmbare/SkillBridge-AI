@@ -22,3 +22,24 @@ export function useCompanyFormController({ company, user, onSaved }) {
 
   return { form, setField, chooseLogo, save, busy, err };
 }
+
+/** Verifying the company with a code sent to the work email. `onVerified` gets the company marked verified. */
+export function useVerifyController({ company, onVerified }) {
+  const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const { busy, err, run } = useTask();
+
+  const send = () => run(async () => {
+    const { verified, sent_to } = await recruiterModel.verifyCompany();
+    if (verified) return onVerified({ ...company, verified });
+    setSentTo(sent_to);
+    toast(`We sent a code to ${sent_to}.`);
+  });
+  const confirm = () => run(async () => {
+    await recruiterModel.confirmCompany(code);
+    toast('Your company is verified.');
+    onVerified({ ...company, verified: true });
+  });
+
+  return { sentTo, code, setCode, send, confirm, busy, err };
+}

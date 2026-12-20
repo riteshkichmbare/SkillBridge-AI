@@ -36,6 +36,7 @@ export default function ResumeEditorView({ resume, onDone, go }) {
           </table>
         </div>
         <button className="btn ghost" style={{ marginTop: '.6rem' }} onClick={addSkill}><Icon name="plus" size={18} />Add skill</button>
+        <p className="mute small">A skill that your resume file does not mention counts only as listed in job matches, never as proven. To prove it, add it to your file or pass its skill test.</p>
       </div>
       {SECTIONS.map(([key, title]) => (
         <div className="card" key={key}>

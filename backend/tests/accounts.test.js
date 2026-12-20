@@ -40,7 +40,7 @@ async function withEmails(send) {
 const emailedCode = (emails) => [...emails.matchAll(/Your code is (\d{6})/g)].at(-1)[1]
 const confirmEmail = (browser, code, login = account) => browser.post('/api/auth/confirm-email').send({ ...login, code })
 
-const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, accountType: 'seeker', twoFactor: false, preferences: { role: '', hours: 6 } }
+const user = { id: expect.any(Number), email: account.email, name: 'asha', image: null, accountType: 'seeker', twoFactor: false, preferences: { role: '', hours: 6 }, premium: false, admin: false }
 
 test('sign up, confirm the email, log out and log in again', async () => {
   const browser = request.agent(app)
@@ -103,12 +103,16 @@ test('signing up again before confirming sends a new code and takes the new pass
   expect((await request(app).post('/api/auth/login').send(account)).status).toBe(401)
 })
 
-test('a code from the owner does not switch on an account with a stranger\'s password', async () => {
-  await withEmails(() => request(app).post('/api/auth/signup').send(account))
+test('a stranger who signs up first with someone\'s email cannot keep the account: the code decides the password', async () => {
   const stranger = { ...account, password: 'strangers password' }
+  await withEmails(() => request(app).post('/api/auth/signup').send(stranger))
+  // The owner signs up too. A new sign-up from the stranger only sends the owner a newer code.
+  await withEmails(() => request(app).post('/api/auth/signup').send(account))
   const { emails } = await withEmails(() => request(app).post('/api/auth/signup').send(stranger))
-  expect((await confirmEmail(request(app), emailedCode(emails))).status).toBe(400)
-  expect((await db.user.findFirst()).emailVerified).toBe(false)
+  const owner = request.agent(app)
+  expect((await confirmEmail(owner, emailedCode(emails))).status).toBe(200)
+  expect((await request(app).post('/api/auth/login').send(stranger)).status).toBe(401)
+  expect((await request(app).post('/api/auth/login').send(account)).body.user).toMatchObject({ email: account.email })
 })
 
 test('signing up with an email in use changes nothing, looks the same, and tells its owner', async () => {

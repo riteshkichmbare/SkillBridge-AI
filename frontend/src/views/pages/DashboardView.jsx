@@ -1,6 +1,7 @@
 import { useDashboardController } from '../../controllers/useDashboardController';
 import HeroArt from '../components/HeroArt';
 import Icon from '../components/Icon';
+import { ReadinessCard, StreakCard } from '../components/ProgressCards';
 import ScoreChart from '../components/ScoreChart';
 import { displayName } from '../../models/authModel';
 import { dashboardModel } from '../../models/dashboardModel';
@@ -71,6 +72,12 @@ export default function DashboardView({ go, user }) {
       </div>
       <Improvement data={data} go={go} />
       <NextStep data={data} go={go} />
+      {data.readiness && data.streak && (
+        <div className="grid-2">
+          <ReadinessCard readiness={data.readiness} go={go} />
+          <StreakCard streak={data.streak} />
+        </div>
+      )}
       <div className="grid-2">
         <MatchHistory history={data.history} go={go} />
         {data.skills && <SkillSummary skills={data.skills} />}

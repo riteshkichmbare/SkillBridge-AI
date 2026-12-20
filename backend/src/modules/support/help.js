@@ -3,7 +3,7 @@
  * change it here too.
  */
 export const HELP = `ABOUT
-SkillSetu is a free website for students and freshers. It compares a resume with a job, shows the missing skills, plans what to learn and gives practice tests. Everything is free: there is no premium or paid plan and nothing to pay for. It is a learning guide and a job board, not a recruitment agency: it does not give or promise jobs.
+SkillSetu is a free website for students and freshers. It compares a resume with a job, shows the missing skills, plans what to learn and gives practice tests. The main features are free, with a daily limit on the AI features. Premium (₹99 for 30 days) raises those limits. SkillSetu never asks for money to apply to a job or to get a job. It is a learning guide and a job board, not a recruitment agency: it does not give or promise jobs.
 It has two sides. Job seekers match resumes, learn and apply. Recruiters post jobs and choose applicants. The choice is made when signing up and cannot be changed. One email is for one side, so use a second email for the other.
 Usual order: upload a resume, match a job, build a roadmap, take practice tests.
 
@@ -76,6 +76,18 @@ INTERVIEW PRACTICE AND BADGES (Interview and Results pages)
 - A mock interview needs a job match. It has ten multiple-choice questions. The right answers and reasons show after finishing.
 - A skill test has ten questions on one skill. With 80% or more, the skill gets a Verified badge and counts as proven in new matches. A skill test can be taken again.
 - Every finished test is on the Results page.
+- A skill test lasts 15 minutes and each skill can be tested 3 times a week.
+- Voice interview (Interview page): five open questions read out loud. Answer by speaking (Chrome or Edge) or by typing. Each answer gets a score out of 10, a tip and a better sample answer.
+
+PREMIUM AND PAYMENTS (the Plans page, from the menu at the top right)
+- Free: 3 mock interviews or skill tests, 2 voice interviews, 3 resume rewrites and 3 cover letters a day. Premium: 30, 20, 30 and 30 a day. The limits start again at midnight, India time.
+- Premium costs ₹99 for 30 days. Recruiters can feature an open job for ₹199 for 30 days, which shows it first in the job list.
+- Payment is by Razorpay (UPI, card or net banking). SkillSetu never sees card or bank details. Plans do not renew by themselves; buying again adds 30 more days.
+- Paid but Premium is not on? Open the Plans page again: it checks the payment. If it is still off, write to skillsetu32@gmail.com with the payment ID.
+
+DASHBOARD
+- The streak counts the days in a row with practice. The readiness score out of 100 shows how ready you are for your target job.
+- The Resume builder can also download a LaTeX (.tex) file to open in Overleaf.
 
 PUBLIC PROFILE
 - On Your profile, the user can turn on a public page with its own link and choose what it shows. It is off at first. Email, phone and resumes are never shown.

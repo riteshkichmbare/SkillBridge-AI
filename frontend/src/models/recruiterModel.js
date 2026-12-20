@@ -92,6 +92,9 @@ export const recruiterModel = {
     return form;
   },
   saveCompany: async form => (await api.saveCompany(form)).company,
+  /** Sends a code to the work email. Returns { verified, sent_to }. */
+  verifyCompany: () => api.verifyCompany(),
+  confirmCompany: code => api.confirmCompany(code.trim()),
 
   /** Shrinks a logo to fit inside a white square. Nothing is cut off. */
   async logoFromFile(file) {

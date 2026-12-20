@@ -2,7 +2,11 @@
 import { useEffect, useId, useState } from 'react';
 import Icon from './Icon';
 
-export const Err = ({ m }) => (m ? <p className="err" role="alert"><Icon name="x" size={16} />{m}</p> : null);
+// A daily AI limit offers the way to raise it.
+const openPlans = () => { window.history.pushState(null, '', '/plans'); window.dispatchEvent(new PopStateEvent('popstate')); };
+export const Err = ({ m }) => (m ? (
+  <p className="err" role="alert"><Icon name="x" size={16} />{m}{m.includes('Get Premium') && <> <button type="button" className="link" onClick={openPlans}>See Premium</button></>}</p>
+) : null);
 
 export const Progress = ({ on }) => (on ? <div className="bar busy" role="progressbar" aria-label="Working"><i /></div> : null);
 

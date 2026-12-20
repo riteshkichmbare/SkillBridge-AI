@@ -132,6 +132,17 @@ export function useBuilderEditorController({ id, go }) {
     document.title = before;
   };
 
+  // The same resume as a .tex file, named after the draft.
+  const downloadLatex = () => {
+    const { name, content: c } = work.current.draft;
+    const url = URL.createObjectURL(new Blob([builderModel.toLatex(c)], { type: 'application/x-tex' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${(name || builderModel.fileName(c)).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'resume'}.tex` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const using = useTask();
   const useForMatch = () => using.run(async () => {
     if (!(await save())) throw new Error('Your last change is not saved yet. Fix that first, then try again.');
@@ -147,6 +158,6 @@ export function useBuilderEditorController({ id, go }) {
     step, openStep, back: STEPS[at - 1], next: STEPS[at + 1],
     pages, setPages, checks: content ? builderModel.checks(content, pages) : [],
     asking, askedFor, suggestion, suggestSummary, suggestPoints, dismiss,
-    download, useForMatch, using,
+    download, downloadLatex, useForMatch, using,
   };
 }

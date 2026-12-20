@@ -5,7 +5,7 @@
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { fromNodeHeaders } from 'better-auth/node'
-import { createAuthMiddleware } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { emailOTP, twoFactor } from 'better-auth/plugins'
 import { currentVisitor, record } from '../modules/activity/service.js'
 import { checkPassword, hashPassword } from '../modules/accounts/passwords.js'
@@ -15,6 +15,7 @@ import { sendEmailLater } from './email.js'
 import { HttpError } from './errors.js'
 
 const SESSION_DAYS = 7
+export const BLOCKED = 'This account is blocked. Write to SkillSetu support if you think it is a mistake.'
 // Longer than sendEmailLater keeps trying, so a late email still has a working code.
 const CODE_MINUTES = 15
 const appUrl = new URL(config.appUrl)
@@ -80,12 +81,23 @@ export const auth = betterAuth({
       accountType: { type: 'string', required: false, input: false },
       targetRole: { type: 'string', required: false, input: false },
       weeklyHours: { type: 'number', required: false, input: false },
+      blockedAt: { type: 'date', required: false, input: false },
+      premiumUntil: { type: 'date', required: false, input: false },
     },
   },
   session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
   // Better Auth would believe any X-Forwarded-For header. Express only believes our own servers'.
   databaseHooks: {
-    session: { create: { before: async (session) => ({ data: { ...session, ipAddress: currentVisitor().ip } }) } },
+    session: {
+      create: {
+        before: async (session) => {
+          // A user blocked by an admin cannot start a new session, with a password or with Google.
+          const user = await db.user.findUnique({ where: { id: Number(session.userId) }, select: { blockedAt: true } })
+          if (user?.blockedAt) throw new APIError('FORBIDDEN', { message: BLOCKED })
+          return { data: { ...session, ipAddress: currentVisitor().ip } }
+        },
+      },
+    },
   },
   hooks: { after: recordActivity },
   // Reset links are saved only as hashes, so a copy of the database cannot use them.
@@ -164,7 +176,7 @@ export const loginProviders = () => ({ google: 'google' in socialProviders })
 const DEFAULT_HOURS = 6
 
 /** What the browser may know about a user. Never add passwords, tokens or the 2FA secret here. */
-export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountType, targetRole, weeklyHours }) => ({
+export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountType, targetRole, weeklyHours, premiumUntil }) => ({
   id: Number(id),
   email,
   name: name ?? '',
@@ -173,12 +185,21 @@ export const userToJson = ({ id, email, name, image, twoFactorEnabled, accountTy
   // null: they have not chosen yet, after a first login with Google.
   accountType: accountType ?? null,
   preferences: { role: targetRole ?? '', hours: weeklyHours ?? DEFAULT_HOURS },
+  premium: Boolean(premiumUntil && new Date(premiumUntil) > new Date()),
+  // Admins are chosen in ADMIN_EMAILS, never by anything a user can change.
+  admin: isAdmin(email),
 })
+
+export const isAdmin = (email) => config.adminEmails.includes(String(email).toLowerCase())
 
 /** The headers of an Express request, as Better Auth reads them. */
 export const authHeaders = (req) => fromNodeHeaders(req.headers)
 
-const getSession = (req) => auth.api.getSession({ headers: authHeaders(req) })
+// A blocked user's old sessions stop working at once, even before the admin's block removes them.
+const getSession = async (req) => {
+  const login = await auth.api.getSession({ headers: authHeaders(req) })
+  return login?.user.blockedAt ? null : login
+}
 
 /** The logged-in user, or null. */
 export async function getUser(req) {
@@ -209,3 +230,12 @@ const requireType = (type, refusal) => async (req, res, next) => {
 /** Put one of these before a handler that belongs to one portal. Hiding the page in the browser is not enough. */
 export const requireSeeker = requireType('seeker', 'This is only for job seekers.')
 export const requireRecruiter = requireType('recruiter', 'This is only for recruiters.')
+
+/** Only for the emails in ADMIN_EMAILS. Others get "Not found", so the admin pages are not advertised. */
+export async function requireAdmin(req, res, next) {
+  const login = await getSession(req)
+  if (!login) throw new HttpError(401, 'Please log in.')
+  if (!isAdmin(login.user.email) || !login.user.emailVerified) throw new HttpError(404, 'Not found.')
+  req.user = userToJson(login.user)
+  next()
+}

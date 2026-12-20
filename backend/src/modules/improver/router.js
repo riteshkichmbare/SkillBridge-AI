@@ -5,6 +5,7 @@ import { db } from '../../core/db.js'
 import { HttpError } from '../../core/errors.js'
 import { limitPerUser } from '../../core/requests.js'
 import { findOwnMatch } from '../matching/service.js'
+import { useAi } from '../payments/usage.js'
 import { suggestBetterLines, tailorResume, writeCoverLetter } from './writer.js'
 
 /** The match's resume and job, ready for the AI. */
@@ -33,16 +34,19 @@ export function improverRouter() {
     const { parsed, job } = await load(req)
     const hasLines = ['experience', 'projects'].some((s) => (parsed[s] || []).some((t) => String(t).trim()))
     if (!hasLines) throw new HttpError(422, 'Add some experience or project lines to your resume first.')
+    await useAi(req.user.id, 'improve')
     res.json({ suggestions: await suggestBetterLines(parsed, job) })
   })
 
   router.post('/matches/:matchId/tailor', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)
+    await useAi(req.user.id, 'improve')
     res.json(await tailorResume(parsed, job))
   })
 
   router.post('/matches/:matchId/cover-letter', requireSeeker, limitWriting, async (req, res) => {
     const { parsed, job } = await load(req)
+    await useAi(req.user.id, 'cover')
     res.json({ letter: await writeCoverLetter(parsed, job) })
   })
 

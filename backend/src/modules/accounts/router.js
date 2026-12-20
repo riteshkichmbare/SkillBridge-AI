@@ -4,13 +4,14 @@ import { join } from 'node:path'
 import { Router } from 'express'
 import { z } from 'zod'
 import { isAPIError } from 'better-auth/api'
-import { ACCOUNT_TYPES, auth, authHeaders, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
+import { ACCOUNT_TYPES, auth, authHeaders, BLOCKED, getUser, loginProviders, requireUser, userToJson } from '../../core/auth.js'
 import { config } from '../../core/config.js'
 import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { checkEmailIsSetUp } from '../../core/email.js'
-import { checkPassword, hashPassword } from './passwords.js'
+import { hashPassword } from './passwords.js'
 import { HttpError, validate } from '../../core/errors.js'
+import { ipKeyGenerator } from 'express-rate-limit'
 import { limitPerVisitor } from '../../core/requests.js'
 import { record, recordByEmail } from '../activity/service.js'
 
@@ -183,13 +184,22 @@ export function accountsRouter() {
     skipSuccessfulRequests: true,
   })
 
-  // Stops someone flooding an inbox with reset emails.
-  const limitResetEmails = limitPerVisitor(5, 'Too many requests. Please try again in 15 minutes.')
+  const byEmail = (req) => String(req.body?.email).trim().toLowerCase()
+  // The same for one account from many addresses: guessing its password from many computers.
+  const limitAccountFailures = limitPerVisitor(10, 'Too many attempts. Please try again in 15 minutes.', {
+    skipSuccessfulRequests: true,
+    keyGenerator: byEmail,
+  })
 
-  // Stops someone flooding an inbox with codes. Logging in counts only when it sends one.
+  // Stops someone flooding an inbox with reset emails, from one address or from many.
+  const limitResetEmails = limitPerVisitor(5, 'Too many requests. Please try again in 15 minutes.')
+  const limitResetEmailsTo = limitPerVisitor(5, 'Too many requests. Please try again in 15 minutes.', { keyGenerator: byEmail })
+
+  // Stops someone flooding an inbox with codes. Logging in counts only when it sends one. Counted for each computer
+  // too, so that a stranger who keeps signing up with someone's email cannot stop its owner from signing up.
   const limitCodes = (options) =>
     limitPerVisitor(5, 'We sent several codes to this email. Please try again in 15 minutes.', {
-      keyGenerator: (req) => String(req.body?.email).trim().toLowerCase(),
+      keyGenerator: (req) => `${byEmail(req)} ${ipKeyGenerator(req.ip)}`,
       ...options,
     })
   const limitLoginCodes = limitCodes({ skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => !res.locals.codeSent })
@@ -202,8 +212,8 @@ export function accountsRouter() {
     checkEmailIsSetUp()
     const unconfirmed = await findUnconfirmed(email)
     if (unconfirmed) {
-      // They signed up before and never confirmed. Start again with the new password, and send a new code.
-      await db.account.update({ where: { id: unconfirmed.id }, data: { password: await hashPassword(password) } })
+      // Someone signed up before and never confirmed: send a new code. The password is set by whoever enters it
+      // (confirm-email), because only the owner of the inbox can read it.
       await callAuth(req, res, (headers) =>
         auth.api.sendVerificationOTP({ body: { email, type: 'email-verification' }, headers, returnHeaders: true }),
       )
@@ -218,21 +228,22 @@ export function accountsRouter() {
     res.status(201).json({ user: null, detail: CHECK_EMAIL })
   })
 
-  // The code from the email. The password is asked too: someone else may have signed up with this email first,
-  // and the owner's code must not switch on an account with a stranger's password.
+  // The code from the email, and the password to keep. Someone else may have signed up with this email first, so the
+  // code (which only the owner of the inbox can read) decides the password: a stranger's password is replaced.
   router.post('/auth/confirm-email', limitFailures, async (req, res) => {
     const { email, password, code } = validate(ConfirmBody, req.body)
+    // Hashed first either way, so the speed does not tell who has an account.
+    const hash = await hashPassword(password)
     const unconfirmed = await findUnconfirmed(email)
-    // Hashing takes as long as checking, so the speed does not tell who has an account.
-    const samePassword = unconfirmed ? await checkPassword(password, unconfirmed.password) : !(await hashPassword(password))
-    if (!samePassword) throw new HttpError(400, WRONG_CODE)
+    if (!unconfirmed) throw new HttpError(400, WRONG_CODE)
     const { user } = await callAuth(req, res, (headers) =>
       auth.api.verifyEmailOTP({ body: { email, otp: code }, headers, returnHeaders: true }),
     )
+    await db.account.update({ where: { id: unconfirmed.id }, data: { password: hash } })
     res.json({ user: userToJson(user) })
   })
 
-  router.post('/auth/login', limitFailures, limitLoginCodes, async (req, res) => {
+  router.post('/auth/login', limitFailures, limitAccountFailures, limitLoginCodes, async (req, res) => {
     const { email, password } = validate(LoginBody, req.body)
     const result = await callAuth(req, res, (headers) =>
       auth.api.signInEmail({ body: { email, password }, headers, returnHeaders: true }),
@@ -240,7 +251,8 @@ export function accountsRouter() {
       // Not waited for: a slower answer would tell a stranger that this email has an account.
       if (error.status === 401) recordByEmail(email, 'wrong_password')
       // The password was right, but the email is not confirmed yet. Better Auth just sent a new code.
-      if (error.status !== 403) throw error
+      // A blocked account is also refused with 403, but with its own message.
+      if (error.status !== 403 || error.message === BLOCKED) throw error
       res.locals.codeSent = true
     })
     if (!result) return res.json({ user: null, confirmEmail: true })
@@ -253,7 +265,7 @@ export function accountsRouter() {
     res.json({ user: userToJson(result.user) })
   })
 
-  router.post('/auth/forgot-password', limitResetEmails, async (req, res) => {
+  router.post('/auth/forgot-password', limitResetEmails, limitResetEmailsTo, async (req, res) => {
     const { email } = validate(ForgotPasswordBody, req.body)
     checkEmailIsSetUp()
     await callAuth(req, res, (headers) =>

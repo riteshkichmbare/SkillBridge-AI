@@ -1,14 +1,16 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { toast } from '../../controllers/toast';
+import { useTask } from '../../controllers/useTask';
+import { openingModel } from '../../models/openingModel';
 import { useOpeningController } from '../../controllers/useOpeningsController';
 import { useResumeEditorController } from '../../controllers/useResumeEditorController';
-import { hiringModel } from '../../models/hiringModel';
+import { hiringModel, REPORT_REASONS } from '../../models/hiringModel';
 import { jobSearchModel } from '../../models/jobSearchModel';
 import { safetyModel } from '../../models/safetyModel';
 import { CompanyCheck, CompanyLogo, JobFacts, SkillFit, StageTracker } from '../components/Hiring';
 import Icon from '../components/Icon';
 import { Empty, Err, Field, Meter, Progress, SelectField, TextField, tone, VERDICTS } from '../components/ui';
 import { CompanyContact, InterviewNote, TestStep } from './ApplicationsView';
-import { CONTACT_URL } from './LegalView';
 
 /* One job on SkillSetu: the company, your match, and applying */
 export default function OpeningView({ id, user, go }) {
@@ -81,9 +83,9 @@ export default function OpeningView({ id, user, go }) {
             )}
           </section>
           <section className="card safety">
-            <p><Icon name="shield" size={18} /><span><b>Never pay to get a job.</b> A real company does not ask for money, bank passwords or OTPs.{!company.verified && ' SkillSetu has not checked this company, so look it up before you share more.'}</span></p>
+            <p><Icon name="shield" size={18} /><span><b>Never pay to get a job.</b> A real company does not ask for money, bank passwords or OTPs.{!company.verified && ' This company has not proved who it is yet, so look it up before you share more.'}</span></p>
             <button className="link" onClick={() => { safetyModel.setPending(`${jobSearchModel.toText(job)}\n${company.about}`); go('jobcheck'); }}><Icon name="search" size={16} /> Check for warning signs</button>
-            {CONTACT_URL && <a href={`${CONTACT_URL}?subject=${encodeURIComponent(`Report job ${job.id}: ${job.title}`)}`}><Icon name="flag" size={16} /> Report this job</a>}
+            <ReportJob id={job.id} />
           </section>
         </div>
       </div>
@@ -212,5 +214,34 @@ function YesNo({ label, value, disabled, onChange }) {
         <label key={key}><input type="radio" name={name} required checked={value === key} disabled={disabled} onChange={() => onChange(key)} />{text}</label>
       ))}
     </fieldset>
+  );
+}
+
+/** Tells SkillSetu that a job looks fake. Reports from several job seekers hide it until it is checked. */
+function ReportJob({ id }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  const [reason, setReason] = useState(REPORT_REASONS[0][0]);
+  const [note, setNote] = useState('');
+  const { busy, err, run } = useTask();
+
+  if (done) return <p className="mute small"><Icon name="check" size={16} /> Thank you. We will check this job.</p>;
+  if (!open) return <button className="link" onClick={() => setOpen(true)}><Icon name="flag" size={16} /> Report this job</button>;
+  const send = () => run(async () => {
+    await openingModel.report(id, reason, note);
+    toast('Thank you for reporting this job.');
+    setDone(true);
+  });
+  return (
+    <form className="report-form" onSubmit={e => { e.preventDefault(); send(); }}>
+      <SelectField label="What is wrong?" options={REPORT_REASONS} value={reason} onChange={e => setReason(e.target.value)} />
+      <TextField label={reason === 'other' ? 'Tell us more' : 'Tell us more (optional)'} rows={2} maxLength={500} required={reason === 'other'} value={note} onChange={e => setNote(e.target.value)} />
+      <p className="mute small">The company does not see who reported it. If several people report a job, it is hidden until we check it.</p>
+      <Err m={err} />
+      <div className="row">
+        <button className="btn small-btn" disabled={busy}>Send report</button>
+        <button type="button" className="link" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </form>
   );
 }

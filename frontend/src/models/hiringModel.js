@@ -16,6 +16,14 @@ export const REJECT_REASONS = [
   ['place', 'Place or starting date does not fit', 'The place or the starting date did not fit.'],
   ['other', 'Another reason', ''],
 ];
+/** Why a job seeker reports a job. */
+export const REPORT_REASONS = [
+  ['money', 'It asks for money, an OTP or bank details'],
+  ['fake', 'The company or job looks fake'],
+  ['contact', 'It asks me to apply on WhatsApp, Telegram or another site'],
+  ['wrong', 'The details are wrong, or it is not a real job'],
+  ['other', 'Something else'],
+];
 export const REPLIES = { accept: ['good', 'Confirmed'], change: ['warn', 'Asks for another time'] };
 
 const textOf = (list, value) => list.find(([key]) => key === value)?.[1] || '';

@@ -12,6 +12,8 @@ import { db } from '../../core/db.js'
 import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
 import { notify } from '../notifications/service.js'
+import { removeContactDetails } from '../resumes/text.js'
+import { scamProblem } from '../safety/signs.js'
 import { skillKey } from '../skills/standard.js'
 import { acceptsApplications, companyToJson, findOwnPost, openWhere, postToJson, scoreFor, withCompany } from './service.js'
 
@@ -88,6 +90,11 @@ export function candidatesRouter() {
   router.post('/postings/:postId/candidates/:code/invite', requireRecruiter, limitInvites, async (req, res) => {
     const post = await findOwnPost(req.user.id, req.params.postId)
     const { message } = validate(InviteBody, req.body)
+    const problem = message && scamProblem(message)
+    if (problem) throw new HttpError(422, problem)
+    if (message && removeContactDetails(message) !== message) {
+      throw new HttpError(422, 'Remove the phone number, email or link from your message. Candidates reach you by applying through SkillSetu.')
+    }
     if (!acceptsApplications(post)) throw new HttpError(409, 'Open this job before you invite people to it.')
     const user = (await findPool(post.id)).find(({ id }) => codeFor(post.id, id) === req.params.code)
     if (!user) throw new HttpError(404, 'This candidate is no longer available.')

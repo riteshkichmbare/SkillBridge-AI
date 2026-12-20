@@ -1,0 +1,17 @@
+/* The Plans page */
+.plans-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start }
+.plan h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .3rem; font-size: 1.15rem }
+.plan-price { margin: 0 0 1rem; font-size: 2rem; font-weight: 750; letter-spacing: -.02em }
+.plan-price .mute { font-size: .95rem; font-weight: 500; letter-spacing: 0 }
+.plan-list { display: grid; gap: .55rem; margin: 0 0 1.2rem; padding: 0; list-style: none }
+.plan-list li { display: flex; gap: .55rem; align-items: flex-start }
+.plan-list .icon { flex: none; margin-top: .2rem; color: var(--ok) }
+.plan-best { border: 2px solid var(--pri) }
+.plan-best .btn { width: 100% }
+.plans-usage { grid-column: 1 / -1 }
+.usage-row { display: grid; grid-template-columns: 1fr auto; gap: .3rem .8rem; margin-bottom: .9rem }
+.usage-row .bar { grid-column: 1 / -1 }
+.feature-list { display: grid; gap: .6rem; margin: 1rem 0 0; padding: 0; list-style: none }
+.feature-list li { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--r) }
+.plans-safe { display: flex; gap: .4rem; align-items: center; margin-top: 1.2rem }
+@media (max-width: 760px) { .plans-grid { grid-template-columns: 1fr } .feature-list li { flex-wrap: wrap } }

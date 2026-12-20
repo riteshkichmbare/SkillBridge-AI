@@ -2,7 +2,7 @@
 import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { notify } from '../notifications/service.js'
-import { skillKey } from '../skills/standard.js'
+import { findStandard, skillKey } from '../skills/standard.js'
 
 export const PASS_MARK = 80
 
@@ -27,7 +27,8 @@ export async function verifiedSkills(userId) {
  * old badge. Returns `{ earned, improved }`: what changed, so the report can celebrate it.
  */
 export async function awardBadge(userId, { id, skill }, percent) {
-  if (!skill || percent < PASS_MARK) return { earned: false, improved: false }
+  // Only a skill from the standard list becomes a badge, so nobody can earn a badge with a made-up name.
+  if (!skill || percent < PASS_MARK || !findStandard(skill)) return { earned: false, improved: false }
   const old = await db.skillBadge.findUnique({ where: { userId_skill: { userId, skill } } })
   if (old && old.percent >= percent) return { earned: false, improved: false }
   await db.skillBadge.upsert({

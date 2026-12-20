@@ -144,3 +144,18 @@ export function judge(found) {
   const risk = signs.some(({ strong }) => strong) || signs.length >= 3 ? 'high' : signs.length ? 'some' : 'none'
   return { risk, signs }
 }
+
+/** The signs that stop a recruiter's text from being saved: a job post, an interview note or a message. */
+export const BLOCKED_IN_POSTS = ['money', 'secrets', 'tasks', 'chat', 'link']
+export const BLOCKED_IN_MESSAGES = ['money', 'secrets', 'tasks']
+
+/**
+ * Why a recruiter's text cannot be saved, or null. The rules only, so it is instant and always gives the same answer.
+ * Three weaker signs together are blocked too.
+ */
+export function scamProblem(text, blocked = BLOCKED_IN_POSTS) {
+  const { risk, signs } = judge(findByRules(text))
+  const sign = signs.find(({ sign }) => blocked.includes(sign)) ?? (risk === 'high' && blocked === BLOCKED_IN_POSTS ? signs[0] : null)
+  if (!sign) return null
+  return `Our safety check found a sign of a job scam. ${sign.title}: “${sign.quotes[0]}” Remove it to continue.`
+}

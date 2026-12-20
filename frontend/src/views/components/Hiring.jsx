@@ -16,10 +16,10 @@ export function CompanyLogo({ name, logo }) {
     : <span className="job-logo" aria-hidden="true">{(name?.[0] || '?').toUpperCase()}</span>;
 }
 
-/** Says if the SkillSetu team has checked the company. */
+/** Says if the company has proved who it is, with a work email on its own website. */
 export const CompanyCheck = ({ verified }) => (verified
-  ? <span className="tag co-ok"><Icon name="shield" size={14} />Verified company</span>
-  : <span className="tag co-new" title="The SkillSetu team has not checked this company yet">Not verified</span>);
+  ? <span className="tag co-ok" title="The recruiter confirmed a work email on the company website"><Icon name="shield" size={14} />Verified company</span>
+  : <span className="tag co-new" title="This company has not proved who it is yet">Not verified</span>);
 
 export const StageChip = ({ stage, text }) => <span className={`tag st ${hiringModel.stageTone(stage)}`}>{text || hiringModel.stage(stage)}</span>;
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { interviewModel } from '../models/interviewModel';
 import { useTask } from './useTask';
 
@@ -9,6 +9,9 @@ export function useInterviewController({ match }) {
   const [choice, setChoice] = useState(null);
   const [report, setReport] = useState(null);
   const { busy, err, run } = useTask();
+  // Seconds left on a skill test, which has a clock. null for a job test.
+  const [left, setLeft] = useState(null);
+  const finishing = useRef(false);
 
   const show = (test, i) => {
     setInterview(test);
@@ -50,6 +53,32 @@ export function useInterviewController({ match }) {
     setReport(result);
   });
 
+  // When the time of a skill test is up, the answers saved so far are scored.
+  const timeUp = () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    run(async () => {
+      try {
+        if (choice !== null && choice !== question?.chosen) await interviewModel.choose(interview.id, question.id, choice);
+      } catch { /* Too late to save it: the server has already stopped taking answers. */ }
+      const result = await interviewModel.getReport(interview.id);
+      interviewModel.clearProgress();
+      setReport(result);
+    }).finally(() => { finishing.current = false; });
+  };
+
+  useEffect(() => {
+    if (!interview?.ends_at || report) return setLeft(null);
+    const tick = () => {
+      const seconds = Math.max(0, Math.round((new Date(interview.ends_at) - Date.now()) / 1000));
+      setLeft(seconds);
+      if (!seconds) timeUp();
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  });
+
   // A skill test started on this page.
   const begin = created => {
     setReport(null);
@@ -68,7 +97,7 @@ export function useInterviewController({ match }) {
   };
 
   return {
-    interview, question, idx, total, isLast, choice, report, busy, err,
+    interview, question, idx, total, isLast, choice, report, busy, err, left,
     start, begin, retry, setChoice, next: () => moveTo(idx + 1), back: () => moveTo(idx - 1), close,
   };
 }

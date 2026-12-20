@@ -70,7 +70,7 @@ export default function ApplicantView({ id, company, onTemplates, go }) {
                 <>
                   <div className="big-row"><span className="big-num">{a.test.percent}%</span><span className="mute">{a.test.correct} of {a.test.total} right</span></div>
                   <Meter percent={a.test.percent} label={`Skill test ${a.test.percent} out of 100`} />
-                  <p className={a.test.leaves ? 'left-page' : 'mute small'}>{a.test.leaves ? `Left the page ${a.test.leaves === 1 ? 'once' : `${a.test.leaves} times`} during the test. Ask about it in the interview.` : 'Stayed on the page during the test.'}</p>
+                  <p className={a.test.leaves ? 'left-page' : 'mute small'}>{a.test.leaves ? `Left the page ${a.test.leaves === 1 ? 'once' : `${a.test.leaves} times`} during the test. Ask about it in the interview.` : 'The browser saw no page leaves during the test.'}</p>
                 </>
               ) : <p className="mute">Not finished yet. You see the result here.</p>}
             </section>

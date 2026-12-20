@@ -11,6 +11,7 @@ import { limitPerUser } from '../../core/requests.js'
 import { parseJob } from '../matching/extract.js'
 import { listSkills, toJobSkills } from '../matching/service.js'
 import { notify } from '../notifications/service.js'
+import { BLOCKED_IN_MESSAGES, scamProblem } from '../safety/signs.js'
 import { skillKey, skillOptions } from '../skills/standard.js'
 import { hiringCharts } from './charts.js'
 import {
@@ -41,6 +42,32 @@ import {
 } from './service.js'
 
 const MAX_OPEN_POSTS = 50
+// A company that has not proved who it is can still hire, but only for a few jobs at once.
+const MAX_UNVERIFIED_POSTS = 3
+
+/** Stops a text that shows a clear sign of a job scam. */
+function checkScam(text, blocked) {
+  const problem = scamProblem(text, blocked)
+  if (problem) throw new HttpError(422, problem)
+}
+
+const postText = ({ title, description, questions }) => [title, description, ...questions.map(({ text }) => text)].join('\n')
+
+/** After people applied, the job they applied to must stay the same job: a new title, place or lower pay is a new job. */
+function checkFairChange(old, body) {
+  const lower = (now, before) => before !== null && (now === null || now < before)
+  const changed =
+    body.title.trim().toLowerCase() !== old.title.trim().toLowerCase() ||
+    body.type !== old.type ||
+    body.workplace !== old.workplace ||
+    (body.workplace !== 'remote' && (body.city ?? '').toLowerCase() !== (old.city ?? '').toLowerCase()) ||
+    body.pay_period !== old.payPeriod ||
+    lower(body.pay_min, old.payMin) ||
+    lower(body.pay_max, old.payMax)
+  if (changed) {
+    throw new HttpError(409, 'People have already applied to this job, so its title, type, place and pay cannot change, and the pay cannot go down. Close it and post a new job instead.')
+  }
+}
 
 const ownCompanyToJson = (company, name) =>
   company && {
@@ -165,9 +192,10 @@ export function recruiterRouter() {
     const { contact_name, contact_title, contact_email, contact_phone, ...details } = validate(CompanyBody, req.body)
     const userId = req.user.id
     const data = { ...details, contactTitle: contact_title, contactEmail: contact_email, contactPhone: contact_phone }
-    const old = await db.company.findUnique({ where: { userId }, select: { name: true, website: true } })
-    // "Verified" belongs to this name and website. After changing either, the company must be checked again.
-    if (old && (old.name !== data.name || old.website !== data.website)) data.verified = false
+    checkScam(data.about)
+    const old = await db.company.findUnique({ where: { userId }, select: { name: true, website: true, contactEmail: true } })
+    // "Verified" belongs to this name, website and work email. After changing one, the company must be checked again.
+    if (old && (old.name !== data.name || old.website !== data.website || old.contactEmail !== data.contactEmail)) data.verified = false
     const [company] = await db.$transaction([
       db.company.upsert({ where: { userId }, create: { userId, ...data }, update: data }),
       db.user.update({ where: { id: userId }, data: { name: contact_name } }),
@@ -179,6 +207,7 @@ export function recruiterRouter() {
   router.put('/company/templates', requireRecruiter, async (req, res) => {
     const { id, templates } = await findCompany(req.user.id)
     const { kind, text } = validate(TemplateBody, req.body)
+    if (text) checkScam(text, BLOCKED_IN_MESSAGES)
     const { [kind]: _old, ...others } = templates ?? {}
     const changed = text ? { ...others, [kind]: text } : others
     await db.company.update({ where: { id }, data: { templates: changed } })
@@ -244,11 +273,24 @@ export function recruiterRouter() {
     const company = await findCompany(userId)
     const body = validate(PostBody, req.body)
     checkLastDate(body)
+    checkScam(postText(body))
     const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { emailVerified: true } })
     if (!user.emailVerified) throw new HttpError(403, 'Confirm your email before you post a job.')
-    if ((await db.jobPost.count({ where: { companyId: company.id, ...openWhere() } })) >= MAX_OPEN_POSTS) {
-      throw new HttpError(409, `You can have at most ${MAX_OPEN_POSTS} open jobs. Close one first.`)
+    const limit = company.verified ? MAX_OPEN_POSTS : MAX_UNVERIFIED_POSTS
+    if ((await db.jobPost.count({ where: { companyId: company.id, OR: [openWhere(), { status: 'review' }] } })) >= limit) {
+      throw new HttpError(
+        409,
+        company.verified
+          ? `You can have at most ${limit} open jobs. Close one first.`
+          : `A company that is not verified can have at most ${limit} open jobs. Verify your company on the Company page, or close a job first.`,
+      )
     }
+    // The same job twice is spam, and splits its applicants.
+    const same = await db.jobPost.findFirst({
+      where: { companyId: company.id, status: { not: 'closed' }, title: body.title, type: body.type, city: body.workplace === 'remote' ? null : body.city },
+      select: { id: true },
+    })
+    if (same) throw new HttpError(409, 'You already have this job open, with the same title and place. Edit that one instead.')
     const post = await db.jobPost.create({
       data: { companyId: company.id, ...postData(body), skills: { create: await toJobSkills(body.skills) } },
       include: withCompany,
@@ -279,6 +321,8 @@ export function recruiterRouter() {
     const body = validate(PostBody, req.body)
     // An old job can still be corrected without moving its last date.
     if (body.last_date !== ownPostToJson(old).last_date) checkLastDate(body)
+    checkScam(postText(body))
+    if (await db.application.count({ where: { postId: old.id } })) checkFairChange(old, body)
     const skills = await toJobSkills(body.skills)
     const post = await db.jobPost.update({
       where: { id: old.id },
@@ -292,6 +336,9 @@ export function recruiterRouter() {
   router.patch('/postings/:postId/status', requireRecruiter, limitPosts, async (req, res) => {
     const old = await findOwnPost(req.user.id, req.params.postId)
     const { status } = validate(StatusBody, req.body)
+    if (old.status === 'review') {
+      throw new HttpError(409, 'Job seekers reported this job, so it is hidden until the SkillSetu team checks it. Write to us if you think it is a mistake.')
+    }
     if (status === 'open' && !acceptsApplications({ ...old, status })) {
       throw new HttpError(409, 'The last date to apply has passed. Edit the job and choose a later date first.')
     }
@@ -315,6 +362,7 @@ export function recruiterRouter() {
   router.patch('/applicants/:applicantId/stage', requireRecruiter, async (req, res) => {
     const old = await findOwnApplicant(req.user.id, req.params.applicantId)
     const { stage, interview_at, interview_info, reason, message } = validate(StageBody, req.body)
+    checkScam(`${interview_info ?? ''}\n${message ?? ''}`, BLOCKED_IN_MESSAGES)
     const application = await db.application.update({
       where: { id: old.id },
       data: {

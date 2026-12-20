@@ -44,7 +44,7 @@ const PASS = 80;
 function mockSkillTest(skill) {
   const qs = Array.from({ length: 10 }, (_, i) => { const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${skill}`); options.splice(correct, 0, `The right answer about ${skill}`);
     return { id: ++db.id, skill, text: `${skill} question ${i + 1}: which statement is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${skill} correctly.` }; });
-  const iv = { id: ++db.iv, title: `${skill} skill test`, skill, pass_mark: PASS, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv);
+  const iv = { id: ++db.iv, title: `${skill} skill test`, skill, pass_mark: PASS, date: new Date().toISOString().slice(0, 10), status: 'in_progress', ends_at: new Date(Date.now() + 15 * 60_000).toISOString(), questions: qs }; db.interviews.unshift(iv); return mockPublic(iv);
 }
 const mockPublicSettings = () => db.public || { enabled: false, slug: 'demo-student', show: ['about', 'goal', 'education', 'links', 'badges', 'roadmaps', 'tests'] };
 function mockPublicPage(all = false) {
@@ -79,7 +79,7 @@ export const mockApi = {
   ...createMockHiring({ db, score, wait }),
   me: async () => ({ user: null }), resetPassword: async () => wait(300),
   signup: async (email, password, accountType = 'seeker') => { await wait(300); const u = { id: 1, email, accountType, preferences: { role: '', hours: 6 } }; db.users[email] = u; return { user: u }; },
-  login: async (email) => { await wait(300); return { user: db.users[email] ||= { id: 1, email, accountType: /^hr/.test(email) ? 'recruiter' : /^new/.test(email) ? null : 'seeker', preferences: { role: '', hours: 6 } } }; },
+  login: async (email) => { await wait(300); return { user: db.users[email] ||= { id: 1, email, accountType: /^hr/.test(email) ? 'recruiter' : /^new/.test(email) ? null : 'seeker', admin: /^admin/.test(email), preferences: { role: '', hours: 6 } } }; },
   chooseType: async accountType => { await wait(200); const u = Object.values(db.users)[0]; u.accountType = accountType; return { user: { ...u } }; },
   providers: async () => ({ google: false }), socialLogin: async () => ({ url: '/' }),
   exportData: async () => {
@@ -146,6 +146,15 @@ export const mockApi = {
   recheckMatch: async id => { const old = db.matches.find(m => m.match_id === id); const skills = old.job_skills || old.details.map(d => ({ name: d.skill, importance: d.importance }));
     const m = await mockApi.match({ resume_id: old.resume_id, job_id: old.job_id, title: old.title, job_skills: skills }); return m; },
   startSkillTest: async skill => { await wait(700); return mockSkillTest(skill.trim()); },
+  // Voice interview: the sample scores longer answers higher, like a real interviewer would.
+  startVoice: async ({ role, match_id }) => { await wait(700); const title = role || db.matches.find(m => m.match_id === match_id)?.title || 'Your last match'; const skills = ['Teamwork', 'React', 'JavaScript', 'SQL', 'A project you built'];
+    const v = { id: ++db.id, title, status: 'in_progress', score: null, date: new Date().toISOString().slice(0, 10), answers: [], questions: skills.map(skill => ({ skill, text: skill === 'Teamwork' ? 'Tell me about a time you worked in a team. What was your part?' : skill === 'A project you built' ? 'Describe a project you are proud of, and one problem you solved in it.' : `How would you explain ${skill} to a new teammate, with an example?` })) };
+    (db.voice ||= []).unshift(v); return structuredClone(v); },
+  answerVoice: async (id, index, answer) => { await wait(900); const v = db.voice.find(x => x.id === id); if (index !== v.answers.length) throw new Error('Answer the questions in order.'); const score = Math.min(10, 3 + Math.floor(answer.trim().split(/\s+/).length / 8));
+    v.answers.push({ answer, score, feedback: score >= 7 ? 'Clear and specific. Add one number or result to make it stronger.' : 'A good start. Give a concrete example and say what you did yourself.', better: `In my final-year project I used ${v.questions[index].skill}. I first planned the parts, then built and tested each one, and we finished a week early.` });
+    if (v.answers.length === v.questions.length) Object.assign(v, { status: 'completed', score: Math.round(v.answers.reduce((s, a) => s + a.score, 0) / v.answers.length * 10) }); return structuredClone(v); },
+  listVoice: async () => (db.voice || []).map(({ id, title, score, status, date }) => ({ id, title, score, status, date })),
+  getVoice: async id => structuredClone(db.voice.find(x => x.id === id)),
   listBadges: async () => { const m = db.matches[0]; const r = db.resumes.find(x => x.confirmed) || db.resumes[0];
     const names = [...(m ? m.details.filter(d => d.value < 1).map(d => d.skill) : []), ...(m ? m.details.map(d => d.skill) : []), ...(r ? r.parsed.skills.map(x => x.name) : [])];
     const fromJob = new Set((m?.details || []).map(d => d.skill.toLowerCase())); const seen = new Set(db.badges.map(b => b.skill.toLowerCase()));
@@ -185,11 +194,11 @@ export const mockApi = {
   startInterview: async ({ match_id }) => { await wait(700); const m = db.matches.find(x => x.match_id === match_id); const t = [...m.gaps.map(g => g.skill).slice(0, 4), ...m.strong.slice(0, 1)];
     const qs = Array.from({ length: 10 }, (_, i) => { const s = t[i % t.length]; const correct = (i * 3 + 1) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
       return { id: ++db.id, skill: s, text: `Which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
-    const iv = { id: ++db.iv, title: m.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
+    const iv = { id: ++db.iv, title: m.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', ends_at: new Date(Date.now() + 15 * 60_000).toISOString(), questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
   retryInterview: async id => { await wait(700); const was = db.interviews.find(i => i.id === id); if (was.skill) return mockSkillTest(was.skill); const old = mockReport(was); if (!old.weak.length) throw new Error('You got every skill right. There is nothing to practise again.');
     const qs = Array.from({ length: 10 }, (_, i) => { const s = old.weak[i % old.weak.length]; const correct = (i * 3 + 2) % 4; const options = ['A common mistake', 'Something unrelated', 'An outdated idea'].map(o => `${o} about ${s}`); options.splice(correct, 0, `The right answer about ${s}`);
       return { id: ++db.id, skill: s, text: `Practice: which statement about ${s} is correct?`, options, chosen: null, correct, explanation: `Only one option describes ${s} correctly.` }; });
-    const iv = { id: ++db.iv, title: old.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
+    const iv = { id: ++db.iv, title: old.title, date: new Date().toISOString().slice(0, 10), status: 'in_progress', ends_at: new Date(Date.now() + 15 * 60_000).toISOString(), questions: qs }; db.interviews.unshift(iv); return mockPublic(iv); },
   getInterview: async id => mockPublic(db.interviews.find(i => i.id === id)),
   answer: async (id, qid, choice) => { await wait(200); db.interviews.find(i => i.id === id).questions.find(q => q.id === qid).chosen = choice; return { id: qid, chosen: choice }; },
   report: async id => { await wait(400); const iv = db.interviews.find(i => i.id === id); const first = iv.status !== 'completed'; iv.status = 'completed'; const r = mockReport(iv);
@@ -210,5 +219,8 @@ export const mockApi = {
     return { history: db.matches.map(x => ({ id: x.match_id, title: x.title, score: x.score, date: x.date })), skills: m ? { strong: m.strong.length, weak: m.gaps.filter(g => g.status === 'weak').length, missing: m.gaps.filter(g => g.status === 'missing').length, title: m.title } : null,
       progress: { percent: items.length ? Math.round(items.filter(i => i.done).length / items.length * 100) : 0, next: (items.find(i => !i.done) || {}).task || null,
         week: items.length ? 1 : null, weeks: Math.max(0, ...items.map(i => i.week)), due: items.filter(i => !i.done && i.week <= 1).length, dueHours: items.filter(i => !i.done && i.week <= 1).reduce((a, i) => a + i.hours, 0) },
-      interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent, date: i.date })), resumes: db.resumes.length }; },
+      interviews: db.interviews.filter(i => i.status === 'completed').map(i => ({ id: i.id, title: i.title, percent: mockReport(i).percent, date: i.date })), resumes: db.resumes.length,
+      // Sample data: a 3-day streak, and a readiness score from four parts.
+      streak: { current: 3, best: 6, days: Array.from({ length: 28 }, (_, i) => ({ date: new Date(Date.now() - (27 - i) * 864e5).toLocaleDateString('en-CA'), practised: i >= 25 || [3, 4, 9, 10, 11, 12, 13, 14, 18].includes(i) })) },
+      readiness: { score: 61, parts: [{ key: 'resume', label: 'Resume', got: 21, max: 25, tip: 'Add proof, like a project or a number, to the skills that are only listed.' }, { key: 'skills', label: 'Skills proven', got: 13, max: 25, tip: 'Prove the missing must-have skills of your last match, or pass their skill tests.' }, { key: 'practice', label: 'Practice', got: 18, max: 25, tip: 'Score higher in a mock interview, skill test or voice interview.' }, { key: 'roadmap', label: 'Roadmap', got: 9, max: 25, tip: 'Tick off the next tasks on your roadmap.' }] } }; },
 };

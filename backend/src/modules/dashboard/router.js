@@ -9,6 +9,7 @@ import { day } from '../../core/dates.js'
 import { db } from '../../core/db.js'
 import { matchToJson } from '../matching/service.js'
 import { testTitle } from '../interviews/scoring.js'
+import { bestRecentPercent, practiceMoments, readinessFrom, streakFrom } from './progress.js'
 
 const HISTORY_LENGTH = 20
 
@@ -45,7 +46,7 @@ function countProgress(roadmap, now = Date.now()) {
 
 router.get('/dashboard', requireSeeker, async (req, res) => {
   const userId = req.user.id
-  const [resumes, rows, roadmap, interviews] = await Promise.all([
+  const [resumes, rows, roadmap, interviews, resume, moments, best] = await Promise.all([
     db.resume.count({ where: { userId } }),
     db.matchResult.findMany({
       where: { job: { userId } },
@@ -64,13 +65,17 @@ router.get('/dashboard', requireSeeker, async (req, res) => {
       orderBy: { id: 'desc' },
       take: HISTORY_LENGTH,
     }),
+    db.resume.findFirst({ where: { userId, confirmed: true }, include: { skills: true }, orderBy: { id: 'desc' } }),
+    practiceMoments(userId),
+    bestRecentPercent(userId),
   ])
   const matches = rows.map(matchToJson)
+  const progress = countProgress(roadmap)
   res.json({
     resumes,
     history: matches.map(({ match_id, title, score, date }) => ({ id: match_id, title, score, date })),
     skills: matches.length ? countSkills(matches[0]) : null,
-    progress: countProgress(roadmap),
+    progress,
     interviews: interviews.map(({ id, job, skill, overallScore, createdAt }) => ({
       id,
       title: testTitle({ job, skill }),
@@ -78,5 +83,12 @@ router.get('/dashboard', requireSeeker, async (req, res) => {
       percent: overallScore,
       date: day(createdAt),
     })),
+    streak: streakFrom(moments),
+    readiness: readinessFrom({
+      resume,
+      details: rows[0]?.skillDetails ?? null,
+      best,
+      roadmapPercent: roadmap?.items.length ? progress.percent : null,
+    }),
   })
 })

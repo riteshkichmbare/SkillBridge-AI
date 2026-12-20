@@ -5,6 +5,8 @@ import { lazyPage } from '../components/lazyPage';
 
 // Each page's code is downloaded when it is first opened.
 const FeedbackView = lazyPage(() => import('../pages/FeedbackView'));
+const AdminView = lazyPage(() => import('../pages/AdminView'));
+const PlansView = lazyPage(() => import('../pages/PlansView'));
 const LegalView = lazyPage(() => import('../pages/LegalView'));
 const MyDataView = lazyPage(() => import('../pages/MyDataView'));
 const SettingsView = lazyPage(() => import('../pages/SettingsView'));
@@ -41,6 +43,8 @@ export default function RecruiterPortal({ user, setUser, page, openId, go, onLog
       {page === 'settings' ? <SettingsView user={user} setUser={setUser} go={go} onOut={onOut} />
         : page === 'mydata' ? <MyDataView go={go} />
         : page === 'feedback' ? <FeedbackView go={go} />
+        : page === 'admin' ? <AdminView />
+        : page === 'plans' && data?.company ? <PlansView user={user} setUser={setUser} go={go} />
           : page === 'terms' || page === 'privacy' ? <LegalView doc={page} onSwitch={go} />
             : hiring()}
     </Layout>

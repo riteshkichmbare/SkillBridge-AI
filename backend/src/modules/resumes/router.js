@@ -1,6 +1,6 @@
 /** Resume upload and parsing (R1-R5). Owner: Ritesh. */
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
@@ -12,7 +12,7 @@ import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
 import { skillRows } from '../skills/service.js'
 import { CATEGORIES, MAX_LINE_LENGTH, MAX_LINES, MAX_SKILLS, parseResume } from './extract.js'
-import { fileType, readResume, removePersonalDetails } from './text.js'
+import { fileType, namesSkill, readResume, removePersonalDetails } from './text.js'
 
 const MAX_MB = 5
 
@@ -71,6 +71,23 @@ const toJson = ({ id, fileName, confirmed, createdAt, parsedContent }) => ({
   created_at: createdAt,
   parsed: parsedContent,
 })
+
+/**
+ * The skills that the uploaded file does not name. They stay on the resume, but only as "listed", without proof,
+ * so typing a skill into the form cannot raise a match. A resume from the resume builder has no file to compare.
+ */
+async function notInFile({ filePath }, skills) {
+  if (filePath.endsWith('.draft') || !skills.length) return []
+  let text
+  try {
+    const buffer = await readFile(join(config.uploadDir, filePath))
+    text = await readResume(buffer, fileType(buffer))
+  } catch {
+    // It was read when it was uploaded, so this only happens if the file is gone. Do not block the save for that.
+    return []
+  }
+  return skills.filter(({ name }) => !namesSkill(text, name)).map(({ name }) => name)
+}
 
 /** The resume in the address, if it belongs to this user. */
 async function findOwnResume(req) {
@@ -133,16 +150,19 @@ export function resumesRouter() {
 
   // Saves the user's corrections. Other modules only use the skills of confirmed resumes (R4).
   router.put('/resumes/:resumeId', requireSeeker, async (req, res) => {
-    const { id } = await findOwnResume(req)
+    const resume = await findOwnResume(req)
+    const { id } = resume
     const { parsed, confirmed } = validate(SaveBody, req.body)
-    const skills = confirmed ? await skillRows(parsed.skills) : []
+    const missing = confirmed ? await notInFile(resume, parsed.skills) : []
+    const unproven = (skill) => (missing.includes(skill.name) ? { ...skill, evidence: null } : skill)
+    const skills = confirmed ? await skillRows(parsed.skills.map(unproven)) : []
     const data = skills.map((skill) => ({ resumeId: id, ...skill }))
-    const [, , resume] = await db.$transaction([
+    const [, , saved] = await db.$transaction([
       db.resumeSkill.deleteMany({ where: { resumeId: id } }),
       db.resumeSkill.createMany({ data }),
       db.resume.update({ where: { id }, data: { parsedContent: parsed, confirmed } }),
     ])
-    res.json(toJson(resume))
+    res.json({ ...toJson(saved), not_in_file: missing })
   })
 
   router.delete('/resumes/:resumeId', requireSeeker, async (req, res) => {

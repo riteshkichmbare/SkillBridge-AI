@@ -52,6 +52,9 @@ export const openingModel = {
     return api.applyTo(id, { resume_id: Number(resumeId), name, phone, message, agree, answers });
   },
 
+  /** Tells SkillSetu that a job looks fake. Reports from several people hide it until it is checked. */
+  report: (id, reason, note) => api.reportOpening(id, { reason, note }),
+
   applications: () => api.listApplications(),
   withdraw: id => api.withdraw(id),
   /** `reply` is accept, or change with the times that suit them. */

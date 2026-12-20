@@ -152,14 +152,19 @@ test('saves corrections and uses the standard skills once confirmed', async () =
   expect(draft.body).toMatchObject({ confirmed: false, parsed: { education: ['BSc'], skills: [python] } })
   expect(await used()).toEqual([])
 
-  const skills = [{ ...react, name: 'reactjs', evidence: null }, react, { ...python, name: 'Node.js', category: 'tools' }]
+  // Kubernetes is typed in with proof, but the file never names it: it stays on the resume, only as listed.
+  const kubernetes = { name: 'Kubernetes', category: 'tools', evidence: 'Ran 40 clusters at a bank' }
+  const skills = [{ ...react, name: 'reactjs', evidence: null }, react, { ...python, name: 'Node.js', category: 'tools' }, kubernetes]
   const saved = await save(skills, true)
-  expect(saved.body).toMatchObject({ confirmed: true, parsed: { skills } })
+  const { not_in_file, ...resume } = saved.body
+  expect(resume).toMatchObject({ confirmed: true, parsed: { skills } })
+  expect(not_in_file).toEqual(['Node.js', 'Kubernetes'])
   expect(await used()).toEqual([
+    ['Kubernetes', 'tools', null],
     ['Node.js', 'tools', null],
     ['React', 'frameworks', evidence],
   ])
-  expect((await browser.get('/api/resumes')).body).toEqual([saved.body])
+  expect((await browser.get('/api/resumes')).body).toEqual([resume])
   expect((await browser.get('/api/dashboard')).body.resumes).toBe(1)
 
   expect((await save([sql], false)).body.confirmed).toBe(false)

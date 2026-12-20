@@ -2,6 +2,7 @@
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { HttpError } from '../../core/errors.js'
+import { spellingsOf, splitSkills } from '../skills/standard.js'
 
 const MIN_LENGTH = 50
 // Groq's free plan allows about 8,000 tokens a minute, and this is roughly half of that.
@@ -91,4 +92,17 @@ export function removePersonalDetails(text) {
     result = result.replace(name, '[name]')
   }
   return result
+}
+
+const squash = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}+#]/gu, '')
+
+/** Does the resume text name this skill, in any spelling? "Node.js" is found in "NodeJS" and "node js", "ReactJS" in "React". */
+export const namesSkill = (text, skill) => splitSkills(skill).every((single) => spellingsOf(single).some((spelling) => names(text, spelling)))
+
+function names(text, skill) {
+  const name = squash(skill)
+  if (!name) return true
+  // "C" or "R" is inside almost every word, so a short name must stand alone.
+  if (name.length <= 2) return new RegExp(`(^|[^\\p{L}\\p{N}])${name.replace(/[+#]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(text)
+  return squash(text).includes(name)
 }

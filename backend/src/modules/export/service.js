@@ -37,6 +37,7 @@ const account = (user) => {
         ['Email', user.email],
         ['Photo', picture(user.image)],
         ['Email confirmed', yesNo(user.emailVerified)],
+        ['Premium until', date(user.premiumUntil)],
         ['Type of account', user.accountType === 'recruiter' ? 'Recruiter' : 'Job seeker'],
         ['Logs in with', [...new Set(user.accounts.map(({ providerId }) => (providerId === 'credential' ? 'Email and password' : 'Google')))]],
         ['Two-step verification', user.twoFactorEnabled ? 'On' : 'Off'],
@@ -210,6 +211,20 @@ const posts = (rows) =>
     ],
   }))
 
+/** Each spoken mock interview, with every question, answer and score. */
+const voice = (interviews) =>
+  interviews.map((interview) => ({
+    title: `Voice interview: ${interview.title}`,
+    rows: [
+      ['Started', date(interview.createdAt)],
+      ['Score', interview.score === null ? 'Not finished' : `${interview.score}%`],
+      ...interview.questions.map((question, i) => {
+        const answer = interview.answers?.[i]
+        return [question.text, answer ? `${answer.answer} (${answer.score}/10. ${answer.feedback})` : 'Not answered']
+      }),
+    ],
+  }))
+
 /** One table without a heading of its own, for short entries. */
 const list = (columns, rows) => (rows.length ? [{ table: { columns, rows } }] : [])
 
@@ -229,14 +244,18 @@ export async function collect(userId) {
       jobs: { ...newest, include: { matches: { orderBy: { id: 'asc' }, include: { resume: { select: { fileName: true } } } } } },
       applications: { ...newest, omit: { note: true }, include: { post: namesOfPost, messages: { orderBy: { id: 'asc' } } } },
       invitations: { ...newest, include: { post: namesOfPost } },
+      jobReports: { ...newest, include: { post: namesOfPost } },
       jobTests: { ...newest, include: { post: namesOfPost } },
       roadmaps: { ...newest, include: { job: { select: { title: true } }, items: { orderBy: [{ week: 'asc' }, { id: 'asc' }] } } },
       interviews: { ...newest, include: { job: { select: { title: true } }, answers: { orderBy: { position: 'asc' } } } },
+      voiceInterviews: newest,
       badges: newest,
       company: {
         include: { posts: { ...newest, include: { skills: { include: { skill: { select: { name: true } } } }, _count: { select: { applications: true } } } } },
       },
       feedback: newest,
+      payments: { ...newest, where: { status: 'paid' }, include: { post: { select: { title: true } } } },
+      aiUses: { ...newest, take: 500 },
       notifications: newest,
       activity: newest,
     },
@@ -251,10 +270,14 @@ export async function collect(userId) {
     ['Job descriptions and matches', jobs(user.jobs)],
     ['Job applications', applications(user.applications)],
     ['Skill tests of jobs', jobTests(user.jobTests)],
+    ['Jobs you reported', list(['Sent', 'Job', 'Reason', 'Note'], user.jobReports.map((r) => [date(r.createdAt), jobName(r.post), r.reason, r.note ?? '']))],
     ['Invitations from companies', list(['Sent', 'Job', 'Message', 'You said no'], user.invitations.map((i) => [date(i.createdAt), jobName(i.post), i.message ?? '', yesNo(i.declined)]))],
     ['Learning roadmaps', roadmaps(user.roadmaps)],
     ['Practice tests', tests(user.interviews)],
+    ['Voice interviews', voice(user.voiceInterviews)],
     ['Skill badges', list(['Skill', 'Best score', 'Earned'], user.badges.map((b) => [b.skill, `${b.percent}%`, date(b.earnedAt)]))],
+    ['Payments', list(['Paid', 'Plan', 'Job', 'Amount (₹)', 'Razorpay payment'], user.payments.map((p) => [date(p.paidAt), p.plan, p.post?.title ?? '', p.amount / 100, p.paymentId ?? '']))],
+    ['AI features you used (newest 500)', list(['When', 'Feature'], user.aiUses.map((u) => [date(u.createdAt), u.kind]))],
     ['Feedback you sent', list(['Sent', 'Stars', 'Topic', 'Message'], user.feedback.map((f) => [date(f.createdAt), f.rating, f.topic, f.message ?? '']))],
     ['Notifications', list(['Sent', 'Title', 'Text'], user.notifications.map((n) => [date(n.createdAt), n.title, n.body]))],
     ['Logins that are still open', list(['Logged in', 'Ends', 'IP address', 'Browser'], user.sessions.map((s) => [date(s.createdAt), date(s.expiresAt), s.ipAddress ?? '', s.userAgent ?? '']))],

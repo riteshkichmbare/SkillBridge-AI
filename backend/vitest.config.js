@@ -25,6 +25,9 @@ export default defineConfig({
       SMTP_USER: '',
       SMTP_PASS: '',
       EMAIL_FROM: '',
+      RAZORPAY_KEY_ID: 'rzp_test_tests',
+      RAZORPAY_KEY_SECRET: 'tests-only-razorpay-secret',
+      ADMIN_EMAILS: 'admin@skillsetu.example',
     },
   },
 })

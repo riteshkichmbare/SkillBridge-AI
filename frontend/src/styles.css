@@ -2154,3 +2154,17 @@ input[aria-invalid], textarea[aria-invalid], select[aria-invalid] { border-color
 .field-err { display: flex; align-items: flex-start; gap: .35rem; margin: .35rem 0 0; color: var(--bad); font-size: .88rem; font-weight: 600; line-height: 1.4 }
 .field-err .icon { flex: none; margin-top: .15rem }
 .form-alert { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; padding: .8rem 1rem; border-radius: 12px; background: var(--badbg); color: var(--bad); font-weight: 650 }
+
+/* Verifying a company, and reporting a job */
+.verify-card { border-left: 4px solid var(--pri) }
+.verify-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem }
+.verify-row label { flex-basis: 100% }
+.verify-row input { width: 9rem; letter-spacing: .2em; font-variant-numeric: tabular-nums }
+.report-form { display: grid; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line) }
+.safety .report-form p { display: block }
+.iv-clock { font-variant-numeric: tabular-nums }
+.iv-clock.bad { background: var(--badbg); color: var(--bad) }
+
+/* A paid "Featured" job, and Premium */
+.featured-tag { background: var(--pri-soft); color: var(--pri) }
+.featured-tag .icon { margin-right: .2rem; vertical-align: -2px }

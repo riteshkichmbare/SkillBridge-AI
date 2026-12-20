@@ -9,6 +9,7 @@ import { limitPerUser, toId } from '../../core/requests.js'
 import { findOwnMatch, matchToJson } from '../matching/service.js'
 import { awardBadge, badgeToJson, PASS_MARK } from '../badges/service.js'
 import { notify } from '../notifications/service.js'
+import { useAi } from '../payments/usage.js'
 import { findStandard } from '../skills/standard.js'
 import { OPTION_COUNT, QUESTION_COUNT, pickSkills, writeQuestions } from './questions.js'
 import { createReport, scoreTest, testTitle } from './scoring.js'
@@ -33,12 +34,22 @@ const AnswerBody = z.object(
 
 const details = { job: true, answers: { orderBy: { position: 'asc' } } }
 
+// A skill test has a clock, like a job test, so there is no time to look every answer up. A little extra for a slow network.
+export const SKILL_TEST_MINUTES = 15
+const GRACE_MS = 30_000
+// Tries on one skill in a week. Each try has new questions, and the correct answers are shown afterwards.
+export const SKILL_TRIES = 3
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+const endsAt = ({ skill, createdAt }) => (skill ? new Date(createdAt.getTime() + SKILL_TEST_MINUTES * 60_000) : null)
+const timeIsUp = (interview) => interview.skill && Date.now() > endsAt(interview).getTime() + GRACE_MS
+
 // Without the correct options and explanations: those are only shown once the test is finished.
-const toJson = ({ id, job, skill, status, answers }) => ({
+const toJson = ({ id, job, skill, status, answers, createdAt }) => ({
   id,
   title: testTitle({ job, skill }),
   skill,
-  ...(skill && { pass_mark: PASS_MARK }),
+  ...(skill && { pass_mark: PASS_MARK, ends_at: endsAt({ skill, createdAt }).toISOString() }),
   status,
   questions: answers.map(({ id, skill, question, options, chosenOption }) => ({
     id,
@@ -74,6 +85,7 @@ async function findTestableSkill(name) {
 
 /** Writes the questions and saves the test. `link` is its `jobId` or its `skill`. */
 async function createTest(userId, title, skills, link) {
+  await useAi(userId, 'interview')
   const questions = await writeQuestions(title, skills)
   const interview = await db.interview.create({
     data: { userId, ...link, answers: { create: questions.map((question, i) => ({ ...question, position: i + 1 })) } },
@@ -82,9 +94,19 @@ async function createTest(userId, title, skills, link) {
   return toJson(interview)
 }
 
-/** A test of 10 questions on one skill. */
-const createSkillTest = (userId, skill) =>
-  createTest(userId, `${skill} skill test`, Array(QUESTION_COUNT).fill({ skill, status: 'verify' }), { skill })
+/** A test of 10 questions on one skill, if the user has tries left this week. */
+async function createSkillTest(userId, skill) {
+  const tries = await db.interview.findMany({
+    where: { userId, skill, createdAt: { gte: new Date(Date.now() - WEEK_MS) } },
+    select: { createdAt: true },
+    orderBy: { createdAt: 'asc' },
+  })
+  if (tries.length >= SKILL_TRIES) {
+    const again = new Date(tries[0].createdAt.getTime() + WEEK_MS).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })
+    throw new HttpError(429, `You have taken the ${skill} test ${SKILL_TRIES} times this week. Practise with your roadmap, and try again on ${again}.`)
+  }
+  return createTest(userId, `${skill} skill test`, Array(QUESTION_COUNT).fill({ skill, status: 'verify' }), { skill })
+}
 
 export function interviewsRouter() {
   const router = Router()
@@ -146,12 +168,16 @@ export function interviewsRouter() {
   // An answer can be changed until the test is finished. Nothing tells the user yet if it is right.
   router.post('/interviews/:interviewId/answers', requireSeeker, limitAnswers, async (req, res) => {
     const { question_id, choice } = validate(AnswerBody, req.body)
-    const { status, answers } = await findOwnInterview(req)
-    const row = answers.find(({ id }) => id === question_id)
+    const interview = await findOwnInterview(req)
+    const row = interview.answers.find(({ id }) => id === question_id)
     if (!row) throw new HttpError(404, 'Question not found.')
-    if (status === 'completed') throw new HttpError(409, 'This test is already finished.')
-
-    await db.interviewAnswer.update({ where: { id: row.id }, data: { chosenOption: choice } })
+    if (timeIsUp(interview)) throw new HttpError(409, 'The time for this test is up. Open the report to see your score.')
+    // Only while the test is open: an answer sent at the same moment as the report must not count.
+    const { count } = await db.interviewAnswer.updateMany({
+      where: { id: row.id, interview: { status: 'in_progress' } },
+      data: { chosenOption: choice },
+    })
+    if (!count) throw new HttpError(409, 'This test is already finished.')
     res.json({ id: row.id, chosen: choice })
   })
 
@@ -162,11 +188,9 @@ export function interviewsRouter() {
     const title = testTitle(interview)
     const report = createReport(answers)
     let change = { earned: false, improved: false }
-    if (status !== 'completed') {
-      await db.interview.update({
-        where: { id },
-        data: { status: 'completed', overallScore: report.percent },
-      })
+    // Only the request that finishes the test gives the badge, even if two arrive at once.
+    const finished = status !== 'completed' && (await db.interview.updateMany({ where: { id, status: 'in_progress' }, data: { status: 'completed', overallScore: report.percent } })).count
+    if (finished) {
       change = await awardBadge(req.user.id, interview, report.percent)
       // A new badge sends its own notification.
       if (!change.earned && !change.improved) {

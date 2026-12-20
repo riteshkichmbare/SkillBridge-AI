@@ -28,6 +28,7 @@ export default function PostingView({ id, go }) {
         </div>
         <button className="btn ghost" onClick={() => go('postjob', id)}><Icon name="pen" size={18} />Edit job</button>
       </header>
+      {post.status === 'review' && <p className="note warn"><Icon name="flag" size={16} /> Several job seekers reported this job as possibly fake, so it is hidden and nobody can apply until the SkillSetu team checks it. Your applicants stay. If you think it is a mistake, write to us from the Help page.</p>}
       <Err m={c.err} />
       <Progress on={c.busy} />
       <nav className="sub-tabs" aria-label="People for this job">

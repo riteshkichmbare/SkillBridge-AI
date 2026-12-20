@@ -16,6 +16,11 @@ Built with React (`frontend/`), Node.js with Express (`backend/`) and MySQL.
 - **Fake job detector:** paste a job post or message and see its scam warning signs, with the exact words.
 - **Roadmap:** a week-by-week plan for the missing skills, with reading links, videos and a learning game.
 - **Practice tests:** 10-question tests on a job's skills, with every result saved.
+- **Voice interview:** 5 open questions read out loud, answered by speaking or typing, each scored out of 10 with a tip.
+- **LaTeX export:** the resume builder also downloads a `.tex` file for Overleaf.
+- **Streak and readiness:** the dashboard shows the days in a row with practice and a job readiness score out of 100.
+- **Premium:** ₹99 for 30 days gives more AI use each day; recruiters can feature a job for ₹199. Paid with Razorpay.
+- **Admin panel:** reported jobs, company checks, blocking users, payments and feedback, for the emails in `ADMIN_EMAILS`.
 - **Skill badges:** pass a test on one skill with 80% or more to get a Verified badge.
 - **Public profile:** an optional page at `/u/your-name` that shows only what the user chooses.
 - **Support chat:** answers questions about the app, with a mic and read-aloud.
@@ -164,8 +169,19 @@ The first run takes longer because it downloads MySQL.
 - **Contact details:** the email and phone number leave the server only for the stages in
   `CONTACT_STAGES` (`hiring/schemas.js`). Before that they are also taken out of the resume text and the message.
   Keep every new endpoint on `applicantToJson`, which does this.
-- A new company shows "Not verified". There is no admin page yet, so after checking a company, set `verified` to 1 in
-  the `companies` table (for example with `npx prisma studio`). Changing the company's name or website turns it off again.
+- **Verified company** (`hiring/verify.js`): the recruiter gets a 6-digit code at a work email that ends with the
+  company website's address (not Gmail and the like). Until then the company shows "Not verified" and can have 3 open
+  jobs instead of 50. Changing the name, website or work email turns it off again.
+- **Scam check on posting** (`scamProblem` in `safety/signs.js`): a job, the company description, an interview note, a
+  message template or an invitation that asks for money, an OTP, paid online tasks, a chat app or a short link is refused.
+  The same job twice (title, type and city) is refused too.
+- **Fair changes:** once someone applied, a job's title, type, place and pay period cannot change, and the pay cannot
+  go down. The recruiter closes it and posts a new one.
+- **Reports:** a job seeker reports a job from its page (`job_reports`). After 3 reports from different people it
+  becomes `review`: hidden, nobody can apply, and the recruiter cannot open it again. To clear one after checking it, set
+  its `status` back to `open` and delete its rows in `job_reports` (for example with `npx prisma studio`).
+- **Resume claims:** when a resume with a file is confirmed, a skill that the file does not name is saved without proof,
+  so it counts only as listed (half) in every match. The reply lists those skills as `not_in_file`.
 - **Suggested candidates** (`hiring/candidates.js`) are only job seekers who turned on "Let companies find me". The
   recruiter gets a code, the score and the skills of the job, never a name, an id or text from the resume. The code is
   different for every job. Applying is the only way to become known.
@@ -197,8 +213,9 @@ The first run takes longer because it downloads MySQL.
 - Answers can be changed until the end. The score, strengths and weak topics are plain arithmetic in
   `backend/src/modules/interviews/scoring.js`. A question without an answer counts as wrong.
 - The Results page lists every finished test, and each one can be opened again.
-- A skill test has 10 questions on one skill. With 80% or more the skill is Verified, and it counts as proven
-  in new matches.
+- A skill test has 10 questions on one skill and 15 minutes (the server refuses later answers), and each skill can
+  be tested 3 times a week. With 80% or more the skill is Verified, and it counts as proven in new matches. Only a
+  skill from the standard list (`skills/standard.js`) can become a badge.
 
 ## Public profile
 
@@ -216,7 +233,34 @@ The first run takes longer because it downloads MySQL.
 
 - The Feedback page saves to the `feedback` table and emails a copy to the app's own address (`EMAIL_FROM`, or
   `SMTP_USER` when that is empty). Without SMTP the copy is printed in the backend terminal.
-- There is no page to read it yet. The admin portal can list the table.
+- Admins read it in the Admin panel.
+
+## Premium and payments
+
+- Everything stays free, with a daily limit on AI use (`LIMITS` in `backend/src/modules/payments/usage.js`): 3 mock
+  interviews or skill tests, 2 voice interviews, 3 resume rewrites and 3 cover letters a day; Premium gives 10 times
+  more. The day starts at midnight, India time.
+- Plans are in `PLANS` in `payments/router.js`: Premium (₹99, 30 days, job seekers) and a featured job (₹199, 30
+  days, recruiters; featured jobs come first in the job list). Plans do not renew by themselves.
+- Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from the Razorpay dashboard (use **test mode** keys for the demo).
+  Without them the Plans page says payments are off.
+- The server makes the order and fixes the price, so the browser cannot change it. A payment is switched on only
+  after its Razorpay signature is checked, and only once. If someone pays and closes the tab, the payment is found
+  at Razorpay the next time they open the Plans page.
+
+## Admin panel
+
+- Put the admin emails in `.env`: `ADMIN_EMAILS=you@example.com,friend@example.com`, then restart the backend. The
+  account must have a confirmed email. To everyone else the page and its API do not exist (404).
+- Tabs: overview numbers and sign-ups, reported jobs (show again or remove), companies (mark verified or not),
+  users (block or unblock: a blocked user is logged out everywhere and their open jobs close), payments and feedback.
+- An admin cannot block themself or another admin. Every change is written to the backend log.
+
+## Voice interview
+
+- On the Interview page. The browser reads each question aloud and writes down the spoken answer (Chrome and Edge),
+  or the answer can be typed. The AI scores each answer out of 10 with a tip and a better sample answer.
+- Saved in `voice_interviews`; the mic needs no key because it uses the browser's own speech tools.
 
 ## Notifications
 

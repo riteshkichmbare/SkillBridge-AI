@@ -94,13 +94,15 @@ test.each(['/.env', '/api/../../.env', '/api/..%2f..%2f.env', '/api/resumes/..%2
   },
 )
 
-test('wrong passwords lock out the visitor who typed them, and nobody else', async () => {
-  const login = (visitor) => send('POST', '/api/auth/login', guess, { 'X-Forwarded-For': visitor })
+test('wrong passwords lock out the visitor who typed them, and the account they guessed, and nobody else', async () => {
+  const login = (visitor, body = guess) => send('POST', '/api/auth/login', body, { 'X-Forwarded-For': visitor })
   for (let i = 0; i < 10; i++) expect(await login('203.0.113.5')).toBe(401)
   expect(await login('203.0.113.5')).toBe(429)
   // Made-up addresses in front do not help: only the last one, added by our own server, counts.
   expect(await login('198.51.100.1, 203.0.113.5')).toBe(429)
-  expect(await login('203.0.113.6')).toBe(401)
+  // Guessing the same account from many computers does not help either.
+  expect(await login('203.0.113.6')).toBe(429)
+  expect(await login('203.0.113.6', { ...guess, email: 'ravi@example.com' })).toBe(401)
   // Every guess hashes a password, which is slow on purpose.
 }, 20000)
 

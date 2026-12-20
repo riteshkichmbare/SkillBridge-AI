@@ -1,5 +1,6 @@
 import { api } from './api';
 import { lineProblems } from './improverModel';
+import { toLatex } from './latex';
 
 // One column is the safest for automatic job filters (ATS). The one with two says so.
 export const TEMPLATES = [
@@ -110,6 +111,9 @@ export const builderModel = {
       { label: 'Fits on one page', ok: pages <= 1, step: c.experience.length ? 'experience' : 'projects', tip: 'Cut older or weaker points. One page is best for a first job.' },
     ];
   },
+
+  /** The resume as one LaTeX file, for Overleaf. */
+  toLatex,
 
   /** The name of the PDF: "Asha-Verma-Resume". */
   fileName: c => [...c.name.trim().split(/\s+/).filter(Boolean), 'Resume'].join('-'),

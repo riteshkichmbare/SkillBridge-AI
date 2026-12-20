@@ -27,6 +27,8 @@ const ResultsView = lazyPage(() => import('./views/pages/ResultsView'));
 const ResumesView = lazyPage(() => import('./views/pages/ResumesView'));
 const RoadmapView = lazyPage(() => import('./views/pages/RoadmapView'));
 const SettingsView = lazyPage(() => import('./views/pages/SettingsView'));
+const AdminView = lazyPage(() => import('./views/pages/AdminView'));
+const PlansView = lazyPage(() => import('./views/pages/PlansView'));
 const RecruiterPortal = lazyPage(() => import('./views/recruiter/RecruiterPortal'));
 
 export default function App({ splashMs = 1500 }) {
@@ -70,6 +72,8 @@ export default function App({ splashMs = 1500 }) {
       {page === 'settings' && <SettingsView user={user} setUser={setUser} go={go} onOut={clear} />}
       {page === 'mydata' && <MyDataView go={go} />}
       {page === 'feedback' && <FeedbackView go={go} />}
+      {page === 'plans' && <PlansView user={user} setUser={setUser} go={go} />}
+      {page === 'admin' && <AdminView />}
       {(page === 'terms' || page === 'privacy') && <LegalView doc={page} onSwitch={go} />}
     </Layout>
   );

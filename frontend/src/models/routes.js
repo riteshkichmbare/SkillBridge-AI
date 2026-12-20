@@ -23,6 +23,8 @@ export const PATHS = {
   applicants: '/applicants',
   company: '/company',
   feedback: '/feedback',
+  plans: '/plans',
+  admin: '/admin',
   terms: '/terms',
   privacy: '/privacy',
 };
@@ -31,7 +33,7 @@ export const PATHS = {
 export const LEGAL_PAGES = ['terms', 'privacy'];
 
 // The pages of the Recruiter portal. The Dashboard and Settings have the same address in both portals.
-const RECRUITER_PAGES = ['dashboard', 'postings', 'postjob', 'applicants', 'company', 'settings', 'mydata', 'feedback', ...LEGAL_PAGES];
+const RECRUITER_PAGES = ['dashboard', 'postings', 'postjob', 'applicants', 'company', 'settings', 'mydata', 'feedback', 'plans', 'admin', ...LEGAL_PAGES];
 const ONLY_RECRUITER = ['postings', 'postjob', 'applicants', 'company'];
 
 /** The page a logged-in user really gets: an address of the other portal, or the home page, opens the Dashboard. */
@@ -40,6 +42,8 @@ export function pageOf(user, page, id) {
   if (page === 'applicants' && !id) page = 'postings';
   // And a job's skill test from an application.
   if (page === 'jobtest' && !id) page = 'applications';
+  // The Admin panel only for admins. The server checks it again on every request.
+  if (page === 'admin' && !user.admin) return 'dashboard';
   const allowed = user.accountType === 'recruiter' ? RECRUITER_PAGES.includes(page) : page !== 'home' && !ONLY_RECRUITER.includes(page);
   return allowed ? page : 'dashboard';
 }

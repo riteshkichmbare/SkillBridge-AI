@@ -33,5 +33,10 @@ export const config = {
   port: Number(process.env.PORT) || 8000,
   // The servers in front of this one, whose word on the visitor's address is believed. Never use "true".
   trustProxy: process.env.TRUST_PROXY || 'loopback',
+  // Razorpay (test mode keys work). Empty: the payment page says that payments are not set up.
+  razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
+  // Emails that may open the Admin panel, separated by commas. They log in like anyone else.
+  adminEmails: (process.env.ADMIN_EMAILS || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean),
   production: process.env.NODE_ENV === 'production',
 }

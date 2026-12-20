@@ -189,7 +189,9 @@ export const ApplyBody = z.object(
   {
     resume_id: z.int32('Choose a resume.').positive('Choose a resume.'),
     // New accounts are named after their email. That would show the email too early.
-    name: required('Enter your full name.', 100).refine((name) => !name.includes('@'), 'Enter your full name, not your email.'),
+    name: required('Enter your full name.', 100)
+      .refine((name) => !name.includes('@'), 'Enter your full name, not your email.')
+      .refine((name) => /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name) && name.replace(/[^\p{L}]/gu, '').length >= 2, 'Enter your real full name, with letters only.'),
     phone,
     message: optional(1000, 'Use at most 1000 characters for your message.'),
     // In the order of the job's questions.
@@ -216,6 +218,20 @@ export const StageBody = z
     ({ stage, interview_at }) => stage !== 'interview' || new Date(interview_at) > new Date(),
     'Choose a date and time in the future.',
   )
+  .refine(
+    ({ stage, interview_at }) => stage !== 'interview' || new Date(interview_at) < new Date(Date.now() + 180 * DAY),
+    'Choose a date within the next 6 months.',
+  )
+
+/** Why a job seeker reports a job. */
+export const REPORT_REASONS = ['money', 'fake', 'contact', 'wrong', 'other']
+
+export const ReportBody = z
+  .object(
+    { reason: z.enum(REPORT_REASONS, 'Choose what is wrong with the job.'), note: optional(500, 'Use at most 500 characters.') },
+    'Choose what is wrong with the job.',
+  )
+  .refine(({ reason, note }) => reason !== 'other' || note, 'Write what is wrong with the job.')
 
 export const ReplyBody = z
   .object(

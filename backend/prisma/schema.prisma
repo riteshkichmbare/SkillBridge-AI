@@ -11,43 +11,51 @@ datasource db {
 // ---- accounts ----
 
 model User {
-  id               Int      @id @default(autoincrement())
-  email            String   @unique @db.VarChar(320)
+  id               Int       @id @default(autoincrement())
+  email            String    @unique @db.VarChar(320)
   /// Better Auth needs a name. Email sign-up uses the part of the email before the @.
-  name             String   @default("") @db.VarChar(200)
-  emailVerified    Boolean  @default(false) @map("email_verified")
+  name             String    @default("") @db.VarChar(200)
+  emailVerified    Boolean   @default(false) @map("email_verified")
   /// The profile picture from Google.
-  image            String?  @db.Text
-  twoFactorEnabled Boolean? @default(false) @map("two_factor_enabled")
+  image            String?   @db.Text
+  twoFactorEnabled Boolean?  @default(false) @map("two_factor_enabled")
   /// How they use the app: "seeker" or "recruiter". Chosen once. Empty after a first Google
   /// login, until they choose.
-  accountType      String?  @map("account_type") @db.VarChar(20)
-  targetRole       String?  @map("target_role") @db.VarChar(200)
-  weeklyHours      Int?     @map("weekly_hours")
+  accountType      String?   @map("account_type") @db.VarChar(20)
+  targetRole       String?   @map("target_role") @db.VarChar(200)
+  weeklyHours      Int?      @map("weekly_hours")
   /// Also send notifications by email. Off until the user turns it on in Settings.
-  notifyByEmail    Boolean  @default(false) @map("notify_by_email")
+  notifyByEmail    Boolean   @default(false) @map("notify_by_email")
   /// A weekly email about new jobs on SkillSetu that match the job seeker's skills. On until they turn it off.
-  jobAlerts        Boolean  @default(true) @map("job_alerts")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+  jobAlerts        Boolean   @default(true) @map("job_alerts")
+  /// Set by an admin. A blocked user cannot log in or use the API.
+  blockedAt        DateTime? @map("blocked_at")
+  /// A job seeker with Premium until this time has higher daily AI limits.
+  premiumUntil     DateTime? @map("premium_until")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
 
-  sessions      Session[]
-  accounts      Account[]
-  twoFactors    TwoFactor[]
-  resumes       Resume[]
-  jobs          Job[]
-  roadmaps      Roadmap[]
-  interviews    Interview[]
-  profile       Profile?
-  notifications Notification[]
-  badges        SkillBadge[]
-  resumeDrafts  ResumeDraft[]
-  company       Company?
-  applications  Application[]
-  invitations   Invitation[]
-  jobTests      JobTest[]
-  feedback      Feedback[]
-  activity      Activity[]
+  sessions        Session[]
+  accounts        Account[]
+  twoFactors      TwoFactor[]
+  resumes         Resume[]
+  jobs            Job[]
+  roadmaps        Roadmap[]
+  interviews      Interview[]
+  profile         Profile?
+  notifications   Notification[]
+  badges          SkillBadge[]
+  resumeDrafts    ResumeDraft[]
+  company         Company?
+  applications    Application[]
+  invitations     Invitation[]
+  jobTests        JobTest[]
+  jobReports      JobReport[]
+  feedback        Feedback[]
+  activity        Activity[]
+  payments        Payment[]
+  aiUses          AiUse[]
+  voiceInterviews VoiceInterview[]
 
   @@map("users")
 }
@@ -426,38 +434,42 @@ model Company {
 
 /// A job or internship that a recruiter posted. Not the same as Job, which a job seeker pastes for a match.
 model JobPost {
-  id          Int      @id @default(autoincrement())
-  companyId   Int      @map("company_id")
-  title       String   @db.VarChar(200)
-  description String   @db.Text
+  id            Int       @id @default(autoincrement())
+  companyId     Int       @map("company_id")
+  title         String    @db.VarChar(200)
+  description   String    @db.Text
   /// "job" or "internship".
-  type        String   @db.VarChar(20)
+  type          String    @db.VarChar(20)
   /// "office", "remote" or "hybrid".
-  workplace   String   @db.VarChar(20)
-  city        String?  @db.VarChar(100)
+  workplace     String    @db.VarChar(20)
+  city          String?   @db.VarChar(100)
   /// In rupees. Both empty: the pay is not stated.
-  payMin      Int?     @map("pay_min")
-  payMax      Int?     @map("pay_max")
+  payMin        Int?      @map("pay_min")
+  payMax        Int?      @map("pay_max")
   /// "month" or "year".
-  payPeriod   String   @default("month") @map("pay_period") @db.VarChar(10)
-  openings    Int      @default(1)
-  lastDate    DateTime @map("last_date") @db.Date
-  education   String?  @db.VarChar(200)
-  experience  String   @default("fresher") @db.VarChar(20)
-  /// "open", "paused" or "closed".
-  status      String   @default("open") @db.VarChar(20)
+  payPeriod     String    @default("month") @map("pay_period") @db.VarChar(10)
+  openings      Int       @default(1)
+  lastDate      DateTime  @map("last_date") @db.Date
+  education     String?   @db.VarChar(200)
+  experience    String    @default("fresher") @db.VarChar(20)
+  /// "open", "paused" or "closed". "review" after reports from job seekers: hidden until the SkillSetu team checks it.
+  status        String    @default("open") @db.VarChar(20)
   /// What applicants answer: [{ text, type: "yesno" or "text", wanted: "yes", "no" or null }].
-  questions   Json?
+  questions     Json?
   /// Applicants are asked to take a test of ten questions on the must-have skills.
-  hasTest     Boolean  @default(false) @map("has_test")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  hasTest       Boolean   @default(false) @map("has_test")
+  /// A paid boost: shown first in the job list until this time.
+  featuredUntil DateTime? @map("featured_until")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
 
   company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   skills       JobPostSkill[]
   applications Application[]
   invitations  Invitation[]
   tests        JobTest[]
+  reports      JobReport[]
+  payments     Payment[]
 
   @@index([companyId])
   @@index([status, lastDate])
@@ -522,6 +534,24 @@ model Application {
   @@map("applications")
 }
 
+/// A job seeker's report that a job looks fake. Enough reports from different people hide the job.
+model JobReport {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  userId    Int      @map("user_id")
+  /// "money", "fake", "contact", "wrong" or "other".
+  reason    String   @db.VarChar(20)
+  note      String?  @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post JobPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@map("job_reports")
+}
+
 /// A recruiter's invitation to apply, to someone who lets companies find them.
 model Invitation {
   id        Int      @id @default(autoincrement())
@@ -578,6 +608,69 @@ model Message {
 
   @@index([applicationId])
   @@map("application_messages")
+}
+
+// ---- payments ----
+
+/// One Razorpay order. The amount and what it buys are set by the server, never by the browser.
+model Payment {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  /// "premium" (a job seeker, 30 days) or "featured" (a recruiter's job, 30 days).
+  plan      String    @db.VarChar(20)
+  /// The job a "featured" payment is for.
+  postId    Int?      @map("post_id")
+  /// In paise.
+  amount    Int
+  orderId   String    @unique @map("order_id") @db.VarChar(64)
+  paymentId String?   @unique @map("payment_id") @db.VarChar(64)
+  /// "created" or "paid".
+  status    String    @default("created") @db.VarChar(20)
+  createdAt DateTime  @default(now()) @map("created_at")
+  paidAt    DateTime? @map("paid_at")
+
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post JobPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([postId])
+  @@map("payments")
+}
+
+/// One use of an AI feature that has a daily limit.
+model AiUse {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// "interview", "voice", "improve" or "cover".
+  kind      String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, createdAt])
+  @@map("ai_uses")
+}
+
+/// A spoken mock interview: open questions answered by voice or typing, each scored by the AI.
+model VoiceInterview {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  /// The job or role it is for.
+  title     String   @db.VarChar(200)
+  /// The questions: [{ text, skill }].
+  questions Json
+  /// One entry per answered question: [{ answer, score (0 to 10), feedback, better }].
+  answers   Json?
+  /// Average of the answers, 0 to 100, once finished.
+  score     Float?
+  /// "in_progress" or "completed".
+  status    String   @default("in_progress") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("voice_interviews")
 }
 
 // ---- activity ----

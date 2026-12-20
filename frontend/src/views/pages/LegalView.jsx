@@ -32,7 +32,7 @@ const TERMS = [
   ['Applying for jobs', <>
     <p>When you apply, the details shown on the application form are shared with that company, as the Privacy Policy explains. Give true information and apply only for yourself. The company decides whom to contact and hire; SkillSetu takes no part in that decision and does not promise a reply.</p>
     <p>Some jobs have a skill test with one try. Take it yourself and without help. The company sees the result and how often you left the page.</p>
-    <p>A company marked “Not verified” has not been checked by us. “Verified company” means that we checked its name and website, not that we guarantee its jobs. You can report a job from its page.</p>
+    <p>“Verified company” means that the recruiter confirmed a work email on the company’s own website. A company marked “Not verified” has not done that yet, and can only have 3 open jobs. Neither means that we guarantee its jobs. Job posts that ask for money, OTPs or a chat app are refused. You can report a job from its page: when several people report it, it is hidden until we check it.</p>
   </>],
   ['Rules for recruiters', <>
     <ul>
@@ -48,6 +48,10 @@ const TERMS = [
   </>],
   ['Fair use', <>
     <p>Do not misuse the site. That includes trying to get into other people's accounts, sending harmful files, overloading the service on purpose, scraping it, or using it to break the law. We limit how often some features can be used so the service stays available for everyone.</p>
+  </>],
+  ['Premium, payments and refunds', <>
+    <p>Using SkillSetu is free. Premium (₹99 for 30 days) gives more AI use each day, and a featured job (₹199 for 30 days) shows a recruiter's job first in the list. Prices include any taxes and are shown before paying.</p>
+    <p>Payments are handled by Razorpay. Plans do not renew by themselves. Premium starts as soon as the payment is confirmed, so it is not refunded once started, unless the payment was taken twice or the plan did not start: then write to us within 7 days and the money goes back to the same account within 5 to 7 working days. Featuring a job never guarantees applicants, and a featured job that breaks these terms is removed without a refund.</p>
   </>],
   ['Links to other websites', <>
     <p>Learning resources and job listings link to other websites, such as course pages and job boards. We do not control them and are not responsible for their content or their terms.</p>
@@ -100,7 +104,8 @@ const PRIVACY = [
   ['Other services', <>
     <ul>
       <li><b>Job search:</b> the role you type, or the role in your goal when you open the Jobs page, is sent to Himalayas to find remote jobs. Your resume is not sent.</li>
-      <li><b>Microphone:</b> only if you press the mic in the support chat. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
+      <li><b>Payments:</b> if you buy a plan, Razorpay handles the payment. We keep the order and payment IDs, plan, amount and date, and never see your card, UPI PIN or bank details.</li>
+      <li><b>Microphone:</b> only if you press the mic in the support chat or the voice interview. Your browser turns your speech into text, and may send the sound to its maker (such as Google or Microsoft) to do so. We only receive the text.</li>
       <li><b>Google:</b> only if you choose to log in with it.</li>
       <li><b>Email:</b> to send the code that confirms your email, password reset links, interview reminders, a weekly email about new jobs that match your skills (you can turn it off in Settings), and other notifications if you turn them on.</li>
     </ul>

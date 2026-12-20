@@ -370,7 +370,9 @@ test('shows the match and what is shared, then applies', async () => {
   const server = open('/openings/4', replies);
   await heading('Junior web developer');
   screen.getByText('Not verified');
-  screen.getByRole('link', { name: /Report this job/ });
+  fireEvent.click(screen.getByRole('button', { name: /Report this job/ }));
+  screen.getByLabelText('What is wrong?');
+  screen.getByText(/does not see who reported it/);
   screen.getByText(/Your practice test scores/);
   // The name made from the email is not offered as a full name.
   expect(screen.getByLabelText('Full name').value).toBe('');

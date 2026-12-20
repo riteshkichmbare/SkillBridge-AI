@@ -1,4 +1,4 @@
-import { useCompanyFormController } from '../../controllers/useCompanyController';
+import { useCompanyFormController, useVerifyController } from '../../controllers/useCompanyController';
 import { SIZES } from '../../models/hiringModel';
 import { CompanyCheck, CompanyLogo } from '../components/Hiring';
 import Icon from '../components/Icon';
@@ -19,6 +19,7 @@ export default function CompanyView({ company, user, onSaved }) {
       />
       <div className="pf-layout">
         <div>
+          {company && !company.verified && <VerifyCard company={company} onVerified={onSaved} />}
           <div className="card">
             <h2 className="card-title"><Icon name="user" />Your details</h2>
             <p className="mute small">Only an applicant you shortlist sees your name, job title and work email. Nobody sees your phone number.</p>
@@ -47,7 +48,7 @@ export default function CompanyView({ company, user, onSaved }) {
               <div><Field label="City" autoComplete="address-level2" required maxLength={100} {...field('city')} /></div>
               <div className="pf-full"><TextField label="About the company" rows={4} required minLength={30} maxLength={1500} hint="What you do and who you work with, in two or three sentences." {...field('about')} /></div>
             </div>
-            {company?.verified && <p className="note">If you change the name or the website, the SkillSetu team has to check the company again.</p>}
+            {company?.verified && <p className="note">If you change the name, the website or your work email, you have to verify the company again.</p>}
           </div>
           <Err m={err} />
           <Progress on={busy} />
@@ -56,5 +57,27 @@ export default function CompanyView({ company, user, onSaved }) {
         <CompanyPreview form={form} />
       </div>
     </form>
+  );
+}
+
+/** A code to the work email proves the company: the email must be on the company website's own address. */
+function VerifyCard({ company, onVerified }) {
+  const v = useVerifyController({ company, onVerified });
+  return (
+    <section className="card verify-card" aria-label="Verify your company">
+      <h2 className="card-title"><Icon name="shield" />Verify your company</h2>
+      <p>Job seekers trust a <b>Verified company</b> more, and you can have up to 50 open jobs instead of 3. We send a code to your work email, which must end with your website&apos;s address, like <i>you@yourcompany.com</i>.</p>
+      {v.sentTo ? (
+        // Not a form: this card is inside the form of the company details, and Enter must not save those.
+        <div className="verify-row" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); v.confirm(); } }}>
+          <Field label={`Code sent to ${v.sentTo}`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required value={v.code} onChange={e => v.setCode(e.target.value)} />
+          <button type="button" className="btn" disabled={v.busy} onClick={v.confirm}>Verify</button>
+          <button type="button" className="link" disabled={v.busy} onClick={v.send}>Send a new code</button>
+        </div>
+      ) : (
+        <button type="button" className="btn ghost" disabled={v.busy} onClick={v.send}><Icon name="send" size={18} />Send a code to {company.contact_email}</button>
+      )}
+      <Err m={v.err} />
+    </section>
   );
 }

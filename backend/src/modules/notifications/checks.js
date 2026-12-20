@@ -232,6 +232,12 @@ export async function runChecks(now = new Date()) {
       'old notifications',
       () => db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - KEEP_DAYS * DAY) } } }),
     ],
+    // A sign-up never confirmed within a day. Nobody can log in to it, and it would block the email's owner from
+    // signing up with Google.
+    [
+      'unconfirmed sign-ups',
+      () => db.user.deleteMany({ where: { emailVerified: false, createdAt: { lt: new Date(now.getTime() - DAY) } } }),
+    ],
     // Both hold IP addresses, so they are not kept longer than the privacy policy says.
     ['old logins', () => db.session.deleteMany({ where: { expiresAt: { lt: now } } })],
     [

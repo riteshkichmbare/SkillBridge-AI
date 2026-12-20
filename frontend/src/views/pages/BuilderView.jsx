@@ -207,9 +207,10 @@ function Finish({ c, open }) {
       </ul>
       <div className="rb-finish">
         <button className="btn" onClick={c.download}><Icon name="download" size={18} />Download PDF</button>
+        <button className="btn ghost" onClick={c.downloadLatex}><Icon name="download" size={18} />Download LaTeX (.tex)</button>
         <button className="btn ghost" disabled={c.using.busy} onClick={c.useForMatch}><Icon name="target" size={18} />Match it with a job</button>
       </div>
-      <p className="mute small">In the window that opens, choose “Save as PDF”. Matching adds this resume to your Resumes page.</p>
+      <p className="mute small">In the window that opens, choose “Save as PDF”. The LaTeX file opens in Overleaf (overleaf.com, free). Matching adds this resume to your Resumes page.</p>
       <Err m={c.using.err} />
       <Progress on={c.using.busy} />
     </>

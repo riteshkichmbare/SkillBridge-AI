@@ -41,6 +41,8 @@ export const postToJson = (post) => ({
   // Without the answer the recruiter hopes for.
   questions: (post.questions ?? []).map(({ text, type }) => ({ text, type })),
   has_test: post.hasTest,
+  // A paid boost: shown first, with a "Featured" label.
+  featured: Boolean(post.featuredUntil && post.featuredUntil > new Date()),
 })
 
 /** The same for the recruiter who posted it. */

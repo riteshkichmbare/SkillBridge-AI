@@ -18,6 +18,10 @@ import { publicRouter } from './modules/public/router.js'
 import { candidatesRouter } from './modules/hiring/candidates.js'
 import { messagesRouter } from './modules/hiring/messages.js'
 import { recruiterRouter } from './modules/hiring/recruiter.js'
+import { voiceRouter } from './modules/voice/router.js'
+import { verifyRouter } from './modules/hiring/verify.js'
+import { adminRouter } from './modules/admin/router.js'
+import { paymentsRouter } from './modules/payments/router.js'
 import { seekerRouter } from './modules/hiring/seeker.js'
 import { jobTestsRouter } from './modules/hiring/tests.js'
 import { improverRouter } from './modules/improver/router.js'
@@ -83,7 +87,7 @@ export function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
   app.post('/api/errors', browserErrors())
-  app.use('/api', accountsRouter(), activityRouter(), exportRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter())
+  app.use('/api', accountsRouter(), activityRouter(), exportRouter(), resumesRouter(), matchingRouter(), roadmapsRouter(), interviewsRouter(), notificationsRouter(), improverRouter(), builderRouter(), badgesRouter(), publicRouter(), supportRouter(), safetyRouter(), seekerRouter(), recruiterRouter(), verifyRouter(), paymentsRouter(), adminRouter(), candidatesRouter(), jobTestsRouter(), messagesRouter(), voiceRouter())
   app.use('/api', gaps, dashboard)
 
   app.use(() => {

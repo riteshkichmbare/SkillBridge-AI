@@ -91,7 +91,8 @@ test('asks mostly about the gaps, hides the answers and can be continued after a
 
 test('shuffles the options, so the correct one is not always first', async () => {
   const places = new Set()
-  for (let i = 0; i < 4; i++) {
+  // Three tests: the daily free limit. That is 30 questions.
+  for (let i = 0; i < 3; i++) {
     for (const asked of (await start()).body.questions) places.add(right(asked))
   }
   expect(places.size).toBeGreaterThan(1)

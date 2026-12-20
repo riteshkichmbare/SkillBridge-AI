@@ -7,7 +7,7 @@ import { HttpError, validate } from '../../core/errors.js'
 import { limitPerUser, toId } from '../../core/requests.js'
 import { verifiedSkills } from '../badges/service.js'
 import { notify } from '../notifications/service.js'
-import { ApplyBody, ReplyBody, SearchQuery } from './schemas.js'
+import { ApplyBody, ReplyBody, ReportBody, SearchQuery } from './schemas.js'
 import {
   acceptsApplications,
   companyToJson,
@@ -88,11 +88,14 @@ async function findPost(postId) {
 }
 
 const CLOSED = 'This job is closed or does not exist.'
+/** Reports from this many different job seekers hide a job until the SkillSetu team checks it. */
+export const REPORTS_TO_HIDE = 3
 
 export function seekerRouter() {
   const router = Router()
   const limitApplications = limitPerUser(20, 'Too many applications. Please try again in 15 minutes.')
   const limitReplies = limitPerUser(30, 'Too many replies. Please try again in 15 minutes.')
+  const limitReports = limitPerUser(10, 'Too many reports. Please try again in 15 minutes.')
 
   // Open jobs, newest first, each with the score of the newest confirmed resume.
   router.get('/openings', requireSeeker, async (req, res) => {
@@ -100,7 +103,7 @@ export function seekerRouter() {
     const userId = req.user.id
     // % and _ would match any text in a search.
     const contains = { contains: q.replace(/[\\%_]/g, '\\$&') }
-    const [posts, resume, verified, applications] = await Promise.all([
+    const [found, resume, verified, applications] = await Promise.all([
       db.jobPost.findMany({
         where: {
           ...openWhere(),
@@ -116,13 +119,17 @@ export function seekerRouter() {
           }),
         },
         include: withCompany,
-        orderBy: { id: 'desc' },
+        // Featured jobs first, then the newest.
+        orderBy: [{ featuredUntil: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
         take: SHOWN,
       }),
       findResume(userId),
       verifiedSkills(userId),
       db.application.findMany({ where: { userId }, select: { postId: true, stage: true } }),
     ])
+    // A boost that has ended sorts like any other job.
+    const isFeatured = (post) => post.featuredUntil > new Date()
+    const posts = [...found.filter(isFeatured), ...found.filter((post) => !isFeatured(post)).sort((a, b) => b.id - a.id)]
     const stages = new Map(applications.map(({ postId, stage }) => [postId, stage]))
     const jobs = await Promise.all(
       posts.map(async (post) => ({
@@ -203,6 +210,31 @@ export function seekerRouter() {
       link: `postings/${post.id}`,
     }).catch((error) => console.error(`Could not save the applicant notification. (${error.message})`))
     res.status(201).json(applicationToJson(application))
+  })
+
+  // A job that looks fake. The recruiter is not told who reported it.
+  router.post('/openings/:postId/report', requireSeeker, limitReports, async (req, res) => {
+    const post = await findPost(req.params.postId)
+    if (!post) throw new HttpError(404, CLOSED)
+    const { reason, note } = validate(ReportBody, req.body)
+    try {
+      await db.jobReport.create({ data: { postId: post.id, userId: req.user.id, reason, note } })
+    } catch (error) {
+      if (error.code === 'P2002') return res.json({ detail: 'You have already reported this job. Thank you.' })
+      throw error
+    }
+    const reports = await db.jobReport.count({ where: { postId: post.id } })
+    // Only an open or paused job is hidden: a closed one is not shown anyway.
+    if (reports >= REPORTS_TO_HIDE && (await db.jobPost.updateMany({ where: { id: post.id, status: { in: ['open', 'paused'] } }, data: { status: 'review' } })).count) {
+      await notify(post.company.userId, {
+        kind: 'job',
+        key: `${post.id}:review`,
+        title: 'Your job is hidden for a check',
+        body: `Several job seekers reported "${post.title}" as possibly fake, so nobody can see it or apply until the SkillSetu team checks it.`.slice(0, 500),
+        link: `postings/${post.id}`,
+      }).catch((error) => console.error(`Could not save the report notification. (${error.message})`))
+    }
+    res.status(201).json({ detail: 'Thank you. We will check this job.' })
   })
 
   router.get('/applications', requireSeeker, async (req, res) => {

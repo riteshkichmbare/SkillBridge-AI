@@ -1739,3 +1739,86 @@ test('finding no warning signs never says that a job is real', async () => {
   await screen.findByRole('heading', { name: 'No warning signs found' });
   screen.getByText(/This does not prove that the job is real/);
 });
+
+test('a voice interview asks open questions, scores each typed answer once, and shows the total', async () => {
+  const questions = [{ text: 'What is a React hook?', skill: 'React' }, { text: 'Tell me about a team project.', skill: 'Teamwork' }];
+  const started = { id: 3, title: 'Frontend developer', status: 'in_progress', score: null, date: '2026-12-20', questions, answers: [] };
+  const first = { answer: 'A function that adds state.', score: 6, feedback: 'Give an example.', better: 'useState adds state to a component.' };
+  const second = { answer: 'We built a quiz app.', score: 8, feedback: 'Clear.', better: 'I led the frontend.' };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/interviews': ok([]),
+    'POST /api/voice-interviews': ok(started),
+    'POST /api/voice-interviews/3/answers': vi.fn()
+      .mockImplementationOnce(ok({ ...started, answers: [first] }))
+      .mockImplementationOnce(ok({ ...started, answers: [first, second], status: 'completed', score: 70 })),
+  });
+  await screen.findByRole('heading', DASH);
+  click('Interview');
+  await screen.findByRole('heading', { name: 'Voice interview' });
+  type('Job role', 'Frontend developer');
+  click('Start');
+  await screen.findByText('What is a React hook?');
+  expect(sent('POST /api/voice-interviews')).toEqual({ role: 'Frontend developer' });
+
+  expect(screen.getByRole('button', { name: 'Submit answer' }).disabled).toBe(true);
+  type('Your answer', 'A function that adds state.');
+  click('Submit answer');
+  await screen.findByText('Give an example.');
+  screen.getByText('6');
+  expect(sent('POST /api/voice-interviews/3/answers')).toEqual({ index: 0, answer: 'A function that adds state.' });
+  click('Next question');
+  await screen.findByText('Tell me about a team project.');
+  type('Your answer', 'We built a quiz app.');
+  click('Submit answer');
+  await screen.findByText('Clear.');
+  click('See your score');
+  await screen.findByText('70');
+  screen.getByRole('button', { name: 'Practise again' });
+});
+
+const usage = { premium: false, premium_until: null, limits: { interview: { used: 1, limit: 3 }, voice: { used: 0, limit: 2 }, improve: { used: 3, limit: 3 }, cover: { used: 0, limit: 3 } } };
+const plans = { premium: { amount: 99, days: 30, title: 'SkillSetu Premium, 30 days', for: 'seeker' }, featured: { amount: 199, days: 30, title: 'Featured job, 30 days', for: 'recruiter' } };
+
+test('Premium is paid in Razorpay, and only the server checks the payment', async () => {
+  window.history.replaceState(null, '', '/plans');
+  const signed = { razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_1', razorpay_signature: 'a'.repeat(64) };
+  const opened = vi.fn();
+  vi.stubGlobal('Razorpay', class {
+    constructor(options) { this.options = options; }
+    on() {}
+    open() { opened(this.options); this.options.handler(signed); }
+  });
+  const paid = { id: 1, plan: 'premium', title: 'SkillSetu Premium, 30 days', job: null, amount: 99, status: 'paid', date: '2026-12-20T10:00:00.000Z' };
+  const sent = renderApp({
+    ...loggedIn,
+    'GET /api/payments': vi.fn()
+      .mockImplementationOnce(ok({ enabled: true, plans, payments: [], usage }))
+      .mockImplementation(ok({ enabled: true, plans, payments: [paid], usage: { ...usage, premium: true, premium_until: '2027-01-19T10:00:00.000Z' } })),
+    'POST /api/payments/order': ok({ key_id: 'rzp_test_x', order_id: 'order_1', amount: 9900, currency: 'INR', title: 'SkillSetu Premium, 30 days' }),
+    'POST /api/payments/verify': ok({ payment: paid, already: false }),
+  });
+  await screen.findByRole('heading', { level: 1, name: 'Premium' });
+  await screen.findByText('3 of 3');
+  click('Get Premium for ₹99');
+  await screen.findByText('Premium is on. Thank you!');
+  expect(sent('POST /api/payments/order')).toEqual({ plan: 'premium', post_id: null });
+  expect(opened.mock.calls[0][0]).toMatchObject({ key: 'rzp_test_x', order_id: 'order_1', amount: 9900, currency: 'INR' });
+  expect(sent('POST /api/payments/verify')).toEqual(signed);
+  await screen.findByRole('button', { name: 'Add 30 days' });
+});
+
+test('the Admin panel opens only for an admin', async () => {
+  window.history.replaceState(null, '', '/admin');
+  renderApp(loggedIn);
+  await screen.findByRole('heading', DASH);
+  cleanup();
+
+  window.history.replaceState(null, '', '/admin');
+  const overview = { users: { seekers: 12, recruiters: 3, blocked: 1, premium: 2 }, jobs: { open: 5, paused: 0, closed: 1, review: 1 }, companies: { verified: 2, unverified: 1 },
+    applications: 40, revenue: { rupees: 497, payments: 3 }, reported_jobs: 1, feedback: { count: 4, average: 4.5 }, signups: Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${String(i + 7).padStart(2, '0')}`, count: i % 3 })) };
+  renderApp({ ...loggedIn, 'GET /api/auth/me': ok({ user: { ...user, admin: true } }), 'GET /api/admin/overview': ok(overview) });
+  await screen.findByRole('heading', { level: 1, name: 'Admin panel' });
+  await screen.findByText('₹497');
+  screen.getByText(/hidden after reports from job seekers/);
+});

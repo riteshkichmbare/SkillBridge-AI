@@ -401,7 +401,7 @@ test('several skills written as one are split, also in jobs saved before that', 
   const post = await addPost({ skills: [{ name: 'HTML/CSS/JavaScript', importance: 'required' }, { name: 'CI/CD', importance: 'preferred' }] })
   expect(post.skills.map(({ name }) => name).sort()).toEqual(['CI/CD', 'CSS', 'HTML', 'JavaScript'])
 
-  const old = await addPost({ skills: [{ name: 'React', importance: 'required' }] })
+  const old = await addPost({ title: 'React developer', skills: [{ name: 'React', importance: 'required' }] })
   const { body } = await apply(old.id, await addResume())
   const skill = await db.skill.create({ data: { name: 'React/SQL', category: 'other' } })
   await db.jobPostSkill.deleteMany({ where: { postId: old.id } })
@@ -590,7 +590,7 @@ test('suggested candidates chose to be found, stay anonymous and can be invited 
   expect(code).toMatch(/^[0-9a-f]{16}$/)
 
   // The code is different on another job, and useless to another recruiter.
-  const other = await addPost()
+  const other = await addPost({ title: 'Web developer intern' })
   expect((await recruiter.get(`/api/postings/${other.id}/candidates`)).body.candidates[0].code).not.toBe(code)
   expect((await recruiter.post(`/api/postings/${other.id}/candidates/${code}/invite`).send({})).status).toBe(404)
   const spy = await logIn('spy@other.example', 'recruiter')

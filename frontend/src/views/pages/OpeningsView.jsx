@@ -109,7 +109,7 @@ function PostedJob({ job, onOpen, onApply, onMatch }) {
       <CompanyLogo {...job.company} />
       <div className="grow">
         <h2><button className="opening-link" onClick={onOpen}>{job.title}</button></h2>
-        <p className="opening-co">{job.company.name} <span className="tag src">SkillSetu</span> <CompanyCheck verified={job.company.verified} /></p>
+        <p className="opening-co">{job.company.name} <span className="tag src">SkillSetu</span> <CompanyCheck verified={job.company.verified} />{job.featured && <> <span className="tag featured-tag"><Icon name="spark" size={13} />Featured</span></>}</p>
         <JobFacts job={job} />
         <p className="skill-chips">{job.skills.slice(0, 6).map(s => <span key={s.name}>{s.name}</span>)}</p>
       </div>

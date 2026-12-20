@@ -67,6 +67,7 @@ export function VerifiedSkills({ onStarted, compact = false, headingLevel = 2 })
         {!compact && <H className="vs-title">{badges.length ? 'Verify another skill' : 'Verify a skill'}</H>}
         <ul className="facts vs-facts">
           <li><Icon name="chat" size={16} />10 questions on one skill</li>
+          <li><Icon name="clock" size={16} />15 minutes, 3 tries a week</li>
           <li><Icon name="badge" size={16} />{c.data?.pass_mark ?? 80}% or more to pass</li>
           <li><Icon name="target" size={16} />Counts as proven in job matches</li>
         </ul>

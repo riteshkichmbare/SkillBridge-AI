@@ -85,6 +85,13 @@ const bySpelling = new Map(
 /** The standard `{ name, category }` for any spelling of a common skill, or undefined. */
 export const findStandard = (name) => bySpelling.get(simplify(name))
 
+/** Every way of writing a skill: all spellings of a common skill, or only the name itself. */
+export function spellingsOf(name) {
+  const standard = findStandard(name)
+  const row = standard && STANDARD.find(([first]) => first === standard.name)
+  return row ? [row[0], ...row.slice(2), name] : [name]
+}
+
 /**
  * Several skills written as one, like "HTML/CSS/JavaScript", as a list of single names. It only splits when every
  * part is a common skill, so "CI/CD" and "PL/SQL" stay whole.
