@@ -151,7 +151,7 @@ function Table({ head, rows, empty }) {
     <div className="card tbl admin-table">
       <table>
         <thead><tr>{head.map((h, i) => <th key={i}>{h || <span className="sr-only">Action</span>}</th>)}</tr></thead>
-        <tbody>{rows.map((cells, i) => <tr key={i}>{cells.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((cells, i) => <tr key={i}>{cells.map((cell, j) => <td key={j} data-label={head[j] || undefined}><div>{cell}</div></td>)}</tr>)}</tbody>
       </table>
     </div>
   );
